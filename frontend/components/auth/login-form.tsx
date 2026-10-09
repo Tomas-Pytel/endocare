@@ -8,8 +8,9 @@ import { Lock, Mail, Eye, EyeOff, AlertCircle, Activity } from "lucide-react";
 import { getHomePath } from "@/lib/auth/access";
 import { loginUser } from "@/services/auth.service";
 import { LoginFormValues, loginSchema } from "@/schemas/auth.schema";
+import Link from "next/link";
 
-export const LoginForm: React.FC = () => {
+export const LoginForm = () => {
   const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
@@ -36,7 +37,7 @@ export const LoginForm: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background flex flex-col justify-center items-center p-4">
+    <main className="min-h-screen bg-background flex flex-col justify-center items-center p-4">
       <div className="w-full max-w-100">
         {/** Brand & Heading */}
         <div className="text-center mb-6">
@@ -52,7 +53,7 @@ export const LoginForm: React.FC = () => {
         </div>
 
         {/** Card */}
-        <div className="bg-white rounded-xl border border-border shadow-sm p-6">
+        <section className="bg-white rounded-xl border border-border shadow-sm p-6">
           {serverError && (
             <div
               role="alert"
@@ -109,18 +110,18 @@ export const LoginForm: React.FC = () => {
                 >
                   Heslo
                 </label>
-                <a
-                  href="#forgot"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    alert(
-                      "Pre obnovu hesla kontaktujte systémového administrátora.",
-                    );
-                  }}
+                <Link
+                  href="/zabudnute-heslo"
+                  //   onClick={(e) => {
+                  //     e.preventDefault();
+                  //     alert(
+                  //       "Pre obnovu hesla kontaktujte systémového administrátora.",
+                  //     );
+                  //   }}
                   className="text-[11px] text-primary hover:underline"
                 >
                   Zabudnuté heslo?
-                </a>
+                </Link>
               </div>
               <div className="relative">
                 <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
@@ -165,12 +166,12 @@ export const LoginForm: React.FC = () => {
               {isSubmitting ? "Overujem prihlásenie..." : "Prihlásiť sa"}
             </button>
           </form>
-        </div>
+        </section>
 
-        <div className="text-center mt-6 text-[11px] text-slate-400">
+        <p className="text-center mt-6 text-[11px] text-slate-400">
           Systém v súlade s IEC 81001-5-1, GDPR a zákonom 153/2013 Z. z.
-        </div>
+        </p>
       </div>
-    </div>
+    </main>
   );
 };
