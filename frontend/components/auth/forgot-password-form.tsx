@@ -47,6 +47,7 @@ export default function ForgotPasswordForm() {
   return (
     <main className="min-h-screen bg-background flex flex-col justify-center items-center p-4">
       <div className="w-full max-w-100">
+        {/** Brand & Heading */}
         <div className="text-center mb-6">
           <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-primary text-white shadow-md mb-3">
             <Activity className="w-6 h-6" />
@@ -61,6 +62,7 @@ export default function ForgotPasswordForm() {
           </p>
         </div>
 
+        {/** Card */}
         <section className="bg-white rounded-xl border border-border shadow-sm p-6">
           {submitted ? (
             <div className="text-center py-2">
@@ -106,11 +108,13 @@ export default function ForgotPasswordForm() {
                 </div>
               )}
 
+              {/** noValidate: validation is handled by Zod, not the browser */}
               <form
                 onSubmit={handleSubmit(onSubmit)}
                 noValidate
                 className="space-y-4"
               >
+                {/** E-mail */}
                 <div>
                   <label
                     htmlFor="email"
