@@ -1,17 +1,17 @@
 "use client";
 
 import React, { useState } from "react";
-import { useRouter } from "next/navigation";
+// import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Lock, Mail, Eye, EyeOff, AlertCircle, Activity } from "lucide-react";
-import { getHomePath } from "@/lib/auth/access";
-import { loginUser } from "@/services/auth.service";
+// import { getHomePath } from "@/lib/auth/access";
+// import { loginUser } from "@/services/auth.service";
 import { LoginFormValues, loginSchema } from "@/schemas/auth.schema";
 import Link from "next/link";
 
 export const LoginForm = () => {
-  const router = useRouter();
+  //   const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
 
@@ -27,7 +27,7 @@ export const LoginForm = () => {
   const onSubmit = async (values: LoginFormValues) => {
     setServerError(null);
     try {
-      const res = await loginUser(values.email, values.password);
+      //   const res = await loginUser(values.email, values.password);
       //router.replace(`/${getHomePath(res.user.role)}`); // TODO: add login logic
     } catch {
       setServerError(
