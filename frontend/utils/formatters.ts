@@ -75,3 +75,12 @@ export function getRoleLabel(role: RoleCode): string {
       return "Administrátor";
   }
 }
+
+export function maskRc(rc: string): string {
+  if (!rc) return "—";
+  const parts = rc.split("/");
+  if (parts.length === 2) {
+    return `${parts[0]}/••••`;
+  }
+  return rc.length > 6 ? `${rc.substring(0, 6)}/••••` : rc;
+}
