@@ -1,8 +1,167 @@
-import { RoleCode } from "@/types/auth";
+import { AppUser, Patient, Encounter, Appointment } from "@/types/common";
 
-export const signedUser = {
-  role: "RECEPTION" as RoleCode,
-  given_name: "Martina",
-  family_name: "Kováčová",
+export const MOCK_BASE_TIME = new Date("2026-10-11T18:20:00.000Z");
+const minusMinutes = (mins: number) =>
+  new Date(MOCK_BASE_TIME.getTime() - mins * 60000).toISOString();
+
+export const signedUser: AppUser = {
+  id: 1,
+  role: "DOCTOR",
+  given_name: "Ján",
+  family_name: "Novák",
+  email: "jan.novak@endo-care.sk",
   license_number: "123456",
+  specialty: "Endokrinológia",
 };
+
+export const users: AppUser[] = [
+  signedUser,
+  {
+    id: 2,
+    role: "DOCTOR",
+    email: "eva.kovacova@endo-care.sk",
+    given_name: "Eva",
+    family_name: "Kováčová",
+    license_number: "654321",
+    specialty: "Diabetológia",
+  },
+  {
+    id: 3,
+    role: "NURSE",
+    email: "anna.sikovna@endo-care.sk",
+    given_name: "Anna",
+    family_name: "Šikovná",
+  },
+];
+
+export const patients: Patient[] = [
+  {
+    id: 1,
+    given_name: "Ján",
+    family_name: "Novák",
+    rc: "123456/7890",
+    birth_date: "1980-01-01",
+    active: true,
+  },
+  {
+    id: 2,
+    given_name: "Jana",
+    family_name: "Nováková",
+    rc: "184355/7890",
+    birth_date: "1980-01-01",
+    active: true,
+  },
+  {
+    id: 3,
+    given_name: "Jozef",
+    family_name: "Veľký",
+    rc: "751105/9876",
+    birth_date: "1975-11-05",
+    active: true,
+  },
+  {
+    id: 4,
+    given_name: "Mária",
+    family_name: "Horváthová",
+    rc: "605130/1111",
+    birth_date: "1960-01-30",
+    active: true,
+  },
+  {
+    id: 5,
+    given_name: "Marek",
+    family_name: "Rýchly",
+    rc: "000515/2222",
+    birth_date: "2000-05-15",
+    active: true,
+  },
+  {
+    id: 6,
+    given_name: "Zuzana",
+    family_name: "Meškajúca",
+    rc: "886210/3333",
+    birth_date: "1988-12-10",
+    active: true,
+  },
+  {
+    id: 7,
+    given_name: "Stanislav",
+    family_name: "Hudák",
+    rc: "550203/4444",
+    birth_date: "1955-02-03",
+    active: true,
+  },
+];
+
+export const encounters: Encounter[] = [
+  // Patient 1: Waiting > 30 minutes (yellow/orange alert)
+  {
+    id: 101,
+    patient_id: 1,
+    doctor_id: 1,
+    class: "consultation",
+    status: "arrived",
+    arrived_at: minusMinutes(45),
+    reason: "Kontrola štítnej žľazy",
+  },
+  // Patient 2: Waiting 20-30 minutes
+  {
+    id: 102,
+    patient_id: 2,
+    doctor_id: 1,
+    class: "consultation",
+    status: "arrived",
+    arrived_at: minusMinutes(25),
+    reason: "Konzultácia výsledkov z laboratória",
+  },
+  // Patient 3: Just arrived (< 20 minutes, green in chart)
+  {
+    id: 103,
+    patient_id: 3,
+    doctor_id: 2,
+    class: "consultation",
+    status: "arrived",
+    arrived_at: minusMinutes(10),
+    reason: "Predpis liekov",
+  },
+  // Patient 4: In consultation
+  {
+    id: 104,
+    patient_id: 4,
+    doctor_id: 1,
+    class: "consultation",
+    status: "in_progress",
+    arrived_at: minusMinutes(50),
+    started_at: minusMinutes(15),
+    reason: "Vstupné endokrinologické vyšetrenie",
+  },
+  // Patient 5: Finished visit
+  {
+    id: 105,
+    patient_id: 5,
+    doctor_id: 2,
+    class: "consultation",
+    status: "finished",
+    arrived_at: minusMinutes(150),
+    started_at: minusMinutes(130),
+    ended_at: minusMinutes(100),
+    reason: "Sono štítnej žľazy",
+  },
+];
+
+export const appointments: Appointment[] = [
+  // Missed appointment (No-show KPI)
+  {
+    id: 1001,
+    patient_id: 7,
+    status: "noshow",
+    reason: "Pravidelná ročná kontrola",
+  },
+  // Fulfilled appointment
+  {
+    id: 1002,
+    patient_id: 5,
+    status: "fulfilled",
+    reason: "Sono štítnej žľazy",
+  },
+];
