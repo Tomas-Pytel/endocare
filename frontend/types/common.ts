@@ -1,4 +1,5 @@
 import { LucideIcon } from "lucide-react";
+import { RoleCode } from "./auth";
 
 export type EncounterStatus =
   | "arrived"
@@ -53,4 +54,33 @@ export interface Patient {
   };
   consents: PatientConsents;
   active: boolean;
+}
+
+export interface AppUser {
+  id: number;
+  role: RoleCode;
+  email: string;
+  given_name: string;
+  family_name: string;
+  license_number?: string;
+  specialty?: string;
+  status: "active" | "locked" | "disabled";
+  token_version: number;
+  last_login_at?: string;
+}
+
+export type EncounterClass = "consultation" | "blood_draw";
+
+export interface Encounter {
+  id: number;
+  patient_id: number;
+  appointment_id?: number;
+  doctor_id?: number;
+  nurse_id?: number;
+  class: EncounterClass;
+  status: EncounterStatus;
+  arrived_at: string; // ISO
+  started_at?: string;
+  ended_at?: string;
+  reason?: string;
 }

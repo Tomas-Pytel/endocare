@@ -9,7 +9,6 @@ import {
   Select,
   MenuItem,
   Checkbox,
-  Button,
   FormControlLabel,
 } from "@mui/material";
 import { NewPatientFormValues, patientSchema } from "@/schemas/patient.schema";
@@ -18,6 +17,7 @@ type PatientFormData = Omit<Patient, "id" | "version" | "created_at">;
 
 interface PatientFormModalProps {
   patient: Patient | null;
+  error?: string | null;
   onClose: () => void;
   onSave: (patient: PatientFormData) => void;
 }
@@ -61,6 +61,7 @@ const checkboxSx = {
 
 export const PatientFormModal = ({
   patient,
+  error,
   onClose,
   onSave,
 }: PatientFormModalProps) => {
@@ -141,6 +142,7 @@ export const PatientFormModal = ({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs overflow-y-auto">
       <div className="bg-white rounded-lg border border-border shadow-xl max-w-2xl w-full p-6 my-8 animate-in fade-in">
+        {/** Modal Header */}
         <div className="flex items-center justify-between pb-3 border-b border-border mb-4">
           <h3 className="text-base font-bold text-foreground">
             {patient ? "Úprava údajov pacienta" : "Nový pacient"}
@@ -154,13 +156,21 @@ export const PatientFormModal = ({
           </button>
         </div>
 
+        {/** Form Validation Error */}
         {formError && (
           <div className="mb-4 p-3 bg-rose-50 border border-rose-200 text-danger text-xs rounded-md">
             {formError as string}
           </div>
         )}
+        {error && (
+          <div role="alert" className="mb-4 p-3 bg-rose-50 border border-rose-200 text-danger text-xs rounded-md">
+            {error}
+          </div>
+        )}
 
+        {/** Patient Information Form */}
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+          {/** Identification Details */}
           <div>
             <h4 className="text-xs font-bold text-primary uppercase tracking-wider mb-2">
               1. Základné identifikačné údaje
@@ -287,6 +297,7 @@ export const PatientFormModal = ({
             </div>
           </div>
 
+          {/** Contact Details and Address */}
           <div className="pt-2">
             <h4 className="text-xs font-bold text-primary uppercase tracking-wider mb-2">
               2. Kontaktné údaje a adresa trvalého bydliska
@@ -383,6 +394,7 @@ export const PatientFormModal = ({
             </div>
           </div>
 
+          {/** Patient Consents */}
           <div className="pt-2">
             <h4 className="text-xs font-bold text-primary uppercase tracking-wider mb-2">
               3. Súhlasy (GDPR, zákon č. 153/2013 Z. z. a EHDS)
@@ -445,48 +457,21 @@ export const PatientFormModal = ({
             </div>
           </div>
 
+          {/** Modal Actions */}
           <div className="flex items-center justify-end gap-2.5 pt-4 border-t border-border">
-            <Button
+            <button
+              type="button"
               onClick={onClose}
-              variant="outlined"
-              sx={{
-                color: "#334155",
-                borderColor: "#E2E8F0",
-                textTransform: "none",
-                fontSize: "0.75rem",
-                fontWeight: 500,
-                padding: "8px 16px",
-                borderRadius: "0.375rem",
-                boxShadow: "none",
-                "&:hover": {
-                  backgroundColor: "#F8FAFC",
-                  borderColor: "#E2E8F0",
-                  boxShadow: "none",
-                },
-              }}
+              className="px-4 py-2 text-xs font-medium text-slate-700 bg-white border border-border rounded-md hover:bg-slate-50 transition-colors cursor-pointer"
             >
               Zrušiť
-            </Button>
-            <Button
+            </button>
+            <button
               type="submit"
-              variant="contained"
-              sx={{
-                backgroundColor: "#0F766E",
-                color: "white",
-                textTransform: "none",
-                fontSize: "0.75rem",
-                fontWeight: 600,
-                padding: "8px 16px",
-                borderRadius: "0.375rem",
-                boxShadow: "0 1px 2px 0 rgba(0, 0, 0, 0.05)",
-                "&:hover": {
-                  backgroundColor: "rgba(15, 118, 110, 0.9)",
-                  boxShadow: "0 1px 2px 0 rgba(0, 0, 0, 0.05)",
-                },
-              }}
+              className="px-4 py-2 text-xs font-semibold text-white bg-primary hover:bg-primary/90 rounded-md shadow-xs transition-colors cursor-pointer"
             >
               {patient ? "Uložiť zmeny" : "Vytvoriť pacienta"}
-            </Button>
+            </button>
           </div>
         </form>
       </div>
