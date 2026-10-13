@@ -29,6 +29,7 @@ export const PatientFilters = ({
   onCreatePatient,
 }: PatientFiltersProps) => (
   <div className="bg-white rounded-lg border border-border p-4 shadow-xs">
+    {/** Patient List Summary */}
     <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
       <div>
         <div className="flex items-center gap-2">
@@ -52,6 +53,7 @@ export const PatientFilters = ({
       )}
     </div>
 
+    {/** Search and Filters */}
     <div className="mt-4 pt-3 border-t border-border flex flex-wrap items-center gap-4 text-xs">
       <div className="relative flex-1 min-w-60">
         <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
