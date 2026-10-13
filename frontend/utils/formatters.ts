@@ -1,5 +1,5 @@
 import { RoleCode } from "@/types/auth";
-import { EncounterStatus } from "@/types/common";
+import { EncounterStatus, InsurerCode } from "@/types/common";
 
 export function formatDate(dateString?: string | null): string {
   if (!dateString) return "—";
@@ -76,6 +76,32 @@ export function getRoleLabel(role: RoleCode): string {
   }
 }
 
+export function getInsurerName(code?: InsurerCode | string): string {
+  switch (code) {
+    case "24":
+      return "Dôvera (24)";
+    case "25":
+      return "VšZP (25)";
+    case "27":
+      return "Union (27)";
+    default:
+      return code ? `Poisťovňa ${code}` : "Nezadaná";
+  }
+}
+
+export function getSexLabel(sex: string): string {
+  switch (sex) {
+    case "female":
+      return "Žena";
+    case "male":
+      return "Muž";
+    case "other":
+      return "Iné";
+    default:
+      return "Nezistené";
+  }
+}
+
 export function maskRc(rc: string): string {
   if (!rc) return "—";
   const parts = rc.split("/");
@@ -83,4 +109,15 @@ export function maskRc(rc: string): string {
     return `${parts[0]}/••••`;
   }
   return rc.length > 6 ? `${rc.substring(0, 6)}/••••` : rc;
+}
+
+export function capitalizeFirstLetter(text: string): string {
+  if (!text) return text;
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+export function removeUnderscore(text: string): string {
+  if (!text) return text;
+  const withSpaces = text.replaceAll("_", " ");
+  return withSpaces;
 }
