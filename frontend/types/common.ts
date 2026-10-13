@@ -1,4 +1,5 @@
 import { LucideIcon } from "lucide-react";
+import { RoleCode } from "./auth";
 
 export type EncounterStatus =
   | "arrived"
@@ -25,3 +26,61 @@ export type AppSection =
   | "dokumenty"
   | "pouzivatelia"
   | "audit";
+
+export type InsurerCode = "24" | "25" | "27"; // 24 = Dôvera, 25 = VšZP, 27 = Union
+
+export interface PatientConsents {
+  treatment: { granted: boolean; date: string };
+  data_processing: { granted: boolean; date: string };
+  ezdravie_share: { granted: boolean; date: string };
+  research: { granted: boolean; date: string };
+}
+
+export interface Patient {
+  id: number;
+  given_name: string;
+  family_name: string;
+  birth_date: string; // YYYY-MM-DD
+  sex: "male" | "female" | "other" | "unknown";
+  insurer_code: InsurerCode;
+  rc: string; // e.g. "850515/1234"
+  phone?: string;
+  email?: string;
+  address?: {
+    street: string;
+    city: string;
+    postal_code: string;
+    country: string;
+  };
+  consents: PatientConsents;
+  active: boolean;
+}
+
+export interface AppUser {
+  id: number;
+  role: RoleCode;
+  email: string;
+  given_name: string;
+  family_name: string;
+  license_number?: string;
+  specialty?: string;
+  status: "active" | "locked" | "disabled";
+  token_version: number;
+  last_login_at?: string;
+}
+
+export type EncounterClass = "consultation" | "blood_draw";
+
+export interface Encounter {
+  id: number;
+  patient_id: number;
+  appointment_id?: number;
+  doctor_id?: number;
+  nurse_id?: number;
+  class: EncounterClass;
+  status: EncounterStatus;
+  arrived_at: string; // ISO
+  started_at?: string;
+  ended_at?: string;
+  reason?: string;
+}
