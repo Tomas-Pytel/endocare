@@ -3,15 +3,22 @@ import { AppUser, Patient, Encounter, Appointment } from "@/types/common";
 export const MOCK_BASE_TIME = new Date("2026-10-11T18:20:00.000Z");
 const minusMinutes = (mins: number) =>
   new Date(MOCK_BASE_TIME.getTime() - mins * 60000).toISOString();
+const defaultConsents: Patient["consents"] = {
+  treatment: { granted: false, date: "" },
+  data_processing: { granted: false, date: "" },
+  ezdravie_share: { granted: false, date: "" },
+  research: { granted: false, date: "" },
+};
 
 export const signedUser: AppUser = {
   id: 1,
-  role: "DOCTOR",
+  role: "RECEPTION",
   given_name: "Ján",
   family_name: "Novák",
   email: "jan.novak@endo-care.sk",
   license_number: "123456",
   specialty: "Endokrinológia",
+  status: "active",
 };
 
 export const users: AppUser[] = [
@@ -24,6 +31,7 @@ export const users: AppUser[] = [
     family_name: "Kováčová",
     license_number: "654321",
     specialty: "Diabetológia",
+    status: "active",
   },
   {
     id: 3,
@@ -31,6 +39,7 @@ export const users: AppUser[] = [
     email: "anna.sikovna@endo-care.sk",
     given_name: "Anna",
     family_name: "Šikovná",
+    status: "active",
   },
 ];
 
@@ -42,6 +51,9 @@ export const patients: Patient[] = [
     rc: "123456/7890",
     birth_date: "1980-01-01",
     active: true,
+    sex: "male",
+    insurer_code: "24",
+    consents: defaultConsents,
   },
   {
     id: 2,
@@ -50,6 +62,9 @@ export const patients: Patient[] = [
     rc: "184355/7890",
     birth_date: "1980-01-01",
     active: true,
+    sex: "male",
+    insurer_code: "24",
+    consents: defaultConsents,
   },
   {
     id: 3,
@@ -58,6 +73,9 @@ export const patients: Patient[] = [
     rc: "751105/9876",
     birth_date: "1975-11-05",
     active: true,
+    sex: "male",
+    insurer_code: "24",
+    consents: defaultConsents,
   },
   {
     id: 4,
@@ -66,6 +84,9 @@ export const patients: Patient[] = [
     rc: "605130/1111",
     birth_date: "1960-01-30",
     active: true,
+    sex: "male",
+    insurer_code: "24",
+    consents: defaultConsents,
   },
   {
     id: 5,
@@ -74,6 +95,9 @@ export const patients: Patient[] = [
     rc: "000515/2222",
     birth_date: "2000-05-15",
     active: true,
+    sex: "male",
+    insurer_code: "24",
+    consents: defaultConsents,
   },
   {
     id: 6,
@@ -82,6 +106,9 @@ export const patients: Patient[] = [
     rc: "886210/3333",
     birth_date: "1988-12-10",
     active: true,
+    sex: "male",
+    insurer_code: "24",
+    consents: defaultConsents,
   },
   {
     id: 7,
@@ -90,6 +117,9 @@ export const patients: Patient[] = [
     rc: "550203/4444",
     birth_date: "1955-02-03",
     active: true,
+    sex: "male",
+    insurer_code: "24",
+    consents: defaultConsents,
   },
 ];
 
@@ -156,6 +186,9 @@ export const appointments: Appointment[] = [
     patient_id: 7,
     status: "noshow",
     reason: "Pravidelná ročná kontrola",
+    slot_id: 0,
+    booked_by_id: 0,
+    created_at: "",
   },
   // Fulfilled appointment
   {
@@ -163,5 +196,8 @@ export const appointments: Appointment[] = [
     patient_id: 5,
     status: "fulfilled",
     reason: "Sono štítnej žľazy",
+    slot_id: 0,
+    booked_by_id: 0,
+    created_at: "",
   },
 ];

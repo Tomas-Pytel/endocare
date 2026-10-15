@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useEffect, useState, useMemo } from "react";
 import {
   Card,
   Box,
@@ -25,7 +25,6 @@ import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 
 import { Encounter, Appointment, Patient, AppUser } from "@/types/common";
 import { formatTime } from "@/utils/formatters";
-import { MOCK_BASE_TIME } from "@/mock/data";
 
 import { KpiCards } from "@/components/waiting-room/kpi-cards";
 import { WaitTimeBarChart } from "@/components/waiting-room/wait-time-bar-chart";
@@ -50,7 +49,12 @@ export const WaitingRoomStatsChart = ({
     "bars",
   );
   const [isExpanded, setIsExpanded] = useState(true);
-  const [nowTime, setNowTime] = useState(() => MOCK_BASE_TIME);
+  const [nowTime, setNowTime] = useState(() => new Date());
+
+  useEffect(() => {
+    const intervalId = setInterval(() => setNowTime(new Date()), 60_000);
+    return () => clearInterval(intervalId);
+  }, []);
 
   // Filter encounters by doctor if selected
   const relevantEncounters = useMemo(() => {
@@ -62,17 +66,10 @@ export const WaitingRoomStatsChart = ({
     });
   }, [encounters, selectedDoctorId]);
 
-  // Relevant appointments for today
-  const relevantAppointments = useMemo(() => {
-    return appointments.filter((_a) => {
-      return true;
-    });
-  }, [appointments]);
-
   // Patients who did NOT show up today
   const noShowAppointments = useMemo(() => {
-    return relevantAppointments.filter((a) => a.status === "noshow");
-  }, [relevantAppointments]);
+    return appointments.filter((a) => a.status === "noshow");
+  }, [appointments]);
 
   const patientWaitStats = useMemo(() => {
     return relevantEncounters
@@ -92,7 +89,7 @@ export const WaitingRoomStatsChart = ({
         } else if (enc.status === "arrived") {
           waitMinutes = Math.max(
             1,
-            Math.round((nowTime - arrivalTime) / (1000 * 60)),
+            Math.round((nowTime.getTime() - arrivalTime) / (1000 * 60)),
           );
           isWaitingNow = true;
         }

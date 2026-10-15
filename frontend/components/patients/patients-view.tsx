@@ -27,9 +27,9 @@ export const PatientsList = () => {
   const currentUser = signedUser;
 
   const [patients, setPatients] = useState<Patient[]>([]);
-  const [encounters, setEncounters] = useState<Awaited<
-    ReturnType<typeof getEncounters>
-  >>([]);
+  const [encounters, setEncounters] = useState<
+    Awaited<ReturnType<typeof getEncounters>>
+  >([]);
   const [users, setUsers] = useState<Awaited<ReturnType<typeof getUsers>>>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -181,9 +181,7 @@ export const PatientsList = () => {
       );
     } catch (error) {
       setActionError(
-        error instanceof Error
-          ? error.message
-          : "Nepodarilo sa udeliť súhlas.",
+        error instanceof Error ? error.message : "Nepodarilo sa udeliť súhlas.",
       );
     }
   };

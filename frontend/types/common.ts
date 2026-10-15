@@ -65,7 +65,6 @@ export interface AppUser {
   license_number?: string;
   specialty?: string;
   status: "active" | "locked" | "disabled";
-  token_version: number;
   last_login_at?: string;
 }
 
@@ -83,4 +82,23 @@ export interface Encounter {
   started_at?: string;
   ended_at?: string;
   reason?: string;
+}
+
+export type AppointmentStatus =
+  | "booked"
+  | "arrived"
+  | "fulfilled"
+  | "cancelled"
+  | "noshow";
+
+export interface Appointment {
+  id: number;
+  patient_id: number;
+  slot_id: number;
+  booked_by_id: number;
+  status: AppointmentStatus;
+  reason?: string;
+  note?: string;
+  cancelled_reason?: string;
+  created_at: string;
 }
