@@ -102,3 +102,12 @@ export interface Appointment {
   cancelled_reason?: string;
   created_at: string;
 }
+
+export type SlotStatus = "free" | "busy" | "blocked";
+export interface Slot {
+  id: number;
+  doctor_id: number;
+  start_at: string;
+  end_at: string;
+  status: SlotStatus;
+}
