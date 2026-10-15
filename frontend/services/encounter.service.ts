@@ -3,3 +3,24 @@ import { Encounter } from "@/types/common";
 export async function getEncounters(): Promise<Encounter[]> {
   throw new Error("Encounter API is not implemented yet.");
 }
+
+export async function addEncounterToWaitingRoom(
+  patientId: number,
+  doctorId: number,
+  reason: string,
+): Promise<Encounter> {
+  void patientId;
+  void doctorId;
+  void reason;
+  throw new Error("Adding encounters to the waiting room is not implemented yet.");
+}
+
+export async function cancelEncounter(encounterId: number): Promise<void> {
+  void encounterId;
+  throw new Error("Cancelling encounters is not implemented yet.");
+}
+
+export async function startEncounter(encounterId: number): Promise<void> {
+  void encounterId;
+  throw new Error("Starting encounters is not implemented yet.");
+}
