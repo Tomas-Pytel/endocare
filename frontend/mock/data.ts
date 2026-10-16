@@ -1,5 +1,11 @@
 import { AuditLogItem } from "@/types/auth";
-import { AppUser, Patient, Encounter, Appointment } from "@/types/common";
+import {
+  AppUser,
+  Patient,
+  Encounter,
+  Appointment,
+  VitalObservation,
+} from "@/types/common";
 
 export const MOCK_BASE_TIME = new Date("2026-10-11T18:20:00.000Z");
 const minusMinutes = (mins: number) =>
@@ -251,3 +257,5 @@ export const auditLogs: AuditLogItem[] = [
     detail: { change: "vitals_recorded" },
   },
 ];
+
+export const vitalObservations: VitalObservation[] = [];
