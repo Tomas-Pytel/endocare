@@ -1,7 +1,8 @@
-import { Encounter } from "@/types/common";
+import type { Encounter } from "@/types/common";
+import { encounters as initialEncounters } from "@/mock/data";
 
 export async function getEncounters(): Promise<Encounter[]> {
-  throw new Error("Encounter API is not implemented yet.");
+  return [...initialEncounters];
 }
 
 export async function addEncounterToWaitingRoom(

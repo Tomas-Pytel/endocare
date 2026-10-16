@@ -29,7 +29,7 @@ import { formatTime } from "@/utils/formatters";
 import { KpiCards } from "@/components/waiting-room/kpi-cards";
 import { WaitTimeBarChart } from "@/components/waiting-room/wait-time-bar-chart";
 import { HourlyTrendChart } from "@/components/waiting-room/hourly-trend-chart";
-import { AttendanceStatusChart } from "@/components/waiting-room/attendance-status-graph";
+import { AttendanceStatusChart } from "@/components/waiting-room/attendance-status-chart";
 
 interface WaitingRoomStatsChartProps {
   encounters: Encounter[];

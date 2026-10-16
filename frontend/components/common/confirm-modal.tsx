@@ -14,7 +14,7 @@ interface ConfirmModalProps {
   onCancel: () => void;
 }
 
-export const ConfirmModal: React.FC<ConfirmModalProps> = ({
+export const ConfirmModal = ({
   isOpen,
   title,
   message,
@@ -25,7 +25,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
   reasonPlaceholder = "Zadajte povinný dôvod...",
   onConfirm,
   onCancel,
-}) => {
+}: ConfirmModalProps) => {
   const [reason, setReason] = React.useState("");
   const [error, setError] = React.useState("");
 

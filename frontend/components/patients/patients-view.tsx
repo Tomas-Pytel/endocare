@@ -22,7 +22,7 @@ import {
 import { getEncounters } from "@/services/encounter.service";
 import { getUsers } from "@/services/user.service";
 
-export const PatientsList = () => {
+export const PatientsView = () => {
   const router = useRouter();
   const currentUser = signedUser;
 
