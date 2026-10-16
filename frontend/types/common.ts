@@ -111,3 +111,19 @@ export interface Slot {
   end_at: string;
   status: SlotStatus;
 }
+
+export interface VitalObservation {
+  id: number;
+  patient_id: number;
+  encounter_id: number;
+  code_id: number;
+  value_num: number;
+  effective_at: string;
+  issued_at: string;
+  status: "final";
+  interpretation?: ObservationInterpretation;
+  ref_low?: number;
+  ref_high?: number;
+  source: "clinic";
+}
+export type ObservationInterpretation = "LL" | "L" | "N" | "H" | "HH";
