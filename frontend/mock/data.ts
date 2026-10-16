@@ -200,4 +200,13 @@ export const appointments: Appointment[] = [
     booked_by_id: 0,
     created_at: "",
   },
+  {
+    id: 1003,
+    patient_id: 1,
+    status: "booked",
+    reason: "Kontrola štítnej žľazy",
+    slot_id: 2026100242,
+    booked_by_id: signedUser.id,
+    created_at: MOCK_BASE_TIME.toISOString(),
+  },
 ];
