@@ -12,7 +12,7 @@ const defaultConsents: Patient["consents"] = {
 
 export const signedUser: AppUser = {
   id: 1,
-  role: "RECEPTION",
+  role: "NURSE",
   given_name: "Ján",
   family_name: "Novák",
   email: "jan.novak@endo-care.sk",

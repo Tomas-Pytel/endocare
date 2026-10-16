@@ -1,9 +1,10 @@
 import { Patient } from "@/types/common";
+import { patients as initialPatients } from "@/mock/data";
 
 export type PatientData = Omit<Patient, "id">;
 
 export async function getPatients(): Promise<Patient[]> {
-  throw new Error("Patient API is not implemented yet.");
+  return [...initialPatients];
 }
 
 export async function createPatient(patientData: PatientData): Promise<Patient> {

@@ -1,5 +1,5 @@
-import { PatientsList } from "@/components/patients/patients-view";
+import { PatientsView } from "@/components/patients/patients-view";
 
 export default function PacientiPage() {
-  return <PatientsList />;
+  return <PatientsView />;
 }
