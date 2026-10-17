@@ -1,4 +1,3 @@
-import React from "react";
 import { Eye, FileDown } from "lucide-react";
 import { ClinicalDocument, Patient } from "@/types/common";
 import { formatDate, formatTime, maskRc } from "@/utils/formatters";
@@ -10,12 +9,12 @@ interface DocumentsTableProps {
   onExport: (document: ClinicalDocument) => void;
 }
 
-export const DocumentsTable: React.FC<DocumentsTableProps> = ({
+export const DocumentsTable = ({
   documents,
   patients,
   onPreview,
   onExport,
-}) => (
+}: DocumentsTableProps) => (
   <div className="bg-white rounded-lg border border-border overflow-hidden shadow-xs">
     <table className="w-full text-xs text-left border-collapse">
       <thead>
