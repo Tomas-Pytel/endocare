@@ -182,3 +182,39 @@ export interface LabObservation {
   ref_high?: number;
   source: "lab";
 }
+
+export interface ClinicalDocumentContent {
+  anamnesis: string;
+  objective: string;
+  evaluation: string;
+  recommendations: string;
+  diagnoses?: { icd10Id: number; role: "primary" | "secondary" }[];
+  prescriptions?: {
+    drugId: number;
+    dosageText: string;
+    packs: number;
+    isChronic: boolean;
+  }[];
+  usg?: {
+    right_lobe_vol_ml?: number;
+    left_lobe_vol_ml?: number;
+    tirads?: number;
+    findings?: string;
+  };
+}
+
+export interface ClinicalDocument {
+  id: number;
+  patient_id: number;
+  encounter_id: number;
+  author_id: number;
+  previous_id?: number;
+  type_code: string;
+  template_code: "ENDO_CHECKUP" | "USG_THYROID" | "AMENDMENT";
+  title: string;
+  status: "draft" | "final" | "amended";
+  content: ClinicalDocumentContent;
+  signed_at?: string;
+  version: number;
+  created_at: string;
+}
