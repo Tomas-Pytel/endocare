@@ -7,6 +7,7 @@ import {
   VitalObservation,
   LabOrder,
   ObservationCode,
+  ReferenceRange,
 } from "@/types/common";
 
 export const MOCK_BASE_TIME = new Date("2026-10-11T18:20:00.000Z");
@@ -344,4 +345,11 @@ export const observationCodes: ObservationCode[] = [
     unit: "pmol/l",
     decimals: 1,
   },
+];
+
+export const referenceRanges: ReferenceRange[] = [
+  { code_id: 1, low: 3.9, high: 6.1, critical_low: 2.2, critical_high: 25 },
+  { code_id: 2, low: 0.4, high: 4, critical_low: 0.01, critical_high: 100 },
+  { code_id: 3, low: 4, high: 6, critical_low: 2, critical_high: 20 },
+  { code_id: 4, low: 12, high: 22, critical_low: 2, critical_high: 100 },
 ];

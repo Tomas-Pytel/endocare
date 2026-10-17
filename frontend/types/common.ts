@@ -156,3 +156,29 @@ export interface ObservationCode {
   unit?: string;
   decimals?: number;
 }
+
+export interface ReferenceRange {
+  code_id: number;
+  sex?: "male" | "female";
+  low: number;
+  high: number;
+  critical_low?: number;
+  critical_high?: number;
+}
+
+export interface LabObservation {
+  id: number;
+  patient_id: number;
+  code_id: number;
+  encounter_id: number;
+  lab_order_id: number;
+  performer_id: number;
+  value_num: number;
+  effective_at: string;
+  issued_at: string;
+  status: "final";
+  interpretation: ObservationInterpretation;
+  ref_low?: number;
+  ref_high?: number;
+  source: "lab";
+}
