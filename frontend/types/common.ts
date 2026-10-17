@@ -218,3 +218,75 @@ export interface ClinicalDocument {
   version: number;
   created_at: string;
 }
+
+export interface Condition {
+  id: number;
+  patient_id: number;
+  icd10_id: number;
+  icd10: ICD10;
+  clinical_status: "active" | "remission" | "resolved";
+  onset_date?: string;
+  recorded_by_id: number;
+  recorded_at: string;
+  note?: string;
+}
+
+export interface ICD10 {
+  id: number;
+  code: string;
+  display_sk: string;
+  display_en?: string;
+}
+
+export interface MedicationRequest {
+  id: number;
+  patient_id: number;
+  encounter_id: number;
+  prescriber_id: number;
+  drug_id: number;
+  drug: Drug;
+  previous_request_id?: number;
+  reason_condition_id?: number;
+  status: "draft" | "active" | "stopped" | "completed" | "entered_in_error";
+  is_chronic: boolean;
+  dose_value?: number;
+  dose_unit?: string;
+  frequency_per_day?: number;
+  dosage_text: string;
+  packs: number;
+  valid_from: string;
+  valid_to?: string;
+  note?: string;
+  created_at: string;
+}
+
+export interface Observation {
+  id: number;
+  patient_id: number;
+  code_id: number;
+  encounter_id?: number;
+  lab_order_id?: number;
+  panel_id?: number;
+  replaces_id?: number;
+  performer_id?: number;
+  value_num: number;
+  effective_at: string; // ISO
+  issued_at: string;
+  status: "preliminary" | "final" | "corrected" | "entered_in_error";
+  interpretation?: ObservationInterpretation;
+  ref_low?: number;
+  ref_high?: number;
+  source: "clinic" | "lab" | "home_device";
+}
+
+export interface Drug {
+  id: number;
+  sukl_code: string;
+  name: string;
+  atc_code: string;
+  active_substance?: string;
+  strength?: string;
+  form?: string;
+  pack_size?: string;
+  reimbursed: boolean;
+}
