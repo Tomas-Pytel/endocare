@@ -26,7 +26,7 @@ interface DocumentPdfExportModalProps {
   onExportSuccess: (message: string) => void;
 }
 
-export const DocumentPdfExportModal: React.FC<DocumentPdfExportModalProps> = ({
+export const DocumentPdfExportModal = ({
   document,
   patient,
   doctor,
@@ -38,7 +38,7 @@ export const DocumentPdfExportModal: React.FC<DocumentPdfExportModalProps> = ({
   prescriptions,
   onClose,
   onExportSuccess,
-}) => (
+}: DocumentPdfExportModalProps) => (
   <PatientPdfExportModal
     isOpen
     onClose={onClose}

@@ -27,12 +27,12 @@ import { getObservationCodes } from "@/services/lab-order.service";
 import { getPatients } from "@/services/patient.service";
 import { getVitalObservations } from "@/services/vitals.service";
 import { getCurrentUser } from "@/services/user.service";
-import { DocumentHeader } from "../document-header";
+import { DocumentHeader } from "./document-header";
 import { DocumentsTable } from "./documents-table";
-import { DocumentPreviewModal } from "../document-preview-modal";
+import { DocumentPreviewModal } from "./document-preview-modal";
 import { DocumentPdfExportModal } from "./document-pdf-export-modal";
 
-export const DoctorDocuments: React.FC = () => {
+export const DoctorDocuments = () => {
   const [currentUser, setCurrentUser] = useState<AppUser | null>(null);
   const [clinicalDocuments, setClinicalDocuments] = useState<
     ClinicalDocument[]
