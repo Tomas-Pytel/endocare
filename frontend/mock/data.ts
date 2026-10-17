@@ -5,6 +5,8 @@ import {
   Encounter,
   Appointment,
   VitalObservation,
+  LabOrder,
+  ObservationCode,
 } from "@/types/common";
 
 export const MOCK_BASE_TIME = new Date("2026-10-11T18:20:00.000Z");
@@ -19,7 +21,7 @@ const defaultConsents: Patient["consents"] = {
 
 export const signedUser: AppUser = {
   id: 1,
-  role: "ADMIN",
+  role: "NURSE",
   given_name: "Ján",
   family_name: "Novák",
   email: "jan.novak@endo-care.sk",
@@ -259,3 +261,87 @@ export const auditLogs: AuditLogItem[] = [
 ];
 
 export const vitalObservations: VitalObservation[] = [];
+
+export const labOrders: LabOrder[] = [
+  {
+    id: 5001,
+    patient_id: 1,
+    encounter_id: 101,
+    requester_id: signedUser.id,
+    status: "active",
+    priority: "routine",
+    fasting: true,
+    requested_at: "2026-10-15T07:45:00.000Z",
+    specimen_barcode: "SK-2026-100001",
+    items: [1, 2],
+    note: "Kontrola pred vyšetrením",
+  },
+  {
+    id: 5002,
+    patient_id: 2,
+    encounter_id: 102,
+    requester_id: signedUser.id,
+    status: "active",
+    priority: "urgent",
+    fasting: false,
+    requested_at: "2026-10-15T08:10:00.000Z",
+    specimen_barcode: "SK-2026-100002",
+    collected_at: "2026-10-15T08:22:00.000Z",
+    collected_by_id: users[2].id,
+    items: [1, 3],
+  },
+  {
+    id: 5003,
+    patient_id: 4,
+    encounter_id: 104,
+    requester_id: signedUser.id,
+    status: "completed",
+    priority: "routine",
+    fasting: true,
+    requested_at: "2026-10-14T09:30:00.000Z",
+    specimen_barcode: "SK-2026-099876",
+    collected_at: "2026-10-14T09:45:00.000Z",
+    collected_by_id: users[2].id,
+    completed_at: "2026-10-14T11:15:00.000Z",
+    items: [2, 4],
+  },
+];
+
+export const observationCodes: ObservationCode[] = [
+  {
+    id: 1,
+    system: "LOINC",
+    code: "2345-7",
+    display_sk: "Glukóza",
+    category: "laboratory",
+    unit: "mmol/l",
+    decimals: 1,
+  },
+  {
+    id: 2,
+    system: "LOINC",
+    code: "3016-3",
+    display_sk: "TSH",
+    category: "laboratory",
+    unit: "mIU/l",
+    decimals: 2,
+  },
+  {
+    id: 3,
+    system: "LOINC",
+    code: "4548-4",
+    display_sk: "Glykovaný hemoglobín (HbA1c)",
+    category: "laboratory",
+    unit: "%",
+    decimals: 1,
+  },
+  {
+    id: 4,
+    system: "LOINC",
+    code: "3024-7",
+    display_sk: "Voľný tyroxín (fT4)",
+    category: "laboratory",
+    unit: "pmol/l",
+    decimals: 1,
+  },
+];
