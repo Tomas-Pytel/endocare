@@ -1,5 +1,9 @@
 import { RoleCode } from "@/types/auth";
-import { EncounterStatus, InsurerCode } from "@/types/common";
+import {
+  EncounterStatus,
+  InsurerCode,
+  ObservationInterpretation,
+} from "@/types/common";
 
 export function formatDate(dateString?: string | null): string {
   if (!dateString) return "—";
@@ -120,4 +124,62 @@ export function removeUnderscore(text: string): string {
   if (!text) return text;
   const withSpaces = text.replaceAll("_", " ");
   return withSpaces;
+}
+
+export function getInterpretationBadge(
+  interp?: ObservationInterpretation | null,
+): {
+  label: string;
+  className: string;
+  icon: string;
+  isAbnormal: boolean;
+} {
+  switch (interp) {
+    case "HH":
+      return {
+        label: "↑HH Kriticky vysoké",
+        className:
+          "text-[#DC2626] font-bold bg-rose-50 px-1.5 py-0.5 rounded border border-rose-200",
+        icon: "⚠↑",
+        isAbnormal: true,
+      };
+    case "H":
+      return {
+        label: "↑H Zvýšené",
+        className:
+          "text-[#EA580C] font-semibold bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200",
+        icon: "↑",
+        isAbnormal: true,
+      };
+    case "LL":
+      return {
+        label: "↓LL Kriticky nízke",
+        className:
+          "text-[#DC2626] font-bold bg-rose-50 px-1.5 py-0.5 rounded border border-rose-200",
+        icon: "⚠↓",
+        isAbnormal: true,
+      };
+    case "L":
+      return {
+        label: "↓L Znížené",
+        className:
+          "text-[#EA580C] font-semibold bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200",
+        icon: "↓",
+        isAbnormal: true,
+      };
+    case "N":
+      return {
+        label: "V norme",
+        className: "text-slate-600",
+        icon: "",
+        isAbnormal: false,
+      };
+    default:
+      return {
+        label: "—",
+        className: "text-slate-400",
+        icon: "",
+        isAbnormal: false,
+      };
+  }
 }
