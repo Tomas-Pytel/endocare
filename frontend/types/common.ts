@@ -40,10 +40,10 @@ export interface Patient {
   id: number;
   given_name: string;
   family_name: string;
-  birth_date: string; // YYYY-MM-DD
+  birth_date: string;
   sex: "male" | "female" | "other" | "unknown";
   insurer_code: InsurerCode;
-  rc: string; // e.g. "850515/1234"
+  rc: string;
   phone?: string;
   email?: string;
   address?: {
@@ -78,7 +78,7 @@ export interface Encounter {
   nurse_id?: number;
   class: EncounterClass;
   status: EncounterStatus;
-  arrived_at: string; // ISO
+  arrived_at: string;
   started_at?: string;
   ended_at?: string;
   reason?: string;
@@ -127,3 +127,32 @@ export interface VitalObservation {
   source: "clinic";
 }
 export type ObservationInterpretation = "LL" | "L" | "N" | "H" | "HH";
+
+export type LabOrderStatus = "active" | "completed" | "revoked";
+export type LabOrderPriority = "routine" | "urgent";
+export interface LabOrder {
+  id: number;
+  patient_id: number;
+  encounter_id: number;
+  requester_id: number;
+  status: LabOrderStatus;
+  priority: LabOrderPriority;
+  fasting: boolean;
+  requested_at: string;
+  specimen_barcode?: string;
+  collected_at?: string;
+  collected_by_id?: number;
+  completed_at?: string;
+  items: number[];
+  note?: string;
+}
+
+export interface ObservationCode {
+  id: number;
+  system: "LOINC" | "LOCAL";
+  code: string;
+  display_sk: string;
+  category: "vital-signs" | "laboratory" | "imaging";
+  unit?: string;
+  decimals?: number;
+}
