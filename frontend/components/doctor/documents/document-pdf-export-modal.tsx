@@ -1,5 +1,5 @@
 import React from "react";
-import { PatientPdfExportModal } from "../common/patient-pdf-export-modal";
+import { PatientPdfExportModal } from "../../common/patient-pdf-export-modal";
 import {
   AppUser,
   ClinicalDocument,
