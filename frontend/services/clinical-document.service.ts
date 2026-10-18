@@ -9,6 +9,8 @@ import {
   prescriptions as initialPrescriptions,
 } from "@/mock/data";
 
+let prescriptions = [...initialPrescriptions];
+
 export async function getClinicalDocuments(): Promise<ClinicalDocument[]> {
   return [...initialClinicalDocuments];
 }
@@ -18,5 +20,12 @@ export async function getConditions(): Promise<Condition[]> {
 }
 
 export async function getPrescriptions(): Promise<MedicationRequest[]> {
-  return [...initialPrescriptions];
+  return [...prescriptions];
+}
+
+export function addPrescription(
+  prescription: MedicationRequest,
+): MedicationRequest {
+  prescriptions = [prescription, ...prescriptions];
+  return prescription;
 }
