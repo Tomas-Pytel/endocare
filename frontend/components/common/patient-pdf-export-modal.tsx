@@ -49,7 +49,7 @@ interface PatientPdfExportModalProps {
   onExportSuccess?: (msg: string) => void;
 }
 
-export const PatientPdfExportModal: React.FC<PatientPdfExportModalProps> = ({
+export const PatientPdfExportModal = ({
   isOpen,
   onClose,
   patient,
@@ -62,7 +62,7 @@ export const PatientPdfExportModal: React.FC<PatientPdfExportModalProps> = ({
   referenceRanges,
   prescriptions,
   onExportSuccess,
-}) => {
+}: PatientPdfExportModalProps) => {
   const [options, setOptions] = useState<PdfExportOptions>({
     includeAnamnesis: true,
     includeExaminations: true,

@@ -19,7 +19,10 @@ import {
   getPrescriptions,
 } from "@/services/clinical-document.service";
 import { getEncounters } from "@/services/encounter.service";
-import { getLabObservations, getReferenceRanges } from "@/services/lab-result.service";
+import {
+  getLabObservations,
+  getReferenceRanges,
+} from "@/services/lab-result.service";
 import { getObservationCodes } from "@/services/lab-order.service";
 import { getPatients } from "@/services/patient.service";
 import { getVitalObservations } from "@/services/vitals.service";
@@ -29,14 +32,18 @@ import { DocumentsTable } from "./documents-table";
 import { DocumentPreviewModal } from "./document-preview-modal";
 import { DocumentPdfExportModal } from "./document-pdf-export-modal";
 
-export const DoctorDocuments: React.FC = () => {
+export const DoctorDocuments = () => {
   const [currentUser, setCurrentUser] = useState<AppUser | null>(null);
-  const [clinicalDocuments, setClinicalDocuments] = useState<ClinicalDocument[]>([]);
+  const [clinicalDocuments, setClinicalDocuments] = useState<
+    ClinicalDocument[]
+  >([]);
   const [patients, setPatients] = useState<Patient[]>([]);
   const [encounters, setEncounters] = useState<Encounter[]>([]);
   const [conditions, setConditions] = useState<Condition[]>([]);
   const [observations, setObservations] = useState<Observation[]>([]);
-  const [observationCodes, setObservationCodes] = useState<ObservationCode[]>([]);
+  const [observationCodes, setObservationCodes] = useState<ObservationCode[]>(
+    [],
+  );
   const [referenceRanges, setReferenceRanges] = useState<ReferenceRange[]>([]);
   const [prescriptions, setPrescriptions] = useState<MedicationRequest[]>([]);
   const [isLoading, setIsLoading] = useState(true);

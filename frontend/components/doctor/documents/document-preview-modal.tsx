@@ -115,9 +115,12 @@ export const DocumentPreviewModal = ({
   </div>
 );
 
-const PreviewSection: React.FC<{ title: string; content: string }> = ({
+const PreviewSection = ({
   title,
   content,
+}: {
+  title: string;
+  content: string;
 }) => (
   <div className="pt-2 first:pt-0 border-t first:border-t-0 border-slate-100">
     <h4 className="font-bold text-xs uppercase text-primary mb-1">{title}</h4>
