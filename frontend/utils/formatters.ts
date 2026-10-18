@@ -2,6 +2,7 @@ import { RoleCode } from "@/types/auth";
 import {
   EncounterStatus,
   InsurerCode,
+  MedicationRequest,
   ObservationInterpretation,
 } from "@/types/common";
 
@@ -64,6 +65,38 @@ export function getEncounterStatusBadge(status: EncounterStatus): {
       };
     default:
       return { label: status, className: "bg-slate-100 text-slate-700" };
+  }
+}
+
+export function getMedicationStatusBadge(
+  status: MedicationRequest["status"],
+): { label: string; className: string } {
+  switch (status) {
+    case "draft":
+      return {
+        label: "Koncept",
+        className: "bg-blue-50 text-blue-700 border border-blue-200",
+      };
+    case "active":
+      return {
+        label: "Aktívny",
+        className: "bg-emerald-50 text-emerald-700 border border-emerald-200",
+      };
+    case "stopped":
+      return {
+        label: "Vysadený",
+        className: "bg-rose-50 text-rose-700 border border-rose-200",
+      };
+    case "completed":
+      return {
+        label: "Ukončený",
+        className: "bg-slate-100 text-slate-600 border border-slate-200",
+      };
+    case "entered_in_error":
+      return {
+        label: "Neplatný záznam",
+        className: "bg-rose-50 text-rose-700 border border-rose-200",
+      };
   }
 }
 
