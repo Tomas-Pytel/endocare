@@ -31,7 +31,7 @@ namespace backend.Data.Configurations
 
             builder.Property(p => p.InsurerCode)
                 .HasMaxLength(2)
-                .IsFixedLength();                       // CHAR(2)
+                .IsFixedLength();
 
             builder.Property(p => p.Phone).HasMaxLength(30);
             builder.Property(p => p.Email).HasMaxLength(255);
