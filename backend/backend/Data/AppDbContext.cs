@@ -12,6 +12,9 @@ namespace backend.Data
         public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
         public DbSet<Patient> Patients => Set<Patient>();
         public DbSet<PatientConsent> PatientConsents => Set<PatientConsent>();
+        public DbSet<Slot> Slots => Set<Slot>();
+        public DbSet<Appointment> Appointments => Set<Appointment>();
+        public DbSet<Encounter> Encounters => Set<Encounter>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
