@@ -11,6 +11,12 @@ import {
   ClinicalDocument,
   Condition,
   MedicationRequest,
+  Drug,
+  ICD10,
+  ExaminationDefaults,
+  CdssAlert,
+  Observation,
+  Slot,
 } from "@/types/common";
 
 export const MOCK_BASE_TIME = new Date("2026-10-11T18:20:00.000Z");
@@ -371,10 +377,16 @@ export const clinicalDocuments: ClinicalDocument[] = [
       anamnesis: "Pacient prichádza na pravidelnú kontrolu štítnej žľazy.",
       objective: "Klinicky stabilný, bez známok akútneho ochorenia.",
       evaluation: "Hypotyreóza je kompenzovaná.",
-      recommendations: "Pokračovať v nastavenej liečbe a absolvovať kontrolné odbery.",
+      recommendations:
+        "Pokračovať v nastavenej liečbe a absolvovať kontrolné odbery.",
       diagnoses: [{ icd10Id: 1001, role: "primary" }],
       prescriptions: [
-        { drugId: 2001, dosageText: "1 tableta ráno nalačno", packs: 2, isChronic: true },
+        {
+          drugId: 2001,
+          dosageText: "1 tableta ráno nalačno",
+          packs: 2,
+          isChronic: true,
+        },
       ],
     },
     signed_at: "2026-10-15T08:30:00.000Z",
@@ -426,6 +438,43 @@ export const clinicalDocuments: ClinicalDocument[] = [
     version: 1,
     created_at: "2026-10-14T08:10:00.000Z",
   },
+  {
+    id: 7004,
+    patient_id: 4,
+    encounter_id: 104,
+    author_id: signedUser.id,
+    type_code: "11488-4",
+    template_code: "ENDO_CHECKUP",
+    title: "Rozpracované endokrinologické vyšetrenie",
+    status: "draft",
+    content: {
+      anamnesis:
+        "Pacientka prichádza na vstupné vyšetrenie pre uzol štítnej žľazy. Udáva občasný pocit tlaku na krku, bez ťažkostí s prehĺtaním.",
+      objective:
+        "Štítna žľaza mierne zväčšená, v pravom laloku hmatný nebolestivý uzol. Bez krčných lymfadenopatií.",
+      evaluation:
+        "Solitárny uzol pravého laloka štítnej žľazy, bez suspektných klinických príznakov.",
+      recommendations:
+        "Doplniť laboratórne vyšetrenie TSH a fT4. Pokračovať v sledovaní a naplánovať kontrolné USG.",
+      diagnoses: [{ icd10Id: 1002, role: "primary" }],
+      prescriptions: [
+        {
+          drugId: 2002,
+          dosageText: "2 kvapky denne",
+          packs: 1,
+          isChronic: false,
+        },
+      ],
+      usg: {
+        right_lobe_vol_ml: 8.4,
+        left_lobe_vol_ml: 6.9,
+        tirads: 2,
+        findings: "Iz echoický uzol pravého laloka s priemerom 9 mm.",
+      },
+    },
+    version: 1,
+    created_at: "2026-10-15T09:50:00.000Z",
+  },
 ];
 
 export const conditions: Condition[] = [
@@ -433,7 +482,11 @@ export const conditions: Condition[] = [
     id: 8001,
     patient_id: 1,
     icd10_id: 1001,
-    icd10: { id: 1001, code: "E03.9", display_sk: "Hypotyreóza, nešpecifikovaná" },
+    icd10: {
+      id: 1001,
+      code: "E03.9",
+      display_sk: "Hypotyreóza, nešpecifikovaná",
+    },
     clinical_status: "active",
     onset_date: "2022-04-12",
     recorded_by_id: signedUser.id,
@@ -444,7 +497,11 @@ export const conditions: Condition[] = [
     id: 8002,
     patient_id: 4,
     icd10_id: 1002,
-    icd10: { id: 1002, code: "E04.1", display_sk: "Netoxický solitárny uzol štítnej žľazy" },
+    icd10: {
+      id: 1002,
+      code: "E04.1",
+      display_sk: "Netoxický solitárny uzol štítnej žľazy",
+    },
     clinical_status: "active",
     onset_date: "2024-06-03",
     recorded_by_id: signedUser.id,
@@ -455,7 +512,11 @@ export const conditions: Condition[] = [
     id: 8003,
     patient_id: 5,
     icd10_id: 1003,
-    icd10: { id: 1003, code: "E11.9", display_sk: "Diabetes mellitus 2. typu bez komplikácií" },
+    icd10: {
+      id: 1003,
+      code: "E11.9",
+      display_sk: "Diabetes mellitus 2. typu bez komplikácií",
+    },
     clinical_status: "active",
     onset_date: "2025-02-18",
     recorded_by_id: users[1].id,
@@ -546,3 +607,159 @@ export const prescriptions: MedicationRequest[] = [
     created_at: "2026-10-14T08:20:00.000Z",
   },
 ];
+
+export const icd10List: ICD10[] = [
+  { id: 1, code: "E03.9", display_sk: "Hypotyreóza, nešpecifikovaná" },
+  { id: 3, code: "E04.1", display_sk: "Netoxický uzol štítnej žľazy" },
+  { id: 1001, code: "E03.9", display_sk: "Hypotyreóza, nešpecifikovaná" },
+  {
+    id: 1002,
+    code: "E04.1",
+    display_sk: "Netoxický solitárny uzol štítnej žľazy",
+  },
+  {
+    id: 1003,
+    code: "E11.9",
+    display_sk: "Diabetes mellitus 2. typu bez komplikácií",
+  },
+];
+
+export const drugs: Drug[] = [
+  {
+    id: 1,
+    sukl_code: "0000001",
+    name: "Euthyrox 25",
+    atc_code: "H03AA01",
+    active_substance: "levotyroxín",
+    strength: "25 µg",
+    form: "tableta",
+    pack_size: "100 tabliet",
+    reimbursed: true,
+  },
+  {
+    id: 2,
+    sukl_code: "0000002",
+    name: "Euthyrox 50",
+    atc_code: "H03AA01",
+    active_substance: "levotyroxín",
+    strength: "50 µg",
+    form: "tableta",
+    pack_size: "100 tabliet",
+    reimbursed: true,
+  },
+  {
+    id: 3,
+    sukl_code: "0000003",
+    name: "Levothyroxine",
+    atc_code: "H03AA01",
+    active_substance: "levotyroxín",
+    strength: "75 µg",
+    form: "tableta",
+    pack_size: "100 tabliet",
+    reimbursed: true,
+  },
+  {
+    id: 2001,
+    sukl_code: "0012345",
+    name: "Euthyrox 50",
+    atc_code: "H03AA01",
+    active_substance: "levotyroxín",
+    strength: "50 µg",
+    form: "tableta",
+    pack_size: "100 tabliet",
+    reimbursed: true,
+  },
+  {
+    id: 2002,
+    sukl_code: "0023456",
+    name: "Vigantol",
+    atc_code: "A11CC05",
+    active_substance: "cholekalciferol",
+    strength: "0,5 mg/ml",
+    form: "perorálne kvapky",
+    pack_size: "10 ml",
+    reimbursed: true,
+  },
+  {
+    id: 2003,
+    sukl_code: "0034567",
+    name: "Metformin 500",
+    atc_code: "A10BA02",
+    active_substance: "metformín",
+    strength: "500 mg",
+    form: "filmom obalená tableta",
+    pack_size: "60 tabliet",
+    reimbursed: true,
+  },
+];
+
+export const activeExaminationDefaults: ExaminationDefaults = {
+  content: {
+    anamnesis:
+      "Pacientka sledovaná pre chronickú autoimunitnú tyreoiditídu a hypotyreózu. Udáva pretrvávajúcu únavu a pocit chladu. Užíva Euthyrox 50 mcg ráno nalačno.",
+    objective:
+      "Kľudná, eupnoická, afebrilná. Štítna žľaza hmatná v normálnej veľkosti, elastická, nebolestivá, bez hmatných rezistencií. Pulz 72/min reg., TK 125/78 mmHg. Cor a pulmo bez patológie.",
+    evaluation:
+      "Hypotyreóza nedostatočne kompenzovaná na aktuálnej dávke levotyroxínu (TSH 6,850 mIU/L). Potrebné navýšenie dávkovania.",
+    recommendations:
+      "1. Zvýšenie dávky Euthyrox na 75 mcg ráno nalačno (30 minút pred raňajkami, zapiť vodou).\n2. Kontrola TSH a fT4 o 8–10 týždňov.",
+    usg: {
+      right_lobe_vol_ml: 5.2,
+      left_lobe_vol_ml: 4.8,
+      tirads: 1,
+      findings:
+        "Parenchým difúzne hypoechogénny, mierne nehomogénny, bez ložiskových uzlových lézií (EU-TIRADS 1).",
+    },
+  },
+  diagnoses: [{ icd10Id: 1, role: "primary" }],
+  prescriptions: [
+    {
+      drugId: 3,
+      dosageText: "1 tbl ráno nalačno (30 minút pred raňajkami)",
+      packs: 2,
+      isChronic: true,
+    },
+  ],
+};
+
+export const INITIAL_USERS: AppUser[] = users;
+export const INITIAL_PATIENTS: Patient[] = patients;
+export const INITIAL_ENCOUNTERS: Encounter[] = encounters;
+export const INITIAL_APPOINTMENTS: Appointment[] = appointments;
+export const INITIAL_AUDIT_LOGS = auditLogs;
+export const INITIAL_LAB_ORDERS: LabOrder[] = labOrders;
+export const INITIAL_OBSERVATIONS: Observation[] = vitalObservations;
+export const INITIAL_OBSERVATION_CODES: ObservationCode[] = observationCodes;
+export const INITIAL_REFERENCE_RANGES: ReferenceRange[] = referenceRanges;
+export const INITIAL_CLINICAL_DOCUMENTS: ClinicalDocument[] = clinicalDocuments;
+export const INITIAL_CONDITIONS: Condition[] = conditions;
+export const INITIAL_PRESCRIPTIONS: MedicationRequest[] = prescriptions;
+
+export const INITIAL_SLOTS: Slot[] = [
+  {
+    id: 1,
+    doctor_id: 1,
+    start_at: "2026-10-15T09:00:00.000Z",
+    end_at: "2026-10-15T09:30:00.000Z",
+    status: "free",
+  },
+  {
+    id: 2,
+    doctor_id: 1,
+    start_at: "2026-10-15T09:30:00.000Z",
+    end_at: "2026-10-15T10:00:00.000Z",
+    status: "busy",
+  },
+  {
+    id: 3,
+    doctor_id: 2,
+    start_at: "2026-10-15T10:00:00.000Z",
+    end_at: "2026-10-15T10:30:00.000Z",
+    status: "free",
+  },
+];
+
+export const INITIAL_ICD10: ICD10[] = icd10List;
+export const INITIAL_DRUGS: Drug[] = drugs;
+
+export const INITIAL_CDSS_ALERTS: CdssAlert[] = [];

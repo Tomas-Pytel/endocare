@@ -54,6 +54,8 @@ export interface Patient {
   };
   consents: PatientConsents;
   active: boolean;
+  version?: number;
+  created_at?: string;
 }
 
 export interface AppUser {
@@ -66,6 +68,7 @@ export interface AppUser {
   specialty?: string;
   status: "active" | "locked" | "disabled";
   last_login_at?: string;
+  token_version?: number;
 }
 
 export type EncounterClass = "consultation" | "blood_draw";
@@ -289,4 +292,66 @@ export interface Drug {
   form?: string;
   pack_size?: string;
   reimbursed: boolean;
+}
+
+export interface LabResultItem {
+  codeId: number;
+  codeName: string;
+  value: number;
+  unit: string;
+  refLow?: number;
+  refHigh?: number;
+  interpretation: "LL" | "L" | "N" | "H" | "HH";
+  isCritical: boolean;
+}
+
+export interface LabNotification {
+  id: string;
+  orderId?: number;
+  encounterId?: number;
+  patientId: number;
+  patientName: string;
+  patientRc: string;
+  laboratoryName: string;
+  specimenBarcode: string;
+  deliveredAt: string;
+  priority: "critical" | "urgent" | "routine";
+  status: "unread" | "read" | "acknowledged";
+  targetRoles: string[];
+  title: string;
+  summary: string;
+  results: LabResultItem[];
+  hasCriticalValues: boolean;
+  acknowledgedBy?: string;
+  acknowledgedAt?: string;
+}
+
+export interface CdssAlert {
+  id: number;
+  patient_id: number;
+  encounter_id?: number;
+  observation_id?: number;
+  alert_type: string;
+  severity: "critical" | "warning" | "info";
+  message: string;
+  created_at: string;
+  acknowledged_by_id?: number;
+  acknowledged_at?: string;
+}
+
+export type ExaminationDiagnosis = {
+  icd10Id: number;
+  role: "primary" | "secondary";
+};
+export type ExaminationPrescription = {
+  drugId: number;
+  dosageText: string;
+  packs: number;
+  isChronic: boolean;
+};
+
+export interface ExaminationDefaults {
+  content: ClinicalDocumentContent;
+  diagnoses: ExaminationDiagnosis[];
+  prescriptions: ExaminationPrescription[];
 }
