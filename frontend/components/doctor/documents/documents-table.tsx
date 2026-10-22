@@ -53,7 +53,7 @@ export const DocumentsTable = ({
                 )}
               </td>
               <td className="py-3 px-4 text-foreground">
-                {patient ? `${patient.family_name} ${patient.given_name}` : "—"}
+                {patient ? `${patient.family_name} ${patient.given_name}` : "-"}
                 <span className="text-muted text-[11px] font-mono ml-1">
                   ({maskRc(patient?.rc || "")})
                 </span>

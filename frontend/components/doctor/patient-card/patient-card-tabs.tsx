@@ -25,6 +25,7 @@ import type {
 } from "@/types/common";
 import {
   formatDate,
+  formatReferenceRange,
   formatTime,
   getEncounterStatusBadge,
   getInterpretationBadge,
@@ -195,7 +196,7 @@ export const PatientCardTabs = ({
                             Žiadanka #{ord.id}
                           </span>
                           <span className="font-mono text-primary ml-2">
-                            Čiarový kód: {ord.specimen_barcode || "—"}
+                            Čiarový kód: {ord.specimen_barcode || "-"}
                           </span>
                           <span className="text-muted ml-2">
                             ({ord.priority === "urgent" ? "Statim" : "Rutinná"},{" "}
@@ -214,7 +215,7 @@ export const PatientCardTabs = ({
                             }`}
                           >
                             {ord.status === "completed"
-                              ? "Dokončené — výsledky zapísané"
+                              ? "Dokončené - výsledky zapísané"
                               : "Čaká na výsledok"}
                           </span>
                         </div>
@@ -253,6 +254,8 @@ export const PatientCardTabs = ({
                               const badge = obs
                                 ? getInterpretationBadge(obs.interpretation)
                                 : null;
+                              const referenceRangeText =
+                                formatReferenceRange(ref);
 
                               return (
                                 <tr key={codeId}>
@@ -280,9 +283,9 @@ export const PatientCardTabs = ({
                                     )}
                                   </td>
                                   <td className="py-2 px-3 font-mono text-muted text-[11px]">
-                                    {ref
-                                      ? `${ref.low} – ${ref.high} ${codeObj?.unit || ""}`
-                                      : "—"}
+                                    {referenceRangeText
+                                      ? `${referenceRangeText} ${codeObj?.unit || ""}`
+                                      : "-"}
                                   </td>
                                   <td className="py-2 px-3">
                                     {badge ? (
@@ -292,7 +295,7 @@ export const PatientCardTabs = ({
                                         {badge.label}
                                       </span>
                                     ) : (
-                                      <span className="text-slate-400">—</span>
+                                      <span className="text-slate-400">-</span>
                                     )}
                                   </td>
                                 </tr>

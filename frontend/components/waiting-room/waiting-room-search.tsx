@@ -66,7 +66,7 @@ export const WaitingRoomSearch = ({
       {searchResults.length > 0 && (
         <div className="absolute left-0 mt-1 max-w-xl w-full bg-white rounded-lg shadow-xl border border-border py-1 z-40">
           <div className="px-3 py-1 text-[11px] font-semibold text-muted border-b border-border">
-            Nájdení pacienti ({searchResults.length}) — vyberte pre zaradenie
+            Nájdení pacienti ({searchResults.length}) - vyberte pre zaradenie
           </div>
           {searchResults.map((p) => (
             <button

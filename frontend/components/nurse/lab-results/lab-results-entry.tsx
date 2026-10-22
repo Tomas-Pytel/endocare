@@ -103,8 +103,12 @@ export const LabResultsEntry = () => {
     );
     if (!referenceRange) return "N";
 
-    if (numericValue > referenceRange.high) return "H";
-    if (numericValue < referenceRange.low) return "L";
+    if (referenceRange.high !== null && numericValue > referenceRange.high) {
+      return "H";
+    }
+    if (referenceRange.low !== null && numericValue < referenceRange.low) {
+      return "L";
+    }
     return "N";
   };
 

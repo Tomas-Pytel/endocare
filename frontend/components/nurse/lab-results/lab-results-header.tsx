@@ -44,7 +44,7 @@ export const LabResultsHeader = ({
               return (
                 <option key={order.id} value={order.id}>
                   {patient?.family_name} {patient?.given_name} (Kód:{" "}
-                  {order.specimen_barcode || "—"})
+                  {order.specimen_barcode || "-"})
                 </option>
               );
             })}

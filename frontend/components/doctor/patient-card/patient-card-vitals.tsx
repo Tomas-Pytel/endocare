@@ -68,7 +68,7 @@ export const PatientCardVitals = ({ observations }: PatientCardVitalsProps) => {
           <div className="text-lg font-bold font-mono text-foreground mt-1 tabular-nums">
             {systolic && diastolic
               ? `${systolic.value_num}/${diastolic.value_num} mm Hg`
-              : "—"}
+              : "-"}
           </div>
           <div className="text-[10px] text-slate-500 font-mono mt-0.5">
             Norma: 90–130 / 60–85
@@ -77,7 +77,7 @@ export const PatientCardVitals = ({ observations }: PatientCardVitalsProps) => {
         <div className="p-3 bg-background rounded-lg border border-border">
           <div className="text-xs text-muted">Tepová frekvencia</div>
           <div className="text-lg font-bold font-mono text-foreground mt-1 tabular-nums">
-            {pulse ? `${pulse.value_num} /min` : "—"}
+            {pulse ? `${pulse.value_num} /min` : "-"}
           </div>
           <div className="text-[10px] text-slate-500 font-mono mt-0.5">
             Norma: 60–90 /min
@@ -86,16 +86,16 @@ export const PatientCardVitals = ({ observations }: PatientCardVitalsProps) => {
         <div className="p-3 bg-background rounded-lg border border-border">
           <div className="text-xs text-muted">Telesná hmotnosť</div>
           <div className="text-lg font-bold font-mono text-foreground mt-1 tabular-nums">
-            {weight ? `${weight.value_num.toFixed(1)} kg` : "—"}
+            {weight ? `${weight.value_num.toFixed(1)} kg` : "-"}
           </div>
           <div className="text-[10px] text-slate-500 font-mono mt-0.5">
-            Výška: {height?.value_num ?? "—"} cm
+            Výška: {height?.value_num ?? "-"} cm
           </div>
         </div>
         <div className="p-3 bg-background rounded-lg border border-border">
           <div className="text-xs text-muted">Body Mass Index (BMI)</div>
           <div className="text-lg font-bold font-mono text-primary mt-1 tabular-nums">
-            {bmi ? `${bmi} kg/m²` : "—"}
+            {bmi ? `${bmi} kg/m²` : "-"}
           </div>
           <div className="text-[10px] text-slate-500 mt-0.5">
             {bmi && parseFloat(bmi) < 25 ? "Optimálna hmotnosť" : "Zvýšené"}
@@ -132,7 +132,7 @@ export const PatientCardVitals = ({ observations }: PatientCardVitalsProps) => {
                     ? (group.weight / Math.pow(group.height / 100, 2)).toFixed(
                         1,
                       )
-                    : "—";
+                    : "-";
                 return (
                   <tr key={index} className="hover:bg-background">
                     <td className="py-2 px-3 font-mono tabular-nums text-foreground">
@@ -144,16 +144,16 @@ export const PatientCardVitals = ({ observations }: PatientCardVitalsProps) => {
                     <td className="py-2 px-3 font-mono font-bold tabular-nums">
                       {group.systolic && group.diastolic
                         ? `${group.systolic}/${group.diastolic}`
-                        : "—"}
+                        : "-"}
                     </td>
                     <td className="py-2 px-3 font-mono tabular-nums">
-                      {group.pulse ?? "—"}
+                      {group.pulse ?? "-"}
                     </td>
                     <td className="py-2 px-3 font-mono tabular-nums">
-                      {group.weight ? `${group.weight.toFixed(1)} kg` : "—"}
+                      {group.weight ? `${group.weight.toFixed(1)} kg` : "-"}
                     </td>
                     <td className="py-2 px-3 font-mono tabular-nums">
-                      {group.height ? `${group.height} cm` : "—"}
+                      {group.height ? `${group.height} cm` : "-"}
                     </td>
                     <td className="py-2 px-3 font-mono tabular-nums font-semibold text-primary">
                       {rowBmi}

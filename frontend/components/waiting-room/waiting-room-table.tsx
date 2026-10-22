@@ -119,7 +119,7 @@ export const WaitingRoomTable = ({
                       className="py-3 px-4 text-muted max-w-xs truncate"
                       title={encounter.reason}
                     >
-                      {encounter.reason || "—"}
+                      {encounter.reason || "-"}
                     </td>
                     <td className="py-3 px-4 font-mono font-medium text-primary tabular-nums">
                       {formatTime(encounter.arrived_at)}

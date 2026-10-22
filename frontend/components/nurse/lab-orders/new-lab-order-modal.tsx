@@ -88,7 +88,7 @@ export const NewLabOrderModal = ({
                 return (
                   <option key={patient.id} value={patient.id}>
                     {patient.family_name} {patient.given_name} (
-                    {maskRc(patient.rc)}) — Stav:{" "}
+                    {maskRc(patient.rc)}) - Stav:{" "}
                     {encounter?.status === "in_progress"
                       ? "Vo vyšetrení"
                       : "Prítomný"}

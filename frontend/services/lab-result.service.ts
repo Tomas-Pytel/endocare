@@ -62,9 +62,9 @@ export async function submitLabResults(
       (item) => item.code_id === result.codeId,
     );
     let interpretation: Observation["interpretation"] = "N";
-    if (range && result.value > range.high) {
+    if (range && range.high !== null && result.value > range.high) {
       interpretation = "H";
-    } else if (range && result.value < range.low) {
+    } else if (range && range.low !== null && result.value < range.low) {
       interpretation = "L";
     }
 
@@ -80,8 +80,8 @@ export async function submitLabResults(
       issued_at: now,
       status: "final",
       interpretation,
-      ref_low: range?.low,
-      ref_high: range?.high,
+      ref_low: range?.low ?? undefined,
+      ref_high: range?.high ?? undefined,
     };
   });
 

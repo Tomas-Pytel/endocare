@@ -482,7 +482,7 @@ const ActiveExaminationForm = ({
             author_id: currentUser?.id || 1,
             type_code: "11488-4",
             template_code: "ENDO_CHECKUP",
-            title: `Lekársky nález — ${patient.family_name} ${patient.given_name}`,
+            title: `Lekársky nález - ${patient.family_name} ${patient.given_name}`,
             status: isLocked ? "final" : "draft",
             content: {
               ...createDocumentContent(),

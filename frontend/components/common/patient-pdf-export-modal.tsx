@@ -14,6 +14,7 @@ import {
 } from "@/types/common";
 import {
   formatDate,
+  formatReferenceRange,
   getInsurerName,
   getSexLabel,
   maskRc,
@@ -135,7 +136,7 @@ export const PatientPdfExportModal = ({
     )
     .slice(-6);
 
-  const rcDisplay = options.unmaskRc ? (patient.rc ?? "—") : maskRc(patient.rc);
+  const rcDisplay = options.unmaskRc ? (patient.rc ?? "-") : maskRc(patient.rc);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/60 backdrop-blur-xs overflow-y-auto">
@@ -375,7 +376,7 @@ export const PatientPdfExportModal = ({
             <div className="border-b-2 border-primary pb-3 flex justify-between items-start">
               <div>
                 <div className="text-base font-bold text-primary tracking-tight">
-                  EndoCare — Endokrinologická ambulancia
+                  EndoCare - Endokrinologická ambulancia
                 </div>
                 <div className="text-[11px] text-[#475569] font-medium mt-0.5">
                   Ošetrujúci lekár:{" "}
@@ -441,7 +442,7 @@ export const PatientPdfExportModal = ({
                   <span className="text-muted">Bydlisko:</span>{" "}
                   {patient.address
                     ? `${patient.address.street}, ${patient.address.postal_code} ${patient.address.city}`
-                    : "—"}
+                    : "-"}
                 </div>
                 <div className="mt-1">
                   <span className="text-muted">Kontakt:</span> {patient.phone} ·{" "}
@@ -623,6 +624,7 @@ export const PatientPdfExportModal = ({
                         o.interpretation &&
                         ["H", "L"].includes(o.interpretation),
                       );
+                      const referenceRangeText = formatReferenceRange(ref);
                       return (
                         <tr key={o.id}>
                           <td className="py-1.5 px-2 font-mono text-[11px] text-muted">
@@ -640,7 +642,7 @@ export const PatientPdfExportModal = ({
                             {code?.unit}
                           </td>
                           <td className="py-1.5 px-2 font-mono text-[11px] text-muted">
-                            {ref ? `${ref.low} – ${ref.high}` : "—"}
+                            {referenceRangeText ?? "-"}
                           </td>
                           <td className="py-1.5 px-2 text-right font-medium">
                             <span

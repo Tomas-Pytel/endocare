@@ -6,15 +6,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { getEncounters } from "@/services/encounter.service";
 import { getPatients } from "@/services/patient.service";
-import {
-  getVitalObservations,
-  recordVitals,
-} from "@/services/vitals.service";
-import type {
-  Encounter,
-  Patient,
-  VitalObservation,
-} from "@/types/common";
+import { getVitalObservations, recordVitals } from "@/services/vitals.service";
+import type { Encounter, Patient, VitalObservation } from "@/types/common";
 import { formatDate, formatTime, maskRc } from "../../utils/formatters";
 import { Activity, AlertTriangle, Check, Heart, Scale } from "lucide-react";
 import {
@@ -36,11 +29,7 @@ export const VitalsForm = () => {
   useEffect(() => {
     let isActive = true;
 
-    void Promise.all([
-      getEncounters(),
-      getPatients(),
-      getVitalObservations(),
-    ])
+    void Promise.all([getEncounters(), getPatients(), getVitalObservations()])
       .then(([loadedEncounters, loadedPatients, loadedObservations]) => {
         if (!isActive) return;
         setEncounters(loadedEncounters);
@@ -304,7 +293,7 @@ export const VitalsForm = () => {
                 Vypočítané BMI index
               </label>
               <div className="p-2 bg-background rounded-md border border-border font-mono text-xs tabular-nums text-foreground flex items-center justify-between">
-                <span className="font-bold">{bmi ? `${bmi} kg/m²` : "—"}</span>
+                <span className="font-bold">{bmi ? `${bmi} kg/m²` : "-"}</span>
                 {bmi && (
                   <span className="text-[10px] text-muted">
                     {parseFloat(bmi) < 18.5
@@ -534,7 +523,7 @@ export const VitalsForm = () => {
                     const rowBmi =
                       g.weight && g.height && g.height > 0
                         ? (g.weight / Math.pow(g.height / 100, 2)).toFixed(1)
-                        : "—";
+                        : "-";
                     const bpNormal =
                       g.sys && g.dia ? g.sys <= 130 && g.dia <= 85 : true;
 
@@ -558,17 +547,17 @@ export const VitalsForm = () => {
                               {g.sys}/{g.dia} mm Hg
                             </span>
                           ) : (
-                            "—"
+                            "-"
                           )}
                         </td>
                         <td className="py-2 px-3 font-mono tabular-nums">
-                          {g.pulse ? `${g.pulse} /min` : "—"}
+                          {g.pulse ? `${g.pulse} /min` : "-"}
                         </td>
                         <td className="py-2 px-3 font-mono tabular-nums">
-                          {g.weight ? `${g.weight.toFixed(1)} kg` : "—"}
+                          {g.weight ? `${g.weight.toFixed(1)} kg` : "-"}
                         </td>
                         <td className="py-2 px-3 font-mono tabular-nums">
-                          {g.height ? `${g.height} cm` : "—"}
+                          {g.height ? `${g.height} cm` : "-"}
                         </td>
                         <td className="py-2 px-3 font-mono tabular-nums font-semibold text-primary">
                           {rowBmi}

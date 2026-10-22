@@ -104,19 +104,19 @@ export const PatientSummary = ({
             <div className="flex items-center justify-between p-1.5 rounded bg-background border border-border">
               <span className="text-muted font-sans">Krvný tlak:</span>
               <span className="font-bold text-foreground tabular-nums">
-                {systolic?.value_num ?? "—"}/{diastolic?.value_num ?? "—"} mm Hg
+                {systolic?.value_num ?? "-"}/{diastolic?.value_num ?? "-"} mm Hg
               </span>
             </div>
             <div className="flex items-center justify-between p-1.5 rounded bg-background border border-border">
               <span className="text-muted font-sans">Tepová frekvencia:</span>
               <span className="font-bold text-foreground tabular-nums">
-                {pulse?.value_num ?? "—"} /min
+                {pulse?.value_num ?? "-"} /min
               </span>
             </div>
             <div className="flex items-center justify-between p-1.5 rounded bg-background border border-border">
               <span className="text-muted font-sans">Hmotnosť / BMI:</span>
               <span className="font-bold text-foreground tabular-nums">
-                {weight?.value_num ?? "—"} kg {bmi && `(${bmi})`}
+                {weight?.value_num ?? "-"} kg {bmi && `(${bmi})`}
               </span>
             </div>
           </div>
@@ -155,7 +155,7 @@ export const PatientSummary = ({
                   >
                     {observation
                       ? observation.value_num.toFixed(code?.decimals ?? 1)
-                      : "—"}
+                      : "-"}
                   </span>
                   {badge?.icon && (
                     <span className="text-[10px] text-danger font-bold">

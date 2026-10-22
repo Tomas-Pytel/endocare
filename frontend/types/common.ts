@@ -156,8 +156,8 @@ export interface ObservationCode {
 export interface ReferenceRange {
   code_id: number;
   sex?: "male" | "female";
-  low: number;
-  high: number;
+  low: number | null;
+  high: number | null;
 }
 
 export interface ClinicalDocumentContent {

@@ -64,10 +64,10 @@ export const UsersTable = ({
                   </span>
                 </td>
                 <td className="py-3 px-4 text-muted">
-                  {user.specialty || "—"}
+                  {user.specialty || "-"}
                 </td>
                 <td className="py-3 px-4 font-mono text-muted">
-                  {user.license_number || "—"}
+                  {user.license_number || "-"}
                 </td>
                 <td className="py-3 px-4">
                   <span

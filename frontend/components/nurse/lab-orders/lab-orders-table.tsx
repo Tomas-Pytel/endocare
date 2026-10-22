@@ -61,7 +61,7 @@ export const LabOrdersTable = ({
                 <td className="py-3 px-4 font-semibold text-foreground">
                   {patient
                     ? `${patient.family_name} ${patient.given_name}`
-                    : "—"}
+                    : "-"}
                   <div className="text-[11px] font-normal text-slate-400 font-mono">
                     {maskRc(patient?.rc || "")}
                   </div>
@@ -103,7 +103,7 @@ export const LabOrdersTable = ({
                       <span>{order.specimen_barcode}</span>
                     </span>
                   ) : (
-                    "—"
+                    "-"
                   )}
                 </td>
                 <td className="py-3 px-4">
@@ -114,7 +114,7 @@ export const LabOrdersTable = ({
                   )}
                   {isCollectedAwaitingResult && (
                     <span className="text-blue-700 bg-blue-50 font-medium px-2 py-0.5 rounded text-[11px] border border-blue-200">
-                      Odobraté — čaká na výsledok
+                      Odobraté - čaká na výsledok
                     </span>
                   )}
                   {isCompleted && (

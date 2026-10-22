@@ -82,7 +82,7 @@ export const PatientsTable = ({
                   {getInsurerName(patient.insurer_code)}
                 </td>
                 <td className="py-3 px-4 font-mono text-muted">
-                  {patient.phone || "—"}
+                  {patient.phone || "-"}
                 </td>
                 <td className="py-3 px-4 text-right">
                   <div className="flex items-center justify-end gap-1.5">

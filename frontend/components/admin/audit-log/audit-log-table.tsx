@@ -88,7 +88,7 @@ export const AuditLogTable = ({ logs, onViewDetails }: AuditLogTableProps) => (
                       <span>{log.patient_name}</span>
                     ) : (
                       <span className="text-slate-400 font-normal italic">
-                        —
+                        -
                       </span>
                     )}
                   </td>

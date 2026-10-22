@@ -4,10 +4,21 @@ import {
   InsurerCode,
   MedicationRequest,
   ObservationInterpretation,
+  ReferenceRange,
 } from "@/types/common";
 
+export function formatReferenceRange(
+  range: ReferenceRange | undefined,
+  separator = " – ",
+): string | null {
+  if (!range || (range.low === null && range.high === null)) return null;
+  if (range.low === null) return `< ${range.high}`;
+  if (range.high === null) return `> ${range.low}`;
+  return `${range.low}${separator}${range.high}`;
+}
+
 export function formatDate(dateString?: string | null): string {
-  if (!dateString) return "—";
+  if (!dateString) return "-";
   try {
     const d = new Date(dateString);
     if (isNaN(d.getTime())) return dateString;
@@ -21,7 +32,7 @@ export function formatDate(dateString?: string | null): string {
 }
 
 export function formatTime(dateString?: string | null): string {
-  if (!dateString) return "—";
+  if (!dateString) return "-";
   try {
     const d = new Date(dateString);
     if (isNaN(d.getTime())) return dateString;
@@ -34,7 +45,7 @@ export function formatTime(dateString?: string | null): string {
 }
 
 export function formatDateTime(dateString?: string | null): string {
-  if (!dateString) return "—";
+  if (!dateString) return "-";
   return `${formatDate(dateString)} ${formatTime(dateString)}`;
 }
 
@@ -68,9 +79,10 @@ export function getEncounterStatusBadge(status: EncounterStatus): {
   }
 }
 
-export function getMedicationStatusBadge(
-  status: MedicationRequest["status"],
-): { label: string; className: string } {
+export function getMedicationStatusBadge(status: MedicationRequest["status"]): {
+  label: string;
+  className: string;
+} {
   switch (status) {
     case "draft":
       return {
@@ -140,7 +152,7 @@ export function getSexLabel(sex: string): string {
 }
 
 export function maskRc(rc?: string): string {
-  if (!rc) return "—";
+  if (!rc) return "-";
   const parts = rc.split("/");
   if (parts.length === 2) {
     return `${parts[0]}/••••`;
@@ -193,7 +205,7 @@ export function getInterpretationBadge(
       };
     default:
       return {
-        label: "—",
+        label: "-",
         className: "text-slate-400",
         icon: "",
         isAbnormal: false,
