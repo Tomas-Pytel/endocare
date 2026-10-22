@@ -99,7 +99,6 @@ export interface Appointment {
   status: AppointmentStatus;
   reason?: string;
   note?: string;
-  cancelled_reason?: string;
   created_at: string;
 }
 

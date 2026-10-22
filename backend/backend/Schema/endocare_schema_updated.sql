@@ -141,6 +141,7 @@ CREATE TABLE appointment (
     status           VARCHAR(10) NOT NULL DEFAULT 'booked'
                      CHECK (status IN ('booked', 'arrived', 'fulfilled', 'cancelled', 'noshow')),
     reason           VARCHAR(255),
+    note             VARCHAR(255), -- Poznámka k termínu.
     created_at       TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE UNIQUE INDEX uq_appointment_active_slot ON appointment(slot_id) WHERE status NOT IN ('cancelled', 'noshow');

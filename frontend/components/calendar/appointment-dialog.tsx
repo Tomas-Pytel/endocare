@@ -15,7 +15,7 @@ interface AppointmentDialogsProps {
   cancelModalOpen: boolean;
   appointmentToCancel: number | null;
   markAppointmentNoShow: (id: number) => void;
-  cancelAppointment: (id: number, reason: string) => void;
+  cancelAppointment: (id: number) => void;
   setActiveAppointment: Dispatch<SetStateAction<ActiveAppointment | null>>;
   setAppointmentToCancel: Dispatch<SetStateAction<number | null>>;
   setCancelModalOpen: Dispatch<SetStateAction<boolean>>;
@@ -123,22 +123,17 @@ export function AppointmentDialogs({
           </div>
         </div>
       )}
-      {/* Cancel Appointment Modal with mandatory reason */}
+      {/* Cancel Appointment Modal */}
       <ConfirmModal
         isOpen={cancelModalOpen}
         title="Zrušenie objednávky termínu"
-        message="Termín bude uvoľnený pre iných pacientov. Pre zrušenie je povinné uviesť dôvod."
+        message="Termín bude uvoľnený pre iných pacientov."
         confirmLabel="Zrušiť termín"
         cancelLabel="Ponechať"
         isDestructive={true}
-        reasonRequired={true}
-        reasonPlaceholder="Uveďte dôvod zrušenia (napr. pacient ochorel, preloženie termínu)..."
-        onConfirm={(reason) => {
+        onConfirm={() => {
           if (appointmentToCancel) {
-            cancelAppointment(
-              appointmentToCancel,
-              reason || "Zrušené pacientom",
-            );
+            cancelAppointment(appointmentToCancel);
             setAppointmentToCancel(null);
             setActiveAppointment(null);
           }

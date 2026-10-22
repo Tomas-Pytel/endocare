@@ -262,10 +262,10 @@ export const CalendarView = () => {
     }
   };
 
-  const cancelAppointment = async (appointmentId: number, reason: string) => {
+  const cancelAppointment = async (appointmentId: number) => {
     setActionError(null);
     try {
-      await cancelCalendarAppointment(appointmentId, reason);
+      await cancelCalendarAppointment(appointmentId);
       await refreshCalendarData();
     } catch (error) {
       setActionError(

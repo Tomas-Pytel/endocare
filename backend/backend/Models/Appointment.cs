@@ -14,6 +14,7 @@
         public long Id { get; set; }
         public string Status { get; set; } = AppointmentStatus.Booked;
         public string? Reason { get; set; }
+        public string? Note { get; set; }
         public DateTimeOffset CreatedAt { get; set; }
 
         // FK
