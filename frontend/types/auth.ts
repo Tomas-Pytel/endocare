@@ -22,5 +22,5 @@ export interface AuditLogItem {
   resource_type: string;
   patient_id?: number;
   patient_name?: string;
-  detail: Record<string, any>;
+  detail: Record<string, unknown>;
 }

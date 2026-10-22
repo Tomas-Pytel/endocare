@@ -23,12 +23,17 @@ interface ChartData {
   reason: string;
 }
 
+interface CustomBarTooltipProps {
+  active?: boolean;
+  payload?: { payload: ChartData }[];
+}
+
 interface WaitTimeBarChartProps {
   patientWaitStats: ChartData[];
   averageWaitTime: number;
 }
 
-const CustomBarTooltip = ({ active, payload }: any) => {
+const CustomBarTooltip = ({ active, payload }: CustomBarTooltipProps) => {
   if (active && payload && payload.length) {
     const data = payload[0].payload;
     return (

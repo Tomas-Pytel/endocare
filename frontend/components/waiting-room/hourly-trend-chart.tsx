@@ -81,7 +81,7 @@ export const HourlyTrendChart = ({
               tickLine={false}
             />
             <RechartsTooltip
-              formatter={(value: any) => [
+              formatter={(value) => [
                 `${value} minút`,
                 "Priemerné čakanie",
               ]}
