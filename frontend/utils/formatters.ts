@@ -84,11 +84,6 @@ export function getMedicationStatusBadge(status: MedicationRequest["status"]): {
   className: string;
 } {
   switch (status) {
-    case "draft":
-      return {
-        label: "Koncept",
-        className: "bg-blue-50 text-blue-700 border border-blue-200",
-      };
     case "active":
       return {
         label: "Aktívny",

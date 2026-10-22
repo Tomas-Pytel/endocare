@@ -10,14 +10,15 @@ namespace backend.Data.Configurations
         {
             builder.ToTable("medication_request", t =>
                 t.HasCheckConstraint("ck_medication_request_status",
-                    "status IN ('active','stopped')"));
+                    "status IN ('active','stopped','completed','entered_in_error')"));
 
             builder.Property(m => m.Id).UseIdentityAlwaysColumn();
 
-            builder.Property(m => m.Status).HasMaxLength(10).IsRequired()
+            builder.Property(m => m.Status).HasMaxLength(16).IsRequired()
                 .HasDefaultValue(MedicationStatus.Active);
             builder.Property(m => m.DosageText).HasMaxLength(255).IsRequired();
             builder.Property(m => m.Packs).HasDefaultValue((short)1);
+            builder.Property(m => m.IsChronic).HasDefaultValue(false);
 
             builder.Property(m => m.CreatedAt)
                 .HasDefaultValueSql("now()")

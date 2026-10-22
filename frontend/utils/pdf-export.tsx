@@ -518,7 +518,7 @@ export async function generatePatientReportPdf(params: {
       pdf.setTextColor(100, 116, 139);
       pdf.text(
         cleanText(
-          `Baleni: ${pr.packs} ks | Platne od: ${formatDate(pr.valid_from)}`,
+          `Baleni: ${pr.packs} ks | Vystavene: ${formatDate(pr.created_at)}`,
         ),
         pageWidth - margin - 3,
         y,

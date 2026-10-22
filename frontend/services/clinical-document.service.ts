@@ -216,7 +216,6 @@ export async function saveClinicalDocument({
         drug_id: drug.id,
         drug,
         status: "active" as const,
-        valid_from: now.slice(0, 10),
         created_at: now,
       }),
       drug,

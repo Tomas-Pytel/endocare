@@ -392,8 +392,8 @@ export const PatientCardTabs = ({
                       Dávkovanie: {pr.dosage_text}
                     </div>
                     <div className="text-[11px] text-muted font-mono mt-0.5">
-                      Počet balení: {pr.packs} · Platnosť od:{" "}
-                      {formatDate(pr.valid_from)}
+                      Počet balení: {pr.packs} · Vystavené:{" "}
+                      {formatDate(pr.created_at)}
                     </div>
                   </div>
                   <span

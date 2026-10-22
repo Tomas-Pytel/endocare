@@ -131,7 +131,6 @@ export async function repeatPatientPrescription(
     is_chronic: true,
     dosage_text: sourcePrescription.dosage_text,
     packs: sourcePrescription.packs || 2,
-    valid_from: now.slice(0, 10),
     created_at: now,
   };
 

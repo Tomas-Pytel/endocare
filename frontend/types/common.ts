@@ -223,17 +223,10 @@ export interface MedicationRequest {
   drug_id: number;
   drug: Drug;
   previous_request_id?: number;
-  reason_condition_id?: number;
-  status: "draft" | "active" | "stopped" | "completed" | "entered_in_error";
+  status: "active" | "stopped" | "completed" | "entered_in_error";
   is_chronic: boolean;
-  dose_value?: number;
-  dose_unit?: string;
-  frequency_per_day?: number;
   dosage_text: string;
   packs: number;
-  valid_from: string;
-  valid_to?: string;
-  note?: string;
   created_at: string;
 }
 
@@ -260,9 +253,6 @@ export interface Drug {
   atc_code: string;
   active_substance?: string;
   strength?: string;
-  form?: string;
-  pack_size?: string;
-  reimbursed: boolean;
 }
 
 export interface CdssAlert {

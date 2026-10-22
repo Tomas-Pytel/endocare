@@ -687,8 +687,8 @@ export const PatientPdfExportModal = ({
                         <span className="text-muted">({pr.dosage_text})</span>
                       </div>
                       <div className="text-[11px] font-mono text-muted">
-                        Počet balení: {pr.packs} ks · Platnosť od:{" "}
-                        {formatDate(pr.valid_from)}
+                        Počet balení: {pr.packs} ks · Vystavené:{" "}
+                        {formatDate(pr.created_at)}
                       </div>
                     </div>
                   ))}

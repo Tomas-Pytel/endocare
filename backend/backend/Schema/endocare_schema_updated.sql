@@ -311,7 +311,9 @@ CREATE TABLE drug (
     id               INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     sukl_code        VARCHAR(10)  NOT NULL UNIQUE,
     name             VARCHAR(255) NOT NULL,
-    atc_code         VARCHAR(7)   NOT NULL
+    atc_code         VARCHAR(7)   NOT NULL,
+    active_substance VARCHAR(255),
+    strength         VARCHAR(50)
 );
 
 CREATE TABLE medication_request (
@@ -321,9 +323,10 @@ CREATE TABLE medication_request (
     prescriber_id        BIGINT       NOT NULL REFERENCES app_user(id) ON DELETE RESTRICT,
     drug_id              INT          NOT NULL REFERENCES drug(id) ON DELETE RESTRICT,
     previous_request_id  BIGINT       REFERENCES medication_request(id) ON DELETE RESTRICT,  -- US-02: Zopakovať predpis
-    status               VARCHAR(10)  NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'stopped')),
+    status               VARCHAR(16)  NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'stopped', 'completed', 'entered_in_error')),
     dosage_text          VARCHAR(255) NOT NULL,          -- napr. "1 tbl ráno nalačno"
     packs                SMALLINT     NOT NULL DEFAULT 1,
+    is_chronic           BOOLEAN      NOT NULL DEFAULT false,
     created_at           TIMESTAMPTZ  NOT NULL DEFAULT now()
 );
 
