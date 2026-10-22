@@ -171,14 +171,9 @@ export const PatientCardTabs = ({
                 Všetky laboratórne žiadanky a výsledky ({patient.family_name}{" "}
                 {patient.given_name})
               </h4>
-              <span className="text-xs text-muted">
-                Celkovo {patientObs.filter((o) => o.source === "lab").length}{" "}
-                laboratórnych hodnôt
-              </span>
             </div>
 
-            {patientLabOrders.length === 0 &&
-            patientObs.filter((o) => o.source === "lab").length === 0 ? (
+            {patientLabOrders.length === 0 ? (
               <div className="text-xs text-slate-400 italic py-6 text-center">
                 Pre tohto pacienta nie sú evidované žiadne laboratórne žiadanky
                 ani výsledky.

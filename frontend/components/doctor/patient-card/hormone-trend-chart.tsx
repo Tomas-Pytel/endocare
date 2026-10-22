@@ -94,7 +94,7 @@ export const HormoneTrendChart = ({
   const maxY = Math.max(
     primaryRef?.high ? primaryRef.high * 1.5 : 10,
     ...primaryObsValues.map((v) => v * 1.2),
-    primaryRef?.critical_high ? Math.min(primaryRef.critical_high, 15) : 10,
+    10,
   );
 
   const getY = (val: number) => {
@@ -333,9 +333,6 @@ export const HormoneTrendChart = ({
                         const isAbnormal =
                           pt.obs.interpretation &&
                           pt.obs.interpretation !== "N";
-                        const isCritical =
-                          pt.obs.interpretation === "HH" ||
-                          pt.obs.interpretation === "LL";
 
                         return (
                           <g
@@ -362,14 +359,8 @@ export const HormoneTrendChart = ({
                             <circle
                               cx={pt.x}
                               cy={pt.y}
-                              r={isCritical ? 6 : isAbnormal ? 5 : 4}
-                              fill={
-                                isCritical
-                                  ? "#DC2626"
-                                  : isAbnormal
-                                    ? "#EA580C"
-                                    : cfg.color
-                              }
+                              r={isAbnormal ? 5 : 4}
+                              fill={isAbnormal ? "#EA580C" : cfg.color}
                               stroke="#FFFFFF"
                               strokeWidth={2}
                             />
@@ -379,7 +370,7 @@ export const HormoneTrendChart = ({
                                 cy={pt.y}
                                 r={8}
                                 fill="none"
-                                stroke={isCritical ? "#DC2626" : "#EA580C"}
+                                stroke="#EA580C"
                                 strokeWidth={1}
                                 strokeDasharray="2 2"
                               />

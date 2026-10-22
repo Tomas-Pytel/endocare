@@ -94,7 +94,6 @@ export async function recordVitals(
               ...(interpretation && { interpretation }),
               ...(refLow !== undefined && { ref_low: refLow }),
               ...(refHigh !== undefined && { ref_high: refHigh }),
-              source: "clinic",
             },
           ],
   );

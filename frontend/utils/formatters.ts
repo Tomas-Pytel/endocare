@@ -168,28 +168,12 @@ export function getInterpretationBadge(
   isAbnormal: boolean;
 } {
   switch (interp) {
-    case "HH":
-      return {
-        label: "↑HH Kriticky vysoké",
-        className:
-          "text-[#DC2626] font-bold bg-rose-50 px-1.5 py-0.5 rounded border border-rose-200",
-        icon: "⚠↑",
-        isAbnormal: true,
-      };
     case "H":
       return {
         label: "↑H Zvýšené",
         className:
           "text-[#EA580C] font-semibold bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200",
         icon: "↑",
-        isAbnormal: true,
-      };
-    case "LL":
-      return {
-        label: "↓LL Kriticky nízke",
-        className:
-          "text-[#DC2626] font-bold bg-rose-50 px-1.5 py-0.5 rounded border border-rose-200",
-        icon: "⚠↓",
         isAbnormal: true,
       };
     case "L":

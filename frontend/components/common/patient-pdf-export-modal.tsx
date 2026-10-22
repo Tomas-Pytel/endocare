@@ -621,7 +621,7 @@ export const PatientPdfExportModal = ({
                       );
                       const isAbnormal = Boolean(
                         o.interpretation &&
-                        ["H", "HH", "L", "LL"].includes(o.interpretation),
+                        ["H", "L"].includes(o.interpretation),
                       );
                       return (
                         <tr key={o.id}>
@@ -652,11 +652,9 @@ export const PatientPdfExportModal = ({
                             >
                               {o.interpretation === "H"
                                 ? "Zvýšená"
-                                : o.interpretation === "HH"
-                                  ? "Kriticky vysoká"
-                                  : o.interpretation === "L"
-                                    ? "Znížená"
-                                    : "V norme"}
+                                : o.interpretation === "L"
+                                  ? "Znížená"
+                                  : "V norme"}
                             </span>
                           </td>
                         </tr>

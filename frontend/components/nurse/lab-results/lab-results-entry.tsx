@@ -103,16 +103,6 @@ export const LabResultsEntry = () => {
     );
     if (!referenceRange) return "N";
 
-    if (
-      referenceRange.critical_high &&
-      numericValue > referenceRange.critical_high
-    )
-      return "HH";
-    if (
-      referenceRange.critical_low &&
-      numericValue < referenceRange.critical_low
-    )
-      return "LL";
     if (numericValue > referenceRange.high) return "H";
     if (numericValue < referenceRange.low) return "L";
     return "N";

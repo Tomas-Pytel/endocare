@@ -365,10 +365,10 @@ export const observationCodes: ObservationCode[] = [
 ];
 
 export const referenceRanges: ReferenceRange[] = [
-  { code_id: 1, low: 3.9, high: 6.1, critical_low: 2.2, critical_high: 25 },
-  { code_id: 2, low: 0.4, high: 4, critical_low: 0.01, critical_high: 100 },
-  { code_id: 3, low: 4, high: 6, critical_low: 2, critical_high: 20 },
-  { code_id: 4, low: 12, high: 22, critical_low: 2, critical_high: 100 },
+  { code_id: 1, low: 3.9, high: 6.1 },
+  { code_id: 2, low: 0.4, high: 4 },
+  { code_id: 3, low: 4, high: 6 },
+  { code_id: 4, low: 12, high: 22 },
 ];
 
 export const clinicalDocuments: ClinicalDocument[] = [

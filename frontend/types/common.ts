@@ -123,9 +123,8 @@ export interface VitalObservation {
   interpretation?: ObservationInterpretation;
   ref_low?: number;
   ref_high?: number;
-  source: "clinic";
 }
-export type ObservationInterpretation = "LL" | "L" | "N" | "H" | "HH";
+export type ObservationInterpretation = "L" | "N" | "H";
 
 export type LabOrderStatus = "active" | "completed" | "revoked";
 export type LabOrderPriority = "routine" | "urgent";
@@ -161,8 +160,6 @@ export interface ReferenceRange {
   sex?: "male" | "female";
   low: number;
   high: number;
-  critical_low?: number;
-  critical_high?: number;
 }
 
 export interface LabObservation {
@@ -179,7 +176,6 @@ export interface LabObservation {
   interpretation: ObservationInterpretation;
   ref_low?: number;
   ref_high?: number;
-  source: "lab";
 }
 
 export interface ClinicalDocumentContent {
@@ -265,8 +261,6 @@ export interface Observation {
   code_id: number;
   encounter_id?: number;
   lab_order_id?: number;
-  panel_id?: number;
-  replaces_id?: number;
   performer_id?: number;
   value_num: number;
   effective_at: string; // ISO
@@ -275,7 +269,6 @@ export interface Observation {
   interpretation?: ObservationInterpretation;
   ref_low?: number;
   ref_high?: number;
-  source: "clinic" | "lab" | "home_device";
 }
 
 export interface Drug {
@@ -297,8 +290,7 @@ export interface LabResultItem {
   unit: string;
   refLow?: number;
   refHigh?: number;
-  interpretation: "LL" | "L" | "N" | "H" | "HH";
-  isCritical: boolean;
+  interpretation: "L" | "N" | "H";
 }
 
 export interface LabNotification {

@@ -447,12 +447,7 @@ export async function generatePatientReportPdf(params: {
         pdf.text(cleanText(code?.display_sk || "—"), margin + 24, y + 3.5);
 
         pdf.setFont("helvetica", "bold");
-        if (
-          o.interpretation === "H" ||
-          o.interpretation === "HH" ||
-          o.interpretation === "L" ||
-          o.interpretation === "LL"
-        ) {
+        if (o.interpretation === "H" || o.interpretation === "L") {
           pdf.setTextColor(220, 38, 38);
         } else {
           pdf.setTextColor(30, 41, 59);
@@ -474,11 +469,7 @@ export async function generatePatientReportPdf(params: {
 
         let interpLabel = "V norme";
         if (o.interpretation === "H") interpLabel = "Zvysena [H]";
-        else if (o.interpretation === "HH")
-          interpLabel = "Kriticky zvysena [HH]";
         else if (o.interpretation === "L") interpLabel = "Znizena [L]";
-        else if (o.interpretation === "LL")
-          interpLabel = "Kriticky znizena [LL]";
 
         pdf.text(cleanText(interpLabel), pageWidth - margin - 2, y + 3.5, {
           align: "right",

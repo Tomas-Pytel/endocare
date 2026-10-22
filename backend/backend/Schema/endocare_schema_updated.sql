@@ -215,6 +215,9 @@ CREATE TABLE observation (
     code_id        SMALLINT     NOT NULL REFERENCES observation_code(id) ON DELETE RESTRICT,
     encounter_id   BIGINT       REFERENCES encounter(id) ON DELETE RESTRICT,
     lab_order_id   BIGINT       REFERENCES lab_order(id) ON DELETE RESTRICT,
+    status         VARCHAR(20)  NOT NULL DEFAULT 'final' CHECK (status IN ('preliminary', 'final', 'corrected', 'entered_in_error')), -- Stav pozorovania
+    issued_at      TIMESTAMPTZ  NOT NULL DEFAULT now(), -- Čas vystavenia pozorovania
+    performer_id   BIGINT       REFERENCES app_user(id) ON DELETE RESTRICT, -- Používateľ, ktorý zaznamenal pozorovanie
     value_num      NUMERIC(14, 4),
     effective_at   TIMESTAMPTZ  NOT NULL,
     interpretation VARCHAR(2)   CHECK (interpretation IN ('L', 'N', 'H')),  -- US-01, US-07: Farebné zvýraznenie
