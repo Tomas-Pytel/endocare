@@ -60,7 +60,7 @@ CREATE TABLE audit_log (
     actor_user_id  BIGINT REFERENCES app_user(id) ON DELETE RESTRICT,
     actor_role     VARCHAR(20),
     action         VARCHAR(20) NOT NULL
-                   CHECK (action IN ('CREATE', 'READ', 'UPDATE', 'DELETE', 'LOGIN', 'LOGIN_FAILED')),
+                   CHECK (action IN ('CREATE', 'READ', 'UPDATE', 'DELETE', 'LOGIN', 'LOGIN_FAILED', 'EXPORT')),
     outcome        VARCHAR(10) NOT NULL DEFAULT 'SUCCESS' CHECK (outcome IN ('SUCCESS', 'DENIED', 'ERROR')),
     resource_type  VARCHAR(50),
     resource_id    BIGINT,

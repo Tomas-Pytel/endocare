@@ -7,8 +7,6 @@ export type LogItemAction =
   | "DELETE"
   | "LOGIN"
   | "LOGIN_FAILED"
-  | "LOGOUT"
-  | "TOKEN_REVOKED"
   | "EXPORT";
 
 export interface AuditLogItem {

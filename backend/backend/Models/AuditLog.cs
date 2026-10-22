@@ -10,6 +10,7 @@ namespace backend.Models
         public const string Delete = "DELETE";
         public const string Login = "LOGIN";
         public const string LoginFailed = "LOGIN_FAILED";
+        public const string Export = "EXPORT";
     }
 
     public static class AuditOutcome
