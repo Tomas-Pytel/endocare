@@ -111,10 +111,9 @@ CREATE INDEX idx_patient_family_name ON patient (lower(family_name) text_pattern
 CREATE TABLE patient_consent (
     id             BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     patient_id     BIGINT      NOT NULL REFERENCES patient(id) ON DELETE RESTRICT,
-    scope          VARCHAR(20) NOT NULL CHECK (scope IN ('treatment', 'data_processing', 'ezdravie_share')),
+    scope          VARCHAR(20) NOT NULL CHECK (scope IN ('treatment', 'data_processing', 'ezdravie_share', 'research')),
     granted_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
-    withdrawn_at   TIMESTAMPTZ,
-    policy_version VARCHAR(20)
+    withdrawn_at   TIMESTAMPTZ
 );
 COMMENT ON TABLE patient_consent IS 'Evidencia udelených súhlasov podľa GDPR/EHDS.';
 
