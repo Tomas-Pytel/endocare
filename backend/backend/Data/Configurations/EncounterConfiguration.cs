@@ -30,6 +30,7 @@ namespace backend.Data.Configurations
                 .HasDefaultValueSql("now()")
                 .ValueGeneratedOnAdd();
 
+            builder.Property(e => e.Reason).HasMaxLength(255);
             builder.Property(e => e.MedicalReport).HasColumnType("text");
             builder.Property(e => e.IsClosed).HasDefaultValue(false);
 

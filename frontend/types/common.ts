@@ -81,7 +81,6 @@ export interface Encounter {
   status: EncounterStatus;
   arrived_at: string;
   started_at?: string;
-  ended_at?: string;
   reason?: string;
 }
 

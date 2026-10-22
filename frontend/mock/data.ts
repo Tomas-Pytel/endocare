@@ -202,7 +202,6 @@ export const encounters: Encounter[] = [
     status: "finished",
     arrived_at: minusMinutes(150),
     started_at: minusMinutes(130),
-    ended_at: minusMinutes(100),
     reason: "Sono štítnej žľazy",
   },
 ];
