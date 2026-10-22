@@ -201,7 +201,7 @@ export interface Condition {
   patient_id: number;
   icd10_id: number;
   icd10: ICD10;
-  clinical_status: "active" | "remission" | "resolved";
+  clinical_status: "active" | "resolved";
   onset_date?: string;
   recorded_by_id: number;
   recorded_at: string;

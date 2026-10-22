@@ -288,6 +288,8 @@ CREATE TABLE condition (
     patient_id          BIGINT      NOT NULL REFERENCES patient(id) ON DELETE RESTRICT,
     icd10_id            INT         NOT NULL REFERENCES icd10(id) ON DELETE RESTRICT,
     clinical_status     VARCHAR(10) NOT NULL DEFAULT 'active' CHECK (clinical_status IN ('active', 'resolved')),
+    onset_date          DATE,                           -- Dátum začiatku ochorenia.
+    note                VARCHAR(255),                   -- Poznámka k diagnóze.
     recorded_by_id      BIGINT      NOT NULL REFERENCES app_user(id) ON DELETE RESTRICT,
     recorded_at         TIMESTAMPTZ NOT NULL DEFAULT now()
 );
