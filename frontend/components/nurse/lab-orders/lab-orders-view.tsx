@@ -34,7 +34,6 @@ export const LabOrdersView = () => {
   const [selectedItems, setSelectedItems] = useState<number[]>([1, 2]);
   const [priority, setPriority] = useState<LabOrderPriority>("routine");
   const [fasting, setFasting] = useState(true);
-  const [orderNote, setOrderNote] = useState("");
   const [collectOrder, setCollectOrder] = useState<LabOrder | null>(null);
   const [barcodeInput, setBarcodeInput] = useState("");
   const [collectError, setCollectError] = useState("");
@@ -128,12 +127,11 @@ export const LabOrdersView = () => {
         items: selectedItems,
         priority,
         fasting,
-        note: orderNote,
       });
       setLabOrders((currentOrders) => [newOrder, ...currentOrders]);
       setIsCreateOpen(false);
       toast.success(
-        `Žiadanka na laboratórne vyšetrenie bola vytvorená (Kód: ${newOrder.specimen_barcode})`,
+        "Žiadanka na laboratórne vyšetrenie bola vytvorená",
       );
     } catch (error) {
       toast.error(
@@ -146,10 +144,7 @@ export const LabOrdersView = () => {
 
   const openCollectModal = (order: LabOrder) => {
     setCollectOrder(order);
-    setBarcodeInput(
-      order.specimen_barcode ||
-        `SK-2026-${Math.floor(100000 + Math.random() * 900000)}`,
-    );
+    setBarcodeInput("");
     setCollectError("");
   };
 
@@ -253,8 +248,6 @@ export const LabOrdersView = () => {
           onPriorityChange={setPriority}
           fasting={fasting}
           onFastingChange={setFasting}
-          orderNote={orderNote}
-          onOrderNoteChange={setOrderNote}
           onSubmit={handleCreateOrder}
           onClose={() => setIsCreateOpen(false)}
         />

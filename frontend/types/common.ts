@@ -126,7 +126,7 @@ export interface VitalObservation {
 }
 export type ObservationInterpretation = "L" | "N" | "H";
 
-export type LabOrderStatus = "active" | "completed" | "revoked";
+export type LabOrderStatus = "active" | "completed";
 export type LabOrderPriority = "routine" | "urgent";
 export interface LabOrder {
   id: number;
@@ -137,12 +137,10 @@ export interface LabOrder {
   priority: LabOrderPriority;
   fasting: boolean;
   requested_at: string;
-  specimen_barcode?: string;
-  collected_at?: string;
-  collected_by_id?: number;
-  completed_at?: string;
+  specimen_barcode?: string | null;
+  collected_at?: string | null;
+  collected_by_id?: number | null;
   items: number[];
-  note?: string;
 }
 
 export interface ObservationCode {
@@ -160,22 +158,6 @@ export interface ReferenceRange {
   sex?: "male" | "female";
   low: number;
   high: number;
-}
-
-export interface LabObservation {
-  id: number;
-  patient_id: number;
-  code_id: number;
-  encounter_id: number;
-  lab_order_id: number;
-  performer_id: number;
-  value_num: number;
-  effective_at: string;
-  issued_at: string;
-  status: "final";
-  interpretation: ObservationInterpretation;
-  ref_low?: number;
-  ref_high?: number;
 }
 
 export interface ClinicalDocumentContent {
@@ -281,37 +263,6 @@ export interface Drug {
   form?: string;
   pack_size?: string;
   reimbursed: boolean;
-}
-
-export interface LabResultItem {
-  codeId: number;
-  codeName: string;
-  value: number;
-  unit: string;
-  refLow?: number;
-  refHigh?: number;
-  interpretation: "L" | "N" | "H";
-}
-
-export interface LabNotification {
-  id: string;
-  orderId?: number;
-  encounterId?: number;
-  patientId: number;
-  patientName: string;
-  patientRc: string;
-  laboratoryName: string;
-  specimenBarcode: string;
-  deliveredAt: string;
-  priority: "critical" | "urgent" | "routine";
-  status: "unread" | "read" | "acknowledged";
-  targetRoles: string[];
-  title: string;
-  summary: string;
-  results: LabResultItem[];
-  hasCriticalValues: boolean;
-  acknowledgedBy?: string;
-  acknowledgedAt?: string;
 }
 
 export interface CdssAlert {

@@ -1,4 +1,4 @@
-import type { LabObservation, LabOrder, ReferenceRange } from "@/types/common";
+import type { LabOrder, Observation, ReferenceRange } from "@/types/common";
 import { addAuditLog } from "@/services/audit-log.service";
 import { completeLabOrder, getLabOrders } from "@/services/lab-order.service";
 import { getCurrentUser } from "@/services/user.service";
@@ -12,7 +12,7 @@ export interface LabResultInput {
   value: number;
 }
 
-let observations: LabObservation[] = [];
+let observations: Observation[] = [];
 
 export async function getReferenceRanges(): Promise<ReferenceRange[]> {
   return [...initialReferenceRanges];
@@ -25,14 +25,14 @@ export async function getPendingLabOrders(): Promise<LabOrder[]> {
   );
 }
 
-export async function getLabObservations(): Promise<LabObservation[]> {
+export async function getLabObservations(): Promise<Observation[]> {
   return [...observations];
 }
 
 export async function submitLabResults(
   orderId: number,
   results: LabResultInput[],
-): Promise<LabObservation[]> {
+): Promise<Observation[]> {
   const orders = await getLabOrders();
   const order = orders.find((item) => item.id === orderId);
   if (!order) {
@@ -57,11 +57,11 @@ export async function submitLabResults(
   const currentUser = await getCurrentUser();
   const patient = patients.find((item) => item.id === order.patient_id);
   const now = new Date().toISOString();
-  const newObservations: LabObservation[] = results.map((result, index) => {
+  const newObservations: Observation[] = results.map((result, index) => {
     const range = initialReferenceRanges.find(
       (item) => item.code_id === result.codeId,
     );
-    let interpretation: LabObservation["interpretation"] = "N";
+    let interpretation: Observation["interpretation"] = "N";
     if (range && result.value > range.high) {
       interpretation = "H";
     } else if (range && result.value < range.low) {
@@ -98,7 +98,7 @@ export async function submitLabResults(
       : undefined,
     detail: { orderId, count: results.length },
   });
-  await completeLabOrder(orderId, now);
+  await completeLabOrder(orderId);
   observations = [...observations, ...newObservations];
 
   return newObservations;

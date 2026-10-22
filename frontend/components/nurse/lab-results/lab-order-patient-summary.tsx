@@ -23,7 +23,7 @@ export const LabOrderPatientSummary = ({
 
     <div className="text-right">
       <div className="font-mono font-semibold text-primary">
-        Čiarový kód: {order.specimen_barcode}
+        Čiarový kód: {order.specimen_barcode || "—"}
       </div>
       <div className="text-muted text-[11px]">
         Odber: {formatDate(order.collected_at)} {formatTime(order.collected_at)}

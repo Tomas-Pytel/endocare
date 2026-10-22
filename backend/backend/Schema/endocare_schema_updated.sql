@@ -199,7 +199,12 @@ CREATE TABLE lab_order (
     encounter_id     BIGINT      NOT NULL REFERENCES encounter(id) ON DELETE RESTRICT,
     requester_id     BIGINT      NOT NULL REFERENCES app_user(id) ON DELETE RESTRICT,
     status           VARCHAR(10) NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'completed')),
-    requested_at     TIMESTAMPTZ NOT NULL DEFAULT now()
+    requested_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
+    priority         VARCHAR(10) NOT NULL DEFAULT 'routine' CHECK (priority IN ('routine', 'urgent')),
+    fasting          BOOLEAN     NOT NULL DEFAULT false,
+    specimen_barcode VARCHAR(50),
+    collected_at     TIMESTAMPTZ,
+    collected_by_id  BIGINT      REFERENCES app_user(id) ON DELETE RESTRICT
 );
 COMMENT ON TABLE lab_order IS 'Elektronická žiadanka do laboratória (vytvára sestra).';
 
