@@ -184,24 +184,24 @@ export const WaitingRoom = () => {
     return <p role="status">Načítavam čakáreň…</p>;
   }
 
-  // if (loadError || !currentUser) {
-  //   return (
-  //     <div className="space-y-3" role="alert">
-  //       <p>{loadError ?? "Nepodarilo sa načítať prihláseného používateľa."}</p>
-  //       <button
-  //         type="button"
-  //         onClick={() => {
-  //           setIsLoading(true);
-  //           setLoadError(null);
-  //           setLoadAttempt((attempt) => attempt + 1);
-  //         }}
-  //         className="px-3 py-2 text-xs font-medium text-white bg-primary rounded-md cursor-pointer"
-  //       >
-  //         Skúsiť znova
-  //       </button>
-  //     </div>
-  //   );
-  // }
+  if (loadError) {
+    return (
+      <div className="space-y-3" role="alert">
+        <p>{loadError}</p>
+        <button
+          type="button"
+          onClick={() => {
+            setIsLoading(true);
+            setLoadError(null);
+            setLoadAttempt((attempt) => attempt + 1);
+          }}
+          className="px-3 py-2 text-xs font-medium text-white bg-primary rounded-md cursor-pointer"
+        >
+          Skúsiť znova
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-5">
