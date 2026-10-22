@@ -13,10 +13,21 @@ export const patientSchema = z.object({
   sex: z.enum(["female", "male", "other", "unknown"]),
   rc: z
     .string()
-    .trim()
-    .min(1, "Rodné číslo je povinné")
-    .regex(/^\d{6}\/\d{3,4}$/, "Rodné číslo musí byť vo formáte XXXXXX/XXXX"),
-  insurer_code: z.enum(["24", "25", "27"]),
+    .optional()
+    .transform((value) => value?.trim() || undefined)
+    .pipe(
+      z
+        .string()
+        .regex(
+          /^\d{6}\/\d{3,4}$/,
+          "Rodné číslo musí byť vo formáte XXXXXX/XXXX",
+        )
+        .optional(),
+    ),
+  insurer_code: z
+    .union([z.enum(["24", "25", "27"]), z.literal("")])
+    .optional()
+    .transform((value) => value || undefined),
   phone: z.string().trim().default(""),
   email: z.string().trim().default(""),
   street: z.string().trim().default(""),

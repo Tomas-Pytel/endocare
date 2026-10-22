@@ -189,7 +189,7 @@ export async function generatePatientReportPdf(params: {
     margin + 4,
     y + 11,
   );
-  const rcDisplay = unmaskRc ? patient.rc : maskRc(patient.rc);
+  const rcDisplay = unmaskRc ? (patient.rc ?? "—") : maskRc(patient.rc);
   pdf.text(cleanText(`Rodne cislo: ${rcDisplay}`), margin + 4, y + 16);
   pdf.text(
     cleanText(
@@ -203,7 +203,7 @@ export async function generatePatientReportPdf(params: {
   const col2X = margin + contentWidth / 2 + 2;
   pdf.text(
     cleanText(
-      `Zdravotna poistovna: [${patient.insurer_code}] ${getInsurerName(patient.insurer_code)}`,
+      `Zdravotna poistovna: ${patient.insurer_code ? `[${patient.insurer_code}] ` : ""}${getInsurerName(patient.insurer_code)}`,
     ),
     col2X,
     y + 11,

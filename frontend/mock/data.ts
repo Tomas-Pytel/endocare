@@ -31,7 +31,7 @@ const defaultConsents: Patient["consents"] = {
 
 export const signedUser: AppUser = {
   id: 1,
-  role: "DOCTOR",
+  role: "NURSE",
   given_name: "Ján",
   family_name: "Novák",
   email: "jan.novak@endo-care.sk",
@@ -138,6 +138,15 @@ export const patients: Patient[] = [
     active: true,
     sex: "male",
     insurer_code: "24",
+    consents: defaultConsents,
+  },
+  {
+    id: 8,
+    given_name: "Mia",
+    family_name: "Testovacia",
+    birth_date: "1994-05-15",
+    active: true,
+    sex: "female",
     consents: defaultConsents,
   },
 ];

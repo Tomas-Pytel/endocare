@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { signedUser } from "@/mock/data";
 import { Patient } from "@/types/common";
+import { formatDate } from "@/utils/formatters";
 import { ConfirmModal } from "@/components/common/confirm-modal";
 import { PatientDetailModal } from "@/components/patients/patient-detail-modal";
 import {
@@ -98,14 +99,17 @@ export const PatientsView = () => {
         const query = debouncedSearch.toLowerCase();
         const fullName =
           `${patient.family_name} ${patient.given_name}`.toLowerCase();
-        const cleanedRc = patient.rc.replace(/[/ ]/g, "");
+        const cleanedRc = (patient.rc ?? "").replace(/[/ ]/g, "");
         const cleanedQuery = query.replace(/[/ ]/g, "");
         const matchesName =
           fullName.includes(query) ||
           patient.given_name.toLowerCase().includes(query);
         const matchesRc = cleanedRc.includes(cleanedQuery);
         const matchesPhone = patient.phone?.includes(query);
-        return matchesName || matchesRc || matchesPhone;
+        const matchesBirthDate = formatDate(patient.birth_date)
+          .toLowerCase()
+          .includes(query);
+        return matchesName || matchesRc || matchesPhone || matchesBirthDate;
       }),
     [patients, debouncedSearch, insurerFilter, onlyActive],
   );

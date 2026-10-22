@@ -42,8 +42,8 @@ export interface Patient {
   family_name: string;
   birth_date: string;
   sex: "male" | "female" | "other" | "unknown";
-  insurer_code: InsurerCode;
-  rc: string;
+  insurer_code?: InsurerCode;
+  rc?: string;
   phone?: string;
   email?: string;
   address?: {
@@ -54,7 +54,6 @@ export interface Patient {
   };
   consents: PatientConsents;
   active: boolean;
-  version?: number;
   created_at?: string;
 }
 
@@ -66,9 +65,8 @@ export interface AppUser {
   family_name: string;
   license_number?: string;
   specialty?: string;
-  status: "active" | "locked" | "disabled";
+  status: "active" | "disabled";
   last_login_at?: string;
-  token_version?: number;
 }
 
 export type EncounterClass = "consultation" | "blood_draw";

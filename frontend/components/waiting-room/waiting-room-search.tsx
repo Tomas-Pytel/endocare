@@ -34,7 +34,9 @@ export const WaitingRoomSearch = ({
         p.active &&
         (p.family_name.toLowerCase().includes(q) ||
           p.given_name.toLowerCase().includes(q) ||
-          p.rc.replace("/", "").includes(q.replace("/", ""))),
+          (p.rc ?? "").replace("/", "").includes(q.replace("/", "")) ||
+          p.phone?.toLowerCase().includes(q) ||
+          formatDate(p.birth_date).toLowerCase().includes(q)),
     );
   }, [debouncedQuery, patients]);
 
@@ -46,8 +48,8 @@ export const WaitingRoomSearch = ({
   return (
     <div className="mt-4 pt-3 border-t border-border relative">
       <label className="block text-xs font-medium text-foreground mb-1">
-        Zaradiť nového pacienta do čakárne (vyhľadať podľa priezviska alebo
-        rodného čísla):
+        Zaradiť nového pacienta do čakárne (vyhľadať podľa mena, telefónu,
+        dátumu narodenia alebo rodného čísla):
       </label>
       <div className="relative max-w-xl">
         <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
@@ -55,7 +57,7 @@ export const WaitingRoomSearch = ({
           type="text"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder="Zadajte aspoň 2 znaky, napr. Kováčová, 850515..."
+          placeholder="Zadajte aspoň 2 znaky, napr. Kováčová, 15.05.1990, 850515..."
           className="w-full pl-9 pr-3 py-2 text-xs rounded-md border border-border bg-white focus:outline-hidden focus:ring-2 focus:ring-[#0F766E]/40 focus:border-primary"
         />
       </div>

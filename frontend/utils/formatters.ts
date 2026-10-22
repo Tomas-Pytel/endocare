@@ -122,7 +122,7 @@ export function getInsurerName(code?: InsurerCode | string): string {
     case "27":
       return "Union (27)";
     default:
-      return code ? `Poisťovňa ${code}` : "Nezadaná";
+      return code ? `Poisťovňa ${code}` : "Samoplatca";
   }
 }
 
@@ -139,7 +139,7 @@ export function getSexLabel(sex: string): string {
   }
 }
 
-export function maskRc(rc: string): string {
+export function maskRc(rc?: string): string {
   if (!rc) return "—";
   const parts = rc.split("/");
   if (parts.length === 2) {

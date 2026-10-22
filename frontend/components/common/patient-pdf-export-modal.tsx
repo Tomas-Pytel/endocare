@@ -135,7 +135,7 @@ export const PatientPdfExportModal = ({
     )
     .slice(-6);
 
-  const rcDisplay = options.unmaskRc ? patient.rc : maskRc(patient.rc);
+  const rcDisplay = options.unmaskRc ? (patient.rc ?? "—") : maskRc(patient.rc);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/60 backdrop-blur-xs overflow-y-auto">
@@ -433,7 +433,7 @@ export const PatientPdfExportModal = ({
                 <div>
                   <span className="text-muted">Zdravotná poisťovňa:</span>{" "}
                   <span className="font-semibold">
-                    [{patient.insurer_code}]{" "}
+                    {patient.insurer_code ? `[${patient.insurer_code}] ` : ""}
                     {getInsurerName(patient.insurer_code)}
                   </span>
                 </div>
