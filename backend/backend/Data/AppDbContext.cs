@@ -28,6 +28,7 @@ namespace backend.Data
         public DbSet<Icd10> Icd10Codes => Set<Icd10>();
         public DbSet<Condition> Conditions => Set<Condition>();
         public DbSet<EncounterDiagnosis> EncounterDiagnoses => Set<EncounterDiagnosis>();
+        public DbSet<ClinicalDocument> ClinicalDocuments => Set<ClinicalDocument>();
         // drugs
         public DbSet<Drug> Drugs => Set<Drug>();
         public DbSet<MedicationRequest> MedicationRequests => Set<MedicationRequest>();

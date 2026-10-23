@@ -302,6 +302,22 @@ CREATE TABLE encounter_diagnosis (
 );
 COMMENT ON TABLE encounter_diagnosis IS 'Diagnóza priradená ku konkrétnej návšteve/vyšetreniu (US-09).';
 
+CREATE TABLE clinical_document (
+    id           BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    patient_id   BIGINT      NOT NULL REFERENCES patient(id) ON DELETE RESTRICT,
+    encounter_id BIGINT      NOT NULL REFERENCES encounter(id) ON DELETE RESTRICT,
+    author_id    BIGINT      NOT NULL REFERENCES app_user(id) ON DELETE RESTRICT,
+    previous_id  BIGINT      REFERENCES clinical_document(id) ON DELETE RESTRICT,
+    status       VARCHAR(16) NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'final')),
+    content      JSONB       NOT NULL,
+    signed_at    TIMESTAMPTZ,
+    version      INT         NOT NULL DEFAULT 1,
+    created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+COMMENT ON TABLE clinical_document IS 'Klinický nález pacienta v rámci návštevy ambulancie.';
+CREATE INDEX idx_clinical_document_patient ON clinical_document(patient_id);
+CREATE INDEX idx_clinical_document_encounter ON clinical_document(encounter_id);
+
 
 -- ===============================================================================
 -- MODUL 6: PREDPIS LIEKOV (ŠÚKL)
