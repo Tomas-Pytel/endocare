@@ -14,7 +14,6 @@ import {
   Drug,
   ICD10,
   ExaminationDefaults,
-  CdssAlert,
   Observation,
   Slot,
 } from "@/types/common";
@@ -716,5 +715,3 @@ export const INITIAL_SLOTS: Slot[] = [
 
 export const INITIAL_ICD10: ICD10[] = icd10List;
 export const INITIAL_DRUGS: Drug[] = drugs;
-
-export const INITIAL_CDSS_ALERTS: CdssAlert[] = [];

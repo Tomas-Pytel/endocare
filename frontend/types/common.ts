@@ -252,19 +252,6 @@ export interface Drug {
   strength?: string;
 }
 
-export interface CdssAlert {
-  id: number;
-  patient_id: number;
-  encounter_id?: number;
-  observation_id?: number;
-  alert_type: string;
-  severity: "critical" | "warning" | "info";
-  message: string;
-  created_at: string;
-  acknowledged_by_id?: number;
-  acknowledged_at?: string;
-}
-
 export type ExaminationDiagnosis = {
   icd10Id: number;
   role: "primary" | "secondary";
