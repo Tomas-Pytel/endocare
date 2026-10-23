@@ -186,10 +186,7 @@ export interface ClinicalDocument {
   encounter_id: number;
   author_id: number;
   previous_id?: number;
-  type_code: string;
-  template_code: "ENDO_CHECKUP" | "USG_THYROID" | "AMENDMENT";
-  title: string;
-  status: "draft" | "final" | "amended";
+  status: "draft" | "final";
   content: ClinicalDocumentContent;
   signed_at?: string;
   version: number;

@@ -1,6 +1,11 @@
 import { Eye, FileDown } from "lucide-react";
 import { ClinicalDocument, Patient } from "@/types/common";
-import { formatDate, formatTime, maskRc } from "@/utils/formatters";
+import {
+  formatDate,
+  formatTime,
+  getDocumentTitle,
+  maskRc,
+} from "@/utils/formatters";
 
 interface DocumentsTableProps {
   documents: ClinicalDocument[];
@@ -22,7 +27,6 @@ export const DocumentsTable = ({
           <th className="py-3 px-4 font-semibold">Dátum vystavenia</th>
           <th className="py-3 px-4 font-semibold">Názov nálezu / dokumentu</th>
           <th className="py-3 px-4 font-semibold">Pacient</th>
-          <th className="py-3 px-4 font-semibold">Šablóna</th>
           <th className="py-3 px-4 font-semibold">Stav</th>
           <th className="py-3 px-4 font-semibold text-right">Akcie</th>
         </tr>
@@ -45,7 +49,7 @@ export const DocumentsTable = ({
                 </span>
               </td>
               <td className="py-3 px-4 font-semibold text-foreground">
-                {document.title}
+                {getDocumentTitle(document)}
                 {document.previous_id && (
                   <span className="ml-2 text-[10px] text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200">
                     Dodatok
@@ -57,9 +61,6 @@ export const DocumentsTable = ({
                 <span className="text-muted text-[11px] font-mono ml-1">
                   ({maskRc(patient?.rc || "")})
                 </span>
-              </td>
-              <td className="py-3 px-4 font-mono text-muted">
-                {document.template_code}
               </td>
               <td className="py-3 px-4">
                 <span

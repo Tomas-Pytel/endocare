@@ -120,12 +120,14 @@ export async function saveClinicalDocument({
     throw new Error("Skontrolujte hlavné diagnózy a údaje predpisu.");
   }
 
-  const existingDocument = clinicalDocuments.find(
-    (document) =>
-      document.encounter_id === encounterId &&
-      document.template_code === "ENDO_CHECKUP",
-  );
-  if (existingDocument?.status === "final") {
+  const latestDocument = clinicalDocuments
+    .filter((document) => document.encounter_id === encounterId)
+    .sort(
+      (first, second) =>
+        new Date(second.created_at).getTime() -
+        new Date(first.created_at).getTime(),
+    )[0];
+  if (latestDocument?.status === "final") {
     throw new Error("Uzatvorenú zdravotnú dokumentáciu už nemožno upraviť.");
   }
 
@@ -135,22 +137,19 @@ export async function saveClinicalDocument({
     diagnoses,
     prescriptions: prescribedItems,
   };
-  const savedDocument: ClinicalDocument = existingDocument
+  const savedDocument: ClinicalDocument = latestDocument
     ? {
-        ...existingDocument,
+        ...latestDocument,
         content: fullContent,
         status: isFinal ? "final" : "draft",
         signed_at: isFinal ? now : undefined,
-        version: existingDocument.version + 1,
+        version: latestDocument.version + 1,
       }
     : {
         id: Math.max(...clinicalDocuments.map((item) => item.id), 0) + 1,
         patient_id: patientId,
         encounter_id: encounterId,
         author_id: currentUser.id,
-        type_code: "11488-4",
-        template_code: "ENDO_CHECKUP",
-        title: "Endokrinologický kontrolný nález",
         status: isFinal ? "final" : "draft",
         content: fullContent,
         signed_at: isFinal ? now : undefined,
@@ -233,7 +232,7 @@ export async function saveClinicalDocument({
     actor_user_id: currentUser.id,
     actor_name: `${currentUser.given_name} ${currentUser.family_name}`,
     actor_role: currentUser.role,
-    action: existingDocument ? "UPDATE" : "CREATE",
+    action: latestDocument ? "UPDATE" : "CREATE",
     outcome: "SUCCESS",
     resource_type: "ClinicalDocument",
     patient_id: patientId,
@@ -281,9 +280,6 @@ export async function createAmendmentDocument(
     encounter_id: encounterId,
     author_id: currentUser.id,
     previous_id: previousDocumentId,
-    type_code: "11488-4",
-    template_code: "AMENDMENT",
-    title: `Dodatok k nálezu #${previousDocument.title}`,
     status: "final",
     content: {
       anamnesis: previousDocument.content.anamnesis,

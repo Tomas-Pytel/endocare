@@ -5,7 +5,16 @@ import {
   MedicationRequest,
   ObservationInterpretation,
   ReferenceRange,
+  ClinicalDocument,
 } from "@/types/common";
+
+export function getDocumentTitle(
+  document: Pick<ClinicalDocument, "previous_id">,
+): string {
+  return document.previous_id
+    ? "Dodatok k nálezu"
+    : "Endokrinologický kontrolný nález";
+}
 
 export function formatReferenceRange(
   range: ReferenceRange | undefined,

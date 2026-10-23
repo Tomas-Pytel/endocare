@@ -31,6 +31,7 @@ import { DocumentHeader } from "./document-header";
 import { DocumentsTable } from "./documents-table";
 import { DocumentPreviewModal } from "./document-preview-modal";
 import { DocumentPdfExportModal } from "./document-pdf-export-modal";
+import { getDocumentTitle } from "@/utils/formatters";
 
 export const DoctorDocuments = () => {
   const [currentUser, setCurrentUser] = useState<AppUser | null>(null);
@@ -119,9 +120,8 @@ export const DoctorDocuments = () => {
         ? `${patient.family_name} ${patient.given_name}`.toLowerCase()
         : "";
       return (
-        document.title.toLowerCase().includes(query) ||
-        patientName.includes(query) ||
-        document.template_code.toLowerCase().includes(query)
+        getDocumentTitle(document).toLowerCase().includes(query) ||
+        patientName.includes(query)
       );
     });
   }, [clinicalDocuments, patients, search]);

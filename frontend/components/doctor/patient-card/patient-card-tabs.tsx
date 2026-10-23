@@ -27,6 +27,7 @@ import {
   formatDate,
   formatReferenceRange,
   formatTime,
+  getDocumentTitle,
   getEncounterStatusBadge,
   getInterpretationBadge,
   getMedicationStatusBadge,
@@ -444,7 +445,7 @@ export const PatientCardTabs = ({
               >
                 <div className="flex items-center justify-between">
                   <div className="font-bold text-sm text-foreground">
-                    {doc.title}
+                    {getDocumentTitle(doc)}
                   </div>
                   <span className="text-[11px] font-mono font-medium px-2 py-0.5 rounded bg-slate-100 text-slate-700">
                     {doc.status === "final"
@@ -454,8 +455,7 @@ export const PatientCardTabs = ({
                   </span>
                 </div>
                 <div className="text-[11px] text-muted font-mono">
-                  Dátum: {formatDate(doc.created_at)} · Šablóna:{" "}
-                  {doc.template_code}
+                  Dátum: {formatDate(doc.created_at)}
                 </div>
                 <div className="p-3 bg-background rounded border border-border text-foreground space-y-1.5 leading-relaxed">
                   <div>

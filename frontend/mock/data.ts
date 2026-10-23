@@ -374,9 +374,6 @@ export const clinicalDocuments: ClinicalDocument[] = [
     patient_id: 1,
     encounter_id: 101,
     author_id: signedUser.id,
-    type_code: "consultation-summary",
-    template_code: "ENDO_CHECKUP",
-    title: "Kontrolné endokrinologické vyšetrenie",
     status: "final",
     content: {
       anamnesis: "Pacient prichádza na pravidelnú kontrolu štítnej žľazy.",
@@ -403,9 +400,6 @@ export const clinicalDocuments: ClinicalDocument[] = [
     patient_id: 4,
     encounter_id: 104,
     author_id: signedUser.id,
-    type_code: "thyroid-ultrasound",
-    template_code: "USG_THYROID",
-    title: "Ultrazvukové vyšetrenie štítnej žľazy",
     status: "final",
     content: {
       anamnesis: "Kontrola uzla štítnej žľazy, bez nových ťažkostí.",
@@ -429,9 +423,6 @@ export const clinicalDocuments: ClinicalDocument[] = [
     patient_id: 5,
     encounter_id: 105,
     author_id: users[1].id,
-    type_code: "consultation-summary",
-    template_code: "ENDO_CHECKUP",
-    title: "Kontrola metabolického profilu",
     status: "draft",
     content: {
       anamnesis: "Pacient na kontrole pre diabetes mellitus 2. typu.",
@@ -448,9 +439,6 @@ export const clinicalDocuments: ClinicalDocument[] = [
     patient_id: 4,
     encounter_id: 104,
     author_id: signedUser.id,
-    type_code: "11488-4",
-    template_code: "ENDO_CHECKUP",
-    title: "Rozpracované endokrinologické vyšetrenie",
     status: "draft",
     content: {
       anamnesis:
