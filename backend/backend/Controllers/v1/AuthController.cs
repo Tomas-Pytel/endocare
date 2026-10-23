@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using backend.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace backend.Controllers.v1
 {
@@ -23,6 +24,7 @@ namespace backend.Controllers.v1
 
         [AllowAnonymous]
         [HttpPost("login")]
+        [EnableRateLimiting("login")]
         public async Task<ActionResult<LoginResponse>> Login(LoginRequest req)
         {
             var user = await _db.Users
