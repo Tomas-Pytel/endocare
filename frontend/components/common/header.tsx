@@ -3,14 +3,13 @@
 import { getRoleLabel } from "@/utils/formatters";
 import { Activity, LogOut } from "lucide-react";
 import { getSectionTitle } from "@/utils/navigation";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { AppSection } from "@/types/common";
 import { useSessionUser } from "@/components/common/auth-gate";
 import { logoutUser } from "@/services/auth.service";
 
 export const Header = () => {
   const currentUser = useSessionUser();
-  const router = useRouter();
   const activeSection: AppSection = usePathname()!.split("/")[1] as AppSection;
 
   const logout = async () => {
@@ -19,7 +18,7 @@ export const Header = () => {
     } catch {
       // Redirect even when the logout request fails.
     }
-    router.replace("/prihlasenie");
+    window.location.replace("/prihlasenie");
   };
   const initials = currentUser.name
     .trim()
