@@ -3,6 +3,7 @@ import type {
   LabOrderPriority,
   ObservationCode,
 } from "@/types/common";
+import { apiGet } from "@/lib/api";
 import { addAuditLog } from "@/services/audit-log.service";
 import { getCurrentUser } from "@/services/user.service";
 import {
@@ -27,7 +28,7 @@ export async function getLabOrders(): Promise<LabOrder[]> {
 }
 
 export async function getObservationCodes(): Promise<ObservationCode[]> {
-  return [...observationCodes];
+  return apiGet<ObservationCode[]>("/api/v1/observation-codes");
 }
 
 export async function createLabOrder(

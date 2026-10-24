@@ -367,10 +367,11 @@ export const HormoneTrendChart = ({
                                 y: pt.y,
                                 code: code || {
                                   id: codeId,
-                                  system: "LOINC",
                                   code: "",
                                   display_sk: cfg.name,
                                   category: "laboratory",
+                                  unit: null,
+                                  decimals: null,
                                 },
                                 ref,
                               })

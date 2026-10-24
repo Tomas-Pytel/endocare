@@ -145,17 +145,19 @@ export interface LabOrder {
 
 export interface ObservationCode {
   id: number;
-  system: "LOINC" | "LOCAL";
   code: string;
   display_sk: string;
   category: "vital-signs" | "laboratory" | "imaging";
-  unit?: string;
-  decimals?: number;
+  unit: string | null;
+  decimals: number | null;
 }
 
 export interface ReferenceRange {
+  id: number;
   code_id: number;
-  sex?: "male" | "female";
+  sex: "male" | "female" | null;
+  age_min_days: number;
+  age_max_days: number | null;
   low: number | null;
   high: number | null;
 }
@@ -209,7 +211,6 @@ export interface ICD10 {
   id: number;
   code: string;
   display_sk: string;
-  display_en?: string;
 }
 
 export interface MedicationRequest {
@@ -248,8 +249,8 @@ export interface Drug {
   sukl_code: string;
   name: string;
   atc_code: string;
-  active_substance?: string;
-  strength?: string;
+  active_substance: string | null;
+  strength: string | null;
 }
 
 export type ExaminationDiagnosis = {

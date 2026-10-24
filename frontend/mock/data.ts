@@ -324,7 +324,6 @@ export const labOrders: LabOrder[] = [
 export const observationCodes: ObservationCode[] = [
   {
     id: 1,
-    system: "LOINC",
     code: "2345-7",
     display_sk: "Glukóza",
     category: "laboratory",
@@ -333,7 +332,6 @@ export const observationCodes: ObservationCode[] = [
   },
   {
     id: 2,
-    system: "LOINC",
     code: "3016-3",
     display_sk: "TSH",
     category: "laboratory",
@@ -342,7 +340,6 @@ export const observationCodes: ObservationCode[] = [
   },
   {
     id: 3,
-    system: "LOINC",
     code: "4548-4",
     display_sk: "Glykovaný hemoglobín (HbA1c)",
     category: "laboratory",
@@ -351,7 +348,6 @@ export const observationCodes: ObservationCode[] = [
   },
   {
     id: 4,
-    system: "LOINC",
     code: "3024-7",
     display_sk: "Voľný tyroxín (fT4)",
     category: "laboratory",
@@ -361,10 +357,42 @@ export const observationCodes: ObservationCode[] = [
 ];
 
 export const referenceRanges: ReferenceRange[] = [
-  { code_id: 1, low: 3.9, high: 6.1 },
-  { code_id: 2, low: 0.4, high: 4 },
-  { code_id: 3, low: 4, high: 6 },
-  { code_id: 4, low: 12, high: 22 },
+  {
+    id: 1,
+    code_id: 1,
+    sex: null,
+    age_min_days: 0,
+    age_max_days: null,
+    low: 3.9,
+    high: 6.1,
+  },
+  {
+    id: 2,
+    code_id: 2,
+    sex: null,
+    age_min_days: 0,
+    age_max_days: null,
+    low: 0.4,
+    high: 4,
+  },
+  {
+    id: 3,
+    code_id: 3,
+    sex: null,
+    age_min_days: 0,
+    age_max_days: null,
+    low: 4,
+    high: 6,
+  },
+  {
+    id: 4,
+    code_id: 4,
+    sex: null,
+    age_min_days: 0,
+    age_max_days: null,
+    low: 12,
+    high: 22,
+  },
 ];
 
 export const clinicalDocuments: ClinicalDocument[] = [
