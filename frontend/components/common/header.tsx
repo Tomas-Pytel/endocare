@@ -1,14 +1,17 @@
 "use client";
 
+import { useState } from "react";
 import { getRoleLabel } from "@/utils/formatters";
-import { Activity, LogOut } from "lucide-react";
+import { Activity, KeyRound, LogOut } from "lucide-react";
 import { getSectionTitle } from "@/utils/navigation";
 import { usePathname } from "next/navigation";
 import { AppSection } from "@/types/common";
 import { useSessionUser } from "@/components/common/auth-gate";
 import { logoutUser } from "@/services/auth.service";
+import { ChangePasswordModal } from "@/components/common/change-password-modal";
 
 export const Header = () => {
+  const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
   const currentUser = useSessionUser();
   const activeSection: AppSection = usePathname()!.split("/")[1] as AppSection;
 
@@ -79,6 +82,16 @@ export const Header = () => {
           </div>
         </div>
 
+        <button
+          type="button"
+          onClick={() => setIsPasswordModalOpen(true)}
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium text-slate-700 hover:bg-slate-50 border border-transparent hover:border-slate-200 transition-colors cursor-pointer"
+          title="Zmeniť heslo"
+        >
+          <KeyRound className="w-3.5 h-3.5" />
+          <span className="hidden sm:inline">Zmeniť heslo</span>
+        </button>
+
         {/** Logout */}
         <button
           type="button"
@@ -90,6 +103,10 @@ export const Header = () => {
           <span className="hidden sm:inline">Odhlásiť</span>
         </button>
       </div>
+      <ChangePasswordModal
+        isOpen={isPasswordModalOpen}
+        onClose={() => setIsPasswordModalOpen(false)}
+      />
     </header>
   );
 };
