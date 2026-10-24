@@ -1,6 +1,6 @@
 "use client";
 
-import { AppUser, Encounter, Patient } from "@/types/common";
+import { Doctor, Encounter, Patient } from "@/types/common";
 import { RoleCode } from "@/types/auth";
 import {
   formatDate,
@@ -14,7 +14,7 @@ import { PatientConsentList } from "@/components/patients/patient-consent-list";
 interface PatientDetailModalProps {
   patient: Patient;
   encounters: Encounter[];
-  users: AppUser[];
+  doctors: Doctor[];
   role?: RoleCode;
   isDoctor: boolean;
   error?: string | null;
@@ -27,7 +27,7 @@ interface PatientDetailModalProps {
 export const PatientDetailModal = ({
   patient,
   encounters,
-  users,
+  doctors,
   isDoctor,
   error,
   onClose,
@@ -120,7 +120,7 @@ export const PatientDetailModal = ({
               </thead>
               <tbody className="divide-y divide-border">
                 {encounters.map((encounter) => {
-                  const doctor = users.find(
+                  const doctor = doctors.find(
                     (user) => user.id === encounter.doctor_id,
                   );
                   return (

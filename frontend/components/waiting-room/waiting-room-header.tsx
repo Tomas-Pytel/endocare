@@ -1,11 +1,11 @@
 "use client";
 
 import { Clock } from "lucide-react";
-import { AppUser } from "@/types/common";
+import { Doctor } from "@/types/common";
 
 interface WaitingRoomHeaderProps {
   isDoctor: boolean;
-  doctors: AppUser[];
+  doctors: Doctor[];
   selectedDoctorId: number | "all";
   onDoctorSelect: (id: number | "all") => void;
 }

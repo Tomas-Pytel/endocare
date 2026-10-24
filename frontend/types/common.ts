@@ -69,6 +69,13 @@ export interface AppUser {
   last_login_at?: string;
 }
 
+export interface Doctor {
+  id: number;
+  given_name: string;
+  family_name: string;
+  specialty: string | null;
+}
+
 export type EncounterClass = "consultation" | "blood_draw";
 
 export interface Encounter {

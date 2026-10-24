@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { AppUser, Patient, Encounter, Appointment } from "@/types/common";
+import { AppUser, Doctor, Patient, Encounter, Appointment } from "@/types/common";
 import { WaitingRoomHeader } from "@/components/waiting-room/waiting-room-header";
 import { WaitingRoomSearch } from "@/components/waiting-room/waiting-room-search";
 import { WaitingRoomTable } from "@/components/waiting-room/waiting-room-table";
@@ -16,7 +16,7 @@ import {
   startEncounter,
 } from "@/services/encounter.service";
 import { getPatients } from "@/services/patient.service";
-import { getCurrentUser, getUsers } from "@/services/user.service";
+import { getCurrentUser, getDoctors } from "@/services/user.service";
 import { signedUser } from "@/mock/data";
 
 const getErrorMessage = (error: unknown, fallback: string) =>
@@ -24,7 +24,7 @@ const getErrorMessage = (error: unknown, fallback: string) =>
 
 export const WaitingRoom = () => {
   const [currentUser, setCurrentUser] = useState<AppUser>(signedUser);
-  const [users, setUsers] = useState<AppUser[]>([]);
+  const [doctors, setDoctors] = useState<Doctor[]>([]);
   const [patients, setPatients] = useState<Patient[]>([]);
   const [encounters, setEncounters] = useState<Encounter[]>([]);
   const [appointments, setAppointments] = useState<Appointment[]>([]);
@@ -41,7 +41,7 @@ export const WaitingRoom = () => {
 
     void Promise.all([
       getCurrentUser(),
-      getUsers(),
+      getDoctors(),
       getPatients(),
       getEncounters(),
       getAppointments(),
@@ -49,7 +49,7 @@ export const WaitingRoom = () => {
       .then(
         ([
           loadedCurrentUser,
-          loadedUsers,
+          loadedDoctors,
           loadedPatients,
           loadedEncounters,
           loadedAppointments,
@@ -59,7 +59,7 @@ export const WaitingRoom = () => {
           setSelectedDoctorId(
             loadedCurrentUser.role === "DOCTOR" ? loadedCurrentUser.id : "all",
           );
-          setUsers(loadedUsers);
+          setDoctors(loadedDoctors);
           setPatients(loadedPatients);
           setEncounters(loadedEncounters);
           setAppointments(loadedAppointments);
@@ -83,26 +83,25 @@ export const WaitingRoom = () => {
   const refreshWaitingRoom = async () => {
     const [
       loadedCurrentUser,
-      loadedUsers,
+      loadedDoctors,
       loadedPatients,
       loadedEncounters,
       loadedAppointments,
     ] = await Promise.all([
       getCurrentUser(),
-      getUsers(),
+      getDoctors(),
       getPatients(),
       getEncounters(),
       getAppointments(),
     ]);
     setCurrentUser(loadedCurrentUser);
-    setUsers(loadedUsers);
+    setDoctors(loadedDoctors);
     setPatients(loadedPatients);
     setEncounters(loadedEncounters);
     setAppointments(loadedAppointments);
   };
 
   const isDoctor = currentUser?.role === "DOCTOR";
-  const doctors = users.filter((u) => u.role === "DOCTOR");
   // Modal states
   const [showAddModal, setShowAddModal] = useState(false);
   const [selectedPatientForAdd, setSelectedPatientForAdd] = useState<
@@ -239,7 +238,7 @@ export const WaitingRoom = () => {
       <WaitingRoomTable
         activeEncounters={activeEncounters}
         patients={patients}
-        users={users}
+        doctors={doctors}
         currentUser={currentUser}
         onStartEncounter={(encId) => void handleStartEncounter(encId)}
         onOpenCancelModal={(encId) => {

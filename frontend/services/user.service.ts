@@ -1,4 +1,6 @@
 import { AppUser } from "@/types/common";
+import { Doctor } from "@/types/common";
+import { apiGet } from "@/lib/api";
 import { signedUser, users as initialUsers } from "@/mock/data";
 
 export type UserData = Omit<AppUser, "id">;
@@ -7,6 +9,10 @@ let users = [...initialUsers];
 
 export async function getUsers(): Promise<AppUser[]> {
   return [...users];
+}
+
+export async function getDoctors(): Promise<Doctor[]> {
+  return apiGet<Doctor[]>("/api/v1/users/doctors");
 }
 
 export async function getCurrentUser(): Promise<AppUser> {

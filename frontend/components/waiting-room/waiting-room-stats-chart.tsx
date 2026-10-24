@@ -23,7 +23,7 @@ import ExpandLessIcon from "@mui/icons-material/ExpandLess";
 import SpeedIcon from "@mui/icons-material/Speed";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 
-import { Encounter, Appointment, Patient, AppUser } from "@/types/common";
+import { Encounter, Appointment, Patient, Doctor } from "@/types/common";
 import { formatTime } from "@/utils/formatters";
 
 import { KpiCards } from "@/components/waiting-room/kpi-cards";
@@ -35,7 +35,7 @@ interface WaitingRoomStatsChartProps {
   encounters: Encounter[];
   appointments: Appointment[];
   patients: Patient[];
-  doctors: AppUser[];
+  doctors: Doctor[];
   selectedDoctorId?: number | "all";
 }
 

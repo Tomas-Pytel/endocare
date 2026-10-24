@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { signedUser } from "@/mock/data";
-import { Patient } from "@/types/common";
+import { Doctor, Patient } from "@/types/common";
 import { formatDate } from "@/utils/formatters";
 import { ConfirmModal } from "@/components/common/confirm-modal";
 import { PatientDetailModal } from "@/components/patients/patient-detail-modal";
@@ -21,7 +21,7 @@ import {
   updatePatient,
 } from "@/services/patient.service";
 import { getEncounters } from "@/services/encounter.service";
-import { getUsers } from "@/services/user.service";
+import { getDoctors } from "@/services/user.service";
 
 export const PatientsView = () => {
   const router = useRouter();
@@ -31,7 +31,7 @@ export const PatientsView = () => {
   const [encounters, setEncounters] = useState<
     Awaited<ReturnType<typeof getEncounters>>
   >([]);
-  const [users, setUsers] = useState<Awaited<ReturnType<typeof getUsers>>>([]);
+  const [doctors, setDoctors] = useState<Doctor[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -56,12 +56,12 @@ export const PatientsView = () => {
   useEffect(() => {
     let isActive = true;
 
-    void Promise.all([getPatients(), getEncounters(), getUsers()])
-      .then(([loadedPatients, loadedEncounters, loadedUsers]) => {
+    void Promise.all([getPatients(), getEncounters(), getDoctors()])
+      .then(([loadedPatients, loadedEncounters, loadedDoctors]) => {
         if (!isActive) return;
         setPatients(loadedPatients);
         setEncounters(loadedEncounters);
-        setUsers(loadedUsers);
+        setDoctors(loadedDoctors);
       })
       .catch((error: unknown) => {
         if (!isActive) return;
@@ -296,7 +296,7 @@ export const PatientsView = () => {
           encounters={encounters.filter(
             (encounter) => encounter.patient_id === displayedDetailPatient.id,
           )}
-          users={users}
+          doctors={doctors}
           role={currentUser?.role}
           isDoctor={isDoctor}
           error={actionError}
