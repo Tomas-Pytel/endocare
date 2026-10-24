@@ -1,18 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { signedUser } from "@/mock/data";
 import { usePathname } from "next/navigation";
 import { AppSection, NavItem } from "@/types/common";
 import { getNavItems } from "@/lib/auth/access";
+import { useSessionUser } from "@/components/common/auth-gate";
 
 export const Sidebar = () => {
-  const currentUser = signedUser;
+  const currentUser = useSessionUser();
   const activeSection: AppSection = usePathname()!.split("/")[1] as AppSection;
   const waitingCount = 5;
   const pendingLabCount = 2;
-
-  if (!currentUser) return null;
 
   const navItems: NavItem[] = getNavItems(currentUser.role, {
     waitingCount,

@@ -3,19 +3,31 @@
 import { getRoleLabel } from "@/utils/formatters";
 import { Activity, LogOut } from "lucide-react";
 import { getSectionTitle } from "@/utils/navigation";
-import { signedUser } from "@/mock/data";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { AppSection } from "@/types/common";
+import { useSessionUser } from "@/components/common/auth-gate";
+import { logoutUser } from "@/services/auth.service";
 
 export const Header = () => {
-  const currentUser = signedUser; // Replace with actual user data from context or props
+  const currentUser = useSessionUser();
+  const router = useRouter();
   const activeSection: AppSection = usePathname()!.split("/")[1] as AppSection;
 
-  if (!currentUser) return null;
-
-  const logout = () => {
-    console.log("Logging out...");
+  const logout = async () => {
+    try {
+      await logoutUser();
+    } catch {
+      // Redirect even when the logout request fails.
+    }
+    router.replace("/prihlasenie");
   };
+  const initials = currentUser.name
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((word) => word[0]?.toUpperCase() ?? "")
+    .join("");
 
   return (
     <header className="h-16 bg-white border-b border-border px-6 flex items-center justify-between shrink-0 z-30 sticky top-0">
@@ -56,18 +68,14 @@ export const Header = () => {
         {/** Current User Badge */}
         <div className="hidden md:flex items-center gap-2 pl-2">
           <div className="w-8 h-8 rounded-full bg-primary-light text-primary flex items-center justify-center font-semibold text-xs border border-primary/20">
-            {currentUser.given_name[0]}
-            {currentUser.family_name[0]}
+            {initials}
           </div>
           <div className="text-left text-xs">
             <div className="font-semibold text-foreground leading-tight">
-              {currentUser.given_name} {currentUser.family_name}
+              {currentUser.name}
             </div>
             <div className="text-[11px] text-muted flex items-center gap-1">
               <span>{getRoleLabel(currentUser.role)}</span>
-              {currentUser.license_number && (
-                <span>· {currentUser.license_number}</span>
-              )}
             </div>
           </div>
         </div>
