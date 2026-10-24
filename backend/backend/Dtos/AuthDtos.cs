@@ -1,6 +1,11 @@
-﻿namespace backend.Dtos
+﻿using System.ComponentModel.DataAnnotations;
+
+namespace backend.Dtos
 {
     public record LoginRequest(string Email, string Password);
+    public record ChangePasswordRequest(
+        [Required] string CurrentPassword,
+        [Required][MinLength(8)][MaxLength(72)] string NewPassword);
     public record LoginResponse(
         DateTimeOffset ExpiresAt,
         string Role,
