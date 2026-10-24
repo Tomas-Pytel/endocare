@@ -10,6 +10,7 @@ namespace backend.Extensions
         {
 
             services.AddScoped<IJwtTokenService, JwtTokenService>();
+            services.AddScoped<ICodeListService, CodeListService>();
             return services;
         }
     }
