@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Mvc.ModelBinding.Metadata;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using System.Security.Claims;
 using System.Threading.RateLimiting;
 using System.Text;
 using System.Text.Json;
@@ -66,6 +67,29 @@ builder.Services
                 }
 
                 return Task.CompletedTask;
+            },
+            OnTokenValidated = async context =>
+            {
+                var userIdClaim = context.Principal?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+                var role = context.Principal?.FindFirst(ClaimTypes.Role)?.Value;
+
+                if (!long.TryParse(userIdClaim, out var userId) || string.IsNullOrWhiteSpace(role))
+                {
+                    context.Fail("Invalid token claims.");
+                    return;
+                }
+
+                var db = context.HttpContext.RequestServices.GetRequiredService<AppDbContext>();
+                var isActiveWithCurrentRole = await db.Users
+                    .AsNoTracking()
+                    .AnyAsync(
+                        u => u.Id == userId && u.Status == UserStatus.Active && u.Role!.Code == role,
+                        context.HttpContext.RequestAborted);
+
+                if (!isActiveWithCurrentRole)
+                {
+                    context.Fail("User is disabled or role has changed.");
+                }
             }
         };
     });

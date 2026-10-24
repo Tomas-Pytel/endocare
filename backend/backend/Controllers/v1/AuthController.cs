@@ -66,6 +66,7 @@ namespace backend.Controllers.v1
             return new LoginResponse(expires, user.Role!.Code, user.GivenName, user.FamilyName);
         }
 
+        [AllowAnonymous]
         [HttpPost("logout")]
         public IActionResult Logout()
         {
