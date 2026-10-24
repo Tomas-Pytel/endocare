@@ -11,6 +11,8 @@ namespace backend.Extensions
 
             services.AddScoped<IJwtTokenService, JwtTokenService>();
             services.AddScoped<ICodeListService, CodeListService>();
+            services.AddHttpContextAccessor();
+            services.AddScoped<IUserService, UserService>();
             return services;
         }
     }

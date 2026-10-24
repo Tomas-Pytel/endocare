@@ -34,9 +34,10 @@ namespace backend.Controllers.v1
         [EnableRateLimiting("login")]
         public async Task<ActionResult<LoginResponse>> Login(LoginRequest req)
         {
+            var email = req.Email.Trim().ToLowerInvariant();
             var user = await _db.Users
                 .Include(u => u.Role)
-                .FirstOrDefaultAsync(u => u.Email == req.Email);
+                .FirstOrDefaultAsync(u => u.Email == email);
 
             var ok = user is not null
                      && user.Status == UserStatus.Active
