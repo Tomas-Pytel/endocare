@@ -1,11 +1,13 @@
-import { Edit, UserCheck, UserX } from "lucide-react";
+import { Edit, KeyRound, UserCheck, UserX } from "lucide-react";
 import { AppUser } from "@/types/common";
 import { formatDateTime, getRoleLabel } from "../../../utils/formatters";
 
 interface UsersTableProps {
   users: AppUser[];
+  currentUserId: number | null;
   onEdit: (user: AppUser) => void;
-  onToggleStatus: (userId: number) => void;
+  onToggleStatus: (user: AppUser) => void;
+  onResetPassword: (user: AppUser) => void;
 }
 
 const getRoleClasses = (role: AppUser["role"]) => {
@@ -23,8 +25,10 @@ const getRoleClasses = (role: AppUser["role"]) => {
 
 export const UsersTable = ({
   users,
+  currentUserId,
   onEdit,
   onToggleStatus,
+  onResetPassword,
 }: UsersTableProps) => (
   <div className="bg-white rounded-lg border border-border overflow-hidden shadow-xs">
     <div className="overflow-x-auto">
@@ -44,6 +48,7 @@ export const UsersTable = ({
         <tbody className="divide-y divide-border">
           {users.map((user) => {
             const isActive = user.status === "active";
+            const isSelf = user.id === currentUserId;
 
             return (
               <tr
@@ -98,26 +103,39 @@ export const UsersTable = ({
                     >
                       <Edit className="w-3.5 h-3.5" />
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => onToggleStatus(user.id)}
-                      className={`p-1.5 rounded border cursor-pointer ${
-                        isActive
-                          ? "text-rose-600 hover:bg-rose-50 border-rose-200"
-                          : "text-emerald-600 hover:bg-emerald-50 border-emerald-200"
-                      }`}
-                      title={
-                        isActive
-                          ? "Deaktivovať používateľa"
-                          : "Aktivovať používateľa"
-                      }
-                    >
-                      {isActive ? (
-                        <UserX className="w-3.5 h-3.5" />
-                      ) : (
-                        <UserCheck className="w-3.5 h-3.5" />
-                      )}
-                    </button>
+                    {!isSelf && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => onToggleStatus(user)}
+                          className={`p-1.5 rounded border cursor-pointer ${
+                            isActive
+                              ? "text-rose-600 hover:bg-rose-50 border-rose-200"
+                              : "text-emerald-600 hover:bg-emerald-50 border-emerald-200"
+                          }`}
+                          title={
+                            isActive
+                              ? "Deaktivovať používateľa"
+                              : "Aktivovať používateľa"
+                          }
+                        >
+                          {isActive ? (
+                            <UserX className="w-3.5 h-3.5" />
+                          ) : (
+                            <UserCheck className="w-3.5 h-3.5" />
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onResetPassword(user)}
+                          className="p-1.5 text-amber-700 hover:bg-amber-50 border border-amber-200 rounded cursor-pointer"
+                          title="Resetovať heslo"
+                          aria-label="Resetovať heslo"
+                        >
+                          <KeyRound className="w-3.5 h-3.5" />
+                        </button>
+                      </>
+                    )}
                   </div>
                 </td>
               </tr>

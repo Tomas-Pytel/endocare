@@ -63,10 +63,10 @@ export interface AppUser {
   email: string;
   given_name: string;
   family_name: string;
-  license_number?: string;
-  specialty?: string;
+  license_number: string | null;
+  specialty: string | null;
   status: "active" | "disabled";
-  last_login_at?: string;
+  last_login_at: string | null;
 }
 
 export interface Doctor {

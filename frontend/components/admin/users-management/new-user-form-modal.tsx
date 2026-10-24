@@ -1,27 +1,26 @@
-import { FormEvent, useState } from "react";
-import { KeyRound, X } from "lucide-react";
-import { AppUser } from "@/types/common";
-import { RoleCode } from "@/types/auth";
+"use client";
 
-export interface UserFormData {
-  givenName: string;
-  familyName: string;
-  email: string;
-  role: RoleCode;
-  license: string;
-  specialty: string;
-}
+import { useForm, useWatch } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { X } from "lucide-react";
+import { AppUser } from "@/types/common";
+import { UserFormValues, userSchema } from "@/schemas/user.schema";
+import { getRoleLabel } from "@/utils/formatters";
 
 interface NewUserFormModalProps {
   isOpen: boolean;
   user: AppUser | null;
+  isSelf: boolean;
+  error: string | null;
   onClose: () => void;
-  onSave: (formData: UserFormData) => void;
+  onSave: (values: UserFormValues) => Promise<void>;
 }
 
 export const NewUserFormModal = ({
   isOpen,
   user,
+  isSelf,
+  error,
   onClose,
   onSave,
 }: NewUserFormModalProps) => {
@@ -31,6 +30,8 @@ export const NewUserFormModal = ({
     <UserFormModalContent
       key={user?.id ?? "new"}
       user={user}
+      isSelf={isSelf}
+      error={error}
       onClose={onClose}
       onSave={onSave}
     />
@@ -41,41 +42,28 @@ type UserFormModalContentProps = Omit<NewUserFormModalProps, "isOpen">;
 
 const UserFormModalContent = ({
   user,
+  isSelf,
+  error,
   onClose,
   onSave,
 }: UserFormModalContentProps) => {
-  const [givenName, setGivenName] = useState(user?.given_name ?? "");
-  const [familyName, setFamilyName] = useState(user?.family_name ?? "");
-  const [email, setEmail] = useState(user?.email ?? "");
-  const [role, setRole] = useState<RoleCode>(user?.role ?? "DOCTOR");
-  const [license, setLicense] = useState(user?.license_number ?? "");
-  const [specialty, setSpecialty] = useState(
-    user?.specialty ?? (user ? "" : "Endokrinológia"),
-  );
-  const [tempPassword] = useState(() =>
-    user ? "" : `EndoCare${Math.floor(100 + Math.random() * 900)}!`,
-  );
-  const [formError, setFormError] = useState("");
-
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setFormError("");
-
-    if (!givenName.trim() || !familyName.trim() || !email.trim()) {
-      setFormError("Meno, priezvisko a e-mail sú povinné");
-      return;
-    }
-
-    onSave({
-      givenName: givenName.trim(),
-      familyName: familyName.trim(),
-      email: email.trim(),
-      role,
-      license: license.trim(),
-      specialty: specialty.trim(),
-    });
-  };
-
+  const {
+    register,
+    control,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<UserFormValues>({
+    resolver: zodResolver(userSchema),
+    defaultValues: {
+      email: user?.email ?? "",
+      given_name: user?.given_name ?? "",
+      family_name: user?.family_name ?? "",
+      role: user?.role ?? "DOCTOR",
+      license_number: user?.license_number ?? "",
+      specialty: user?.specialty ?? (user ? "" : "Endokrinológia"),
+    },
+  });
+  const role = useWatch({ control, name: "role" });
   const isHealthcareRole = role === "DOCTOR" || role === "NURSE";
 
   return (
@@ -97,122 +85,170 @@ const UserFormModalContent = ({
           </button>
         </div>
 
-        {formError && (
-          <div className="mb-4 p-3 bg-rose-50 border border-rose-200 text-danger text-xs rounded-md">
-            {formError}
+        {error && (
+          <div
+            role="alert"
+            className="mb-4 p-3 bg-rose-50 border border-rose-200 text-danger text-xs rounded-md"
+          >
+            {error}
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-4 text-xs">
+        <form
+          noValidate
+          onSubmit={handleSubmit(onSave)}
+          className="space-y-4 text-xs"
+        >
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block font-medium text-foreground mb-1">
+              <label
+                htmlFor="given_name"
+                className="block font-medium text-foreground mb-1"
+              >
                 Meno <span className="text-rose-500">*</span>
               </label>
               <input
+                id="given_name"
                 type="text"
-                required
-                value={givenName}
-                onChange={(event) => setGivenName(event.target.value)}
+                {...register("given_name")}
+                aria-invalid={!!errors.given_name}
                 placeholder="Meno"
                 className="w-full text-xs rounded-md border border-border p-2 focus:ring-2 focus:ring-[#0F766E]/40"
               />
+              {errors.given_name && (
+                <p className="text-[11px] text-danger mt-1">
+                  {errors.given_name.message}
+                </p>
+              )}
             </div>
             <div>
-              <label className="block font-medium text-foreground mb-1">
+              <label
+                htmlFor="family_name"
+                className="block font-medium text-foreground mb-1"
+              >
                 Priezvisko <span className="text-rose-500">*</span>
               </label>
               <input
+                id="family_name"
                 type="text"
-                required
-                value={familyName}
-                onChange={(event) => setFamilyName(event.target.value)}
+                {...register("family_name")}
+                aria-invalid={!!errors.family_name}
                 placeholder="Priezvisko"
                 className="w-full text-xs rounded-md border border-border p-2 focus:ring-2 focus:ring-[#0F766E]/40"
               />
+              {errors.family_name && (
+                <p className="text-[11px] text-danger mt-1">
+                  {errors.family_name.message}
+                </p>
+              )}
             </div>
           </div>
 
           <div>
-            <label className="block font-medium text-foreground mb-1">
+            <label
+              htmlFor="email"
+              className="block font-medium text-foreground mb-1"
+            >
               E-mailová adresa (prihlasovacie meno){" "}
               <span className="text-rose-500">*</span>
             </label>
             <input
+              id="email"
               type="email"
-              required
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
+              {...register("email")}
+              aria-invalid={!!errors.email}
               placeholder="meno@endocare.sk"
               className="w-full text-xs rounded-md border border-border p-2 focus:ring-2 focus:ring-[#0F766E]/40"
             />
+            {errors.email && (
+              <p className="text-[11px] text-danger mt-1">
+                {errors.email.message}
+              </p>
+            )}
           </div>
 
           <div>
-            <label className="block font-medium text-foreground mb-1">
+            <label
+              htmlFor="role"
+              className="block font-medium text-foreground mb-1"
+            >
               Prístupová rola <span className="text-rose-500">*</span>
             </label>
-            <select
-              value={role}
-              onChange={(event) => setRole(event.target.value as RoleCode)}
-              className="w-full text-xs rounded-md border border-border p-2 bg-white focus:ring-2 focus:ring-[#0F766E]/40"
-            >
-              <option value="DOCTOR">
-                Lekár (prístup k vyšetreniam, kartám, diagnózam)
-              </option>
-              <option value="NURSE">
-                Sestra (čakáreň, vitály, žiadanky, výsledky)
-              </option>
-              <option value="RECEPTION">
-                Recepčná (čakáreň, pacienti, kalendár)
-              </option>
-              <option value="ADMIN">
-                Administrátor (používatelia, audit trail)
-              </option>
-            </select>
+            {isSelf ? (
+              <p className="w-full text-xs rounded-md border border-border p-2 bg-slate-50">
+                {getRoleLabel(role)}
+              </p>
+            ) : (
+              <select
+                id="role"
+                {...register("role")}
+                aria-invalid={!!errors.role}
+                className="w-full text-xs rounded-md border border-border p-2 bg-white focus:ring-2 focus:ring-[#0F766E]/40"
+              >
+                <option value="DOCTOR">
+                  Lekár (prístup k vyšetreniam, kartám, diagnózam)
+                </option>
+                <option value="NURSE">
+                  Sestra (čakáreň, vitály, žiadanky, výsledky)
+                </option>
+                <option value="RECEPTION">
+                  Recepčná (čakáreň, pacienti, kalendár)
+                </option>
+                <option value="ADMIN">
+                  Administrátor (používatelia, audit trail)
+                </option>
+              </select>
+            )}
+            {errors.role && (
+              <p className="text-[11px] text-danger mt-1">
+                {errors.role.message}
+              </p>
+            )}
           </div>
 
           {isHealthcareRole && (
             <div className="grid grid-cols-2 gap-3 pt-2 border-t border-border">
               <div>
-                <label className="block font-medium text-foreground mb-1">
+                <label
+                  htmlFor="license_number"
+                  className="block font-medium text-foreground mb-1"
+                >
                   Číslo licencie
                 </label>
                 <input
+                  id="license_number"
                   type="text"
-                  value={license}
-                  onChange={(event) => setLicense(event.target.value)}
+                  {...register("license_number")}
+                  aria-invalid={!!errors.license_number}
                   placeholder="L-12345/SK"
                   className="w-full text-xs rounded-md border border-border p-2 font-mono focus:ring-2 focus:ring-[#0F766E]/40"
                 />
+                {errors.license_number && (
+                  <p className="text-[11px] text-danger mt-1">
+                    {errors.license_number.message}
+                  </p>
+                )}
               </div>
               <div>
-                <label className="block font-medium text-foreground mb-1">
+                <label
+                  htmlFor="specialty"
+                  className="block font-medium text-foreground mb-1"
+                >
                   Špecializácia
                 </label>
                 <input
+                  id="specialty"
                   type="text"
-                  value={specialty}
-                  onChange={(event) => setSpecialty(event.target.value)}
+                  {...register("specialty")}
+                  aria-invalid={!!errors.specialty}
                   placeholder="Endokrinológia"
                   className="w-full text-xs rounded-md border border-border p-2 focus:ring-2 focus:ring-[#0F766E]/40"
                 />
-              </div>
-            </div>
-          )}
-
-          {!user && tempPassword && (
-            <div className="p-3 bg-amber-50 rounded-md border border-amber-200">
-              <div className="font-semibold text-amber-900 mb-1 flex items-center gap-1.5">
-                <KeyRound className="w-4 h-4" />
-                <span>Vygenerované jednorazové počiatočné heslo:</span>
-              </div>
-              <div className="font-mono font-bold text-sm text-foreground bg-white p-2 rounded border border-amber-300">
-                {tempPassword}
-              </div>
-              <div className="text-[10px] text-amber-800 mt-1">
-                Heslo odovzdajte používateľovi. Pri prvom prihlásení bude
-                vyzvaný na zmenu.
+                {errors.specialty && (
+                  <p className="text-[11px] text-danger mt-1">
+                    {errors.specialty.message}
+                  </p>
+                )}
               </div>
             </div>
           )}
@@ -227,9 +263,14 @@ const UserFormModalContent = ({
             </button>
             <button
               type="submit"
-              className="px-4 py-2 text-xs font-semibold text-white bg-primary hover:bg-primary/90 rounded-md shadow-xs cursor-pointer"
+              disabled={isSubmitting}
+              className="px-4 py-2 text-xs font-semibold text-white bg-primary hover:bg-primary/90 rounded-md shadow-xs cursor-pointer disabled:opacity-50"
             >
-              {user ? "Uložiť zmeny" : "Vytvoriť používateľa"}
+              {isSubmitting
+                ? "Ukladám…"
+                : user
+                  ? "Uložiť zmeny"
+                  : "Vytvoriť používateľa"}
             </button>
           </div>
         </form>
