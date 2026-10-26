@@ -1,11 +1,9 @@
 import type { LabOrder, Observation, ReferenceRange } from "@/types/common";
+import { apiGet } from "@/lib/api";
 import { addAuditLog } from "@/services/audit-log.service";
 import { completeLabOrder, getLabOrders } from "@/services/lab-order.service";
 import { getCurrentUser } from "@/services/user.service";
-import {
-  patients,
-  referenceRanges as initialReferenceRanges,
-} from "@/mock/data";
+import { patients } from "@/mock/data";
 
 export interface LabResultInput {
   codeId: number;
@@ -15,7 +13,7 @@ export interface LabResultInput {
 let observations: Observation[] = [];
 
 export async function getReferenceRanges(): Promise<ReferenceRange[]> {
-  return [...initialReferenceRanges];
+  return apiGet<ReferenceRange[]>("/api/v1/reference-ranges");
 }
 
 export async function getPendingLabOrders(): Promise<LabOrder[]> {
@@ -55,10 +53,11 @@ export async function submitLabResults(
   }
 
   const currentUser = await getCurrentUser();
+  const referenceRanges = await getReferenceRanges();
   const patient = patients.find((item) => item.id === order.patient_id);
   const now = new Date().toISOString();
   const newObservations: Observation[] = results.map((result, index) => {
-    const range = initialReferenceRanges.find(
+    const range = referenceRanges.find(
       (item) => item.code_id === result.codeId,
     );
     let interpretation: Observation["interpretation"] = "N";

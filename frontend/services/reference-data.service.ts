@@ -1,10 +1,10 @@
 import type { Drug, ICD10 } from "@/types/common";
-import { drugs as initialDrugs, icd10List as initialIcd10List } from "@/mock/data";
+import { apiGet } from "@/lib/api";
 
 export async function getICD10List(): Promise<ICD10[]> {
-  return [...initialIcd10List];
+  return apiGet<ICD10[]>("/api/v1/icd10");
 }
 
 export async function getDrugs(): Promise<Drug[]> {
-  return [...initialDrugs];
+  return apiGet<Drug[]>("/api/v1/drugs");
 }

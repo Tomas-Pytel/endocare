@@ -324,7 +324,6 @@ export const labOrders: LabOrder[] = [
 export const observationCodes: ObservationCode[] = [
   {
     id: 1,
-    system: "LOINC",
     code: "2345-7",
     display_sk: "Glukóza",
     category: "laboratory",
@@ -333,7 +332,6 @@ export const observationCodes: ObservationCode[] = [
   },
   {
     id: 2,
-    system: "LOINC",
     code: "3016-3",
     display_sk: "TSH",
     category: "laboratory",
@@ -342,7 +340,6 @@ export const observationCodes: ObservationCode[] = [
   },
   {
     id: 3,
-    system: "LOINC",
     code: "4548-4",
     display_sk: "Glykovaný hemoglobín (HbA1c)",
     category: "laboratory",
@@ -351,7 +348,6 @@ export const observationCodes: ObservationCode[] = [
   },
   {
     id: 4,
-    system: "LOINC",
     code: "3024-7",
     display_sk: "Voľný tyroxín (fT4)",
     category: "laboratory",
@@ -361,10 +357,42 @@ export const observationCodes: ObservationCode[] = [
 ];
 
 export const referenceRanges: ReferenceRange[] = [
-  { code_id: 1, low: 3.9, high: 6.1 },
-  { code_id: 2, low: 0.4, high: 4 },
-  { code_id: 3, low: 4, high: 6 },
-  { code_id: 4, low: 12, high: 22 },
+  {
+    id: 1,
+    code_id: 1,
+    sex: null,
+    age_min_days: 0,
+    age_max_days: null,
+    low: 3.9,
+    high: 6.1,
+  },
+  {
+    id: 2,
+    code_id: 2,
+    sex: null,
+    age_min_days: 0,
+    age_max_days: null,
+    low: 0.4,
+    high: 4,
+  },
+  {
+    id: 3,
+    code_id: 3,
+    sex: null,
+    age_min_days: 0,
+    age_max_days: null,
+    low: 4,
+    high: 6,
+  },
+  {
+    id: 4,
+    code_id: 4,
+    sex: null,
+    age_min_days: 0,
+    age_max_days: null,
+    low: 12,
+    high: 22,
+  },
 ];
 
 export const clinicalDocuments: ClinicalDocument[] = [
@@ -380,10 +408,10 @@ export const clinicalDocuments: ClinicalDocument[] = [
       evaluation: "Hypotyreóza je kompenzovaná.",
       recommendations:
         "Pokračovať v nastavenej liečbe a absolvovať kontrolné odbery.",
-      diagnoses: [{ icd10Id: 1001, role: "primary" }],
+      diagnoses: [{ icd10Id: 1, role: "primary" }],
       prescriptions: [
         {
-          drugId: 2001,
+          drugId: 2,
           dosageText: "1 tableta ráno nalačno",
           packs: 2,
           isChronic: true,
@@ -405,7 +433,7 @@ export const clinicalDocuments: ClinicalDocument[] = [
       objective: "Štítna žľaza bez zväčšenia, hmatný uzol v pravom laloku.",
       evaluation: "Stabilný uzol pravého laloka, bez suspektných znakov.",
       recommendations: "Kontrolné USG o 12 mesiacov.",
-      diagnoses: [{ icd10Id: 1002, role: "primary" }],
+      diagnoses: [{ icd10Id: 2, role: "primary" }],
       usg: {
         right_lobe_vol_ml: 8.4,
         left_lobe_vol_ml: 6.9,
@@ -428,7 +456,7 @@ export const clinicalDocuments: ClinicalDocument[] = [
       objective: "Bez akútnych ťažkostí, klinický stav stabilný.",
       evaluation: "Glykemická kompenzácia vyžaduje úpravu režimových opatrení.",
       recommendations: "Dodržiavať diabetickú diétu a viesť záznamy glykémií.",
-      diagnoses: [{ icd10Id: 1003, role: "primary" }],
+      diagnoses: [{ icd10Id: 6, role: "primary" }],
     },
     version: 1,
     created_at: "2026-10-14T08:10:00.000Z",
@@ -448,10 +476,10 @@ export const clinicalDocuments: ClinicalDocument[] = [
         "Solitárny uzol pravého laloka štítnej žľazy, bez suspektných klinických príznakov.",
       recommendations:
         "Doplniť laboratórne vyšetrenie TSH a fT4. Pokračovať v sledovaní a naplánovať kontrolné USG.",
-      diagnoses: [{ icd10Id: 1002, role: "primary" }],
+      diagnoses: [{ icd10Id: 2, role: "primary" }],
       prescriptions: [
         {
-          drugId: 2002,
+          drugId: 4,
           dosageText: "2 kvapky denne",
           packs: 1,
           isChronic: false,
@@ -473,7 +501,7 @@ export const conditions: Condition[] = [
   {
     id: 8001,
     patient_id: 1,
-    icd10_id: 1001,
+    icd10_id: 1,
     icd10: {
       id: 1001,
       code: "E03.9",
@@ -488,7 +516,7 @@ export const conditions: Condition[] = [
   {
     id: 8002,
     patient_id: 4,
-    icd10_id: 1002,
+    icd10_id: 2,
     icd10: {
       id: 1002,
       code: "E04.1",
@@ -503,7 +531,7 @@ export const conditions: Condition[] = [
   {
     id: 8003,
     patient_id: 5,
-    icd10_id: 1003,
+    icd10_id: 6,
     icd10: {
       id: 1003,
       code: "E11.9",
@@ -523,7 +551,7 @@ export const prescriptions: MedicationRequest[] = [
     patient_id: 1,
     encounter_id: 101,
     prescriber_id: signedUser.id,
-    drug_id: 2001,
+    drug_id: 2,
     drug: {
       id: 2001,
       sukl_code: "0012345",
@@ -543,7 +571,7 @@ export const prescriptions: MedicationRequest[] = [
     patient_id: 4,
     encounter_id: 104,
     prescriber_id: signedUser.id,
-    drug_id: 2002,
+    drug_id: 4,
     drug: {
       id: 2002,
       sukl_code: "0023456",
@@ -563,7 +591,7 @@ export const prescriptions: MedicationRequest[] = [
     patient_id: 5,
     encounter_id: 105,
     prescriber_id: users[1].id,
-    drug_id: 2003,
+    drug_id: 5,
     drug: {
       id: 2003,
       sukl_code: "0034567",
