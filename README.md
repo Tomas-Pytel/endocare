@@ -11,6 +11,17 @@ Skopíruj `.env.example` do `.env` a doplň vlastné hodnoty. Potom v koreňovom
 docker compose up --build
 ```
 
+## Testovacie účty
+
+| E-mail | Heslo |
+| --- | --- |
+| doctor1@endocare.local | Test123! |
+| doctor2@endocare.local | Test123! |
+| nurse@endocare.local | Test123! |
+| reception@endocare.local | Test123! |
+
+Ide o syntetické testovacie dáta. Seed sa načíta iba pri inicializácii prázdneho PostgreSQL volume; na opätovné načítanie treba odstrániť volume príkazom `docker compose down -v` (tým sa zmažú aj uložené dáta).
+
 ## Lokálne spustenie frontendu (vývoj)
 
 V adresári `frontend/` vytvor súbor `.env.local` s obsahom:
