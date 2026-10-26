@@ -20,6 +20,7 @@
         public string Status { get; set; } = EncounterStatus.Arrived;
         public DateTimeOffset ArrivedAt { get; set; }
         public DateTimeOffset? StartedAt { get; set; }
+        public string? Reason { get; set; }
         public string? MedicalReport { get; set; }
         public bool IsClosed { get; set; }
         public DateTimeOffset? ClosedAt { get; set; }
@@ -40,7 +41,6 @@
         public long? NurseId { get; set; }
         public AppUser? Nurse { get; set; }
 
-        // Fix of closed record
         public long? ParentEncounterId { get; set; }
         public Encounter? ParentEncounter { get; set; }
     }

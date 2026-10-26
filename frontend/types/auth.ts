@@ -1,5 +1,19 @@
 export type RoleCode = "RECEPTION" | "NURSE" | "DOCTOR" | "ADMIN";
 
+export interface LoginResponse {
+  expires_at: string;
+  role: RoleCode;
+  given_name: string;
+  family_name: string;
+}
+
+export interface SessionUser {
+  id: string;
+  name: string;
+  email: string;
+  role: RoleCode;
+}
+
 export type LogItemAction =
   | "CREATE"
   | "READ"
@@ -7,8 +21,6 @@ export type LogItemAction =
   | "DELETE"
   | "LOGIN"
   | "LOGIN_FAILED"
-  | "LOGOUT"
-  | "TOKEN_REVOKED"
   | "EXPORT";
 
 export interface AuditLogItem {
@@ -22,5 +34,5 @@ export interface AuditLogItem {
   resource_type: string;
   patient_id?: number;
   patient_name?: string;
-  detail: Record<string, any>;
+  detail: Record<string, unknown>;
 }

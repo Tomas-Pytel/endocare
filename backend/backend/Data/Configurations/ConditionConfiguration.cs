@@ -14,6 +14,12 @@ namespace backend.Data.Configurations
 
             builder.Property(c => c.Id).UseIdentityAlwaysColumn();
 
+            builder.Property(c => c.Icd10Id).HasColumnName("icd10_id");
+            builder.Property(c => c.OnsetDate)
+                .HasColumnName("onset_date")
+                .HasColumnType("date");
+            builder.Property(c => c.Note).HasMaxLength(255);
+
             builder.Property(c => c.ClinicalStatus).HasMaxLength(10).IsRequired()
                 .HasDefaultValue(ConditionStatus.Active);
 

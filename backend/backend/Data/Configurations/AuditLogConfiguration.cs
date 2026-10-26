@@ -11,7 +11,7 @@ namespace backend.Data.Configurations
             builder.ToTable("audit_log", t =>
             {
                 t.HasCheckConstraint("ck_audit_log_action",
-                    "action IN ('CREATE','READ','UPDATE','DELETE','LOGIN','LOGIN_FAILED')");
+                    "action IN ('CREATE','READ','UPDATE','DELETE','LOGIN','LOGIN_FAILED','EXPORT')");
                 t.HasCheckConstraint("ck_audit_log_outcome",
                     "outcome IN ('SUCCESS','DENIED','ERROR')");
             });

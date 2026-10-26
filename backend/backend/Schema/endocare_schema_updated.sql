@@ -60,7 +60,7 @@ CREATE TABLE audit_log (
     actor_user_id  BIGINT REFERENCES app_user(id) ON DELETE RESTRICT,
     actor_role     VARCHAR(20),
     action         VARCHAR(20) NOT NULL
-                   CHECK (action IN ('CREATE', 'READ', 'UPDATE', 'DELETE', 'LOGIN', 'LOGIN_FAILED')),
+                   CHECK (action IN ('CREATE', 'READ', 'UPDATE', 'DELETE', 'LOGIN', 'LOGIN_FAILED', 'EXPORT')),
     outcome        VARCHAR(10) NOT NULL DEFAULT 'SUCCESS' CHECK (outcome IN ('SUCCESS', 'DENIED', 'ERROR')),
     resource_type  VARCHAR(50),
     resource_id    BIGINT,
@@ -111,10 +111,9 @@ CREATE INDEX idx_patient_family_name ON patient (lower(family_name) text_pattern
 CREATE TABLE patient_consent (
     id             BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     patient_id     BIGINT      NOT NULL REFERENCES patient(id) ON DELETE RESTRICT,
-    scope          VARCHAR(20) NOT NULL CHECK (scope IN ('treatment', 'data_processing', 'ezdravie_share')),
+    scope          VARCHAR(20) NOT NULL CHECK (scope IN ('treatment', 'data_processing', 'ezdravie_share', 'research')),
     granted_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
-    withdrawn_at   TIMESTAMPTZ,
-    policy_version VARCHAR(20)
+    withdrawn_at   TIMESTAMPTZ
 );
 COMMENT ON TABLE patient_consent IS 'Evidencia udelených súhlasov podľa GDPR/EHDS.';
 
@@ -142,6 +141,7 @@ CREATE TABLE appointment (
     status           VARCHAR(10) NOT NULL DEFAULT 'booked'
                      CHECK (status IN ('booked', 'arrived', 'fulfilled', 'cancelled', 'noshow')),
     reason           VARCHAR(255),
+    note             VARCHAR(255), -- Poznámka k termínu.
     created_at       TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE UNIQUE INDEX uq_appointment_active_slot ON appointment(slot_id) WHERE status NOT IN ('cancelled', 'noshow');
@@ -157,6 +157,7 @@ CREATE TABLE encounter (
                         CHECK (status IN ('arrived', 'in_progress', 'finished', 'cancelled')),
     arrived_at          TIMESTAMPTZ NOT NULL DEFAULT now(),   -- US-05: Čas zaradenia do čakárne
     started_at          TIMESTAMPTZ,                          -- kedy lekár/sestra otvoril pacienta
+    reason              VARCHAR(255),                         -- Dôvod návštevy
     
     medical_report      TEXT,                                 -- US-09: Slovný nález z vyšetrenia / USG
     is_closed           BOOLEAN     NOT NULL DEFAULT FALSE,   -- US-09: Po nastavení na TRUE nemožno záznam upraviť
@@ -198,7 +199,12 @@ CREATE TABLE lab_order (
     encounter_id     BIGINT      NOT NULL REFERENCES encounter(id) ON DELETE RESTRICT,
     requester_id     BIGINT      NOT NULL REFERENCES app_user(id) ON DELETE RESTRICT,
     status           VARCHAR(10) NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'completed')),
-    requested_at     TIMESTAMPTZ NOT NULL DEFAULT now()
+    requested_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
+    priority         VARCHAR(10) NOT NULL DEFAULT 'routine' CHECK (priority IN ('routine', 'urgent')),
+    fasting          BOOLEAN     NOT NULL DEFAULT false,
+    specimen_barcode VARCHAR(50),
+    collected_at     TIMESTAMPTZ,
+    collected_by_id  BIGINT      REFERENCES app_user(id) ON DELETE RESTRICT
 );
 COMMENT ON TABLE lab_order IS 'Elektronická žiadanka do laboratória (vytvára sestra).';
 
@@ -214,6 +220,9 @@ CREATE TABLE observation (
     code_id        SMALLINT     NOT NULL REFERENCES observation_code(id) ON DELETE RESTRICT,
     encounter_id   BIGINT       REFERENCES encounter(id) ON DELETE RESTRICT,
     lab_order_id   BIGINT       REFERENCES lab_order(id) ON DELETE RESTRICT,
+    status         VARCHAR(20)  NOT NULL DEFAULT 'final' CHECK (status IN ('preliminary', 'final', 'corrected', 'entered_in_error')), -- Stav pozorovania
+    issued_at      TIMESTAMPTZ  NOT NULL DEFAULT now(), -- Čas vystavenia pozorovania
+    performer_id   BIGINT       REFERENCES app_user(id) ON DELETE RESTRICT, -- Používateľ, ktorý zaznamenal pozorovanie
     value_num      NUMERIC(14, 4),
     effective_at   TIMESTAMPTZ  NOT NULL,
     interpretation VARCHAR(2)   CHECK (interpretation IN ('L', 'N', 'H')),  -- US-01, US-07: Farebné zvýraznenie
@@ -279,6 +288,8 @@ CREATE TABLE condition (
     patient_id          BIGINT      NOT NULL REFERENCES patient(id) ON DELETE RESTRICT,
     icd10_id            INT         NOT NULL REFERENCES icd10(id) ON DELETE RESTRICT,
     clinical_status     VARCHAR(10) NOT NULL DEFAULT 'active' CHECK (clinical_status IN ('active', 'resolved')),
+    onset_date          DATE,                           -- Dátum začiatku ochorenia.
+    note                VARCHAR(255),                   -- Poznámka k diagnóze.
     recorded_by_id      BIGINT      NOT NULL REFERENCES app_user(id) ON DELETE RESTRICT,
     recorded_at         TIMESTAMPTZ NOT NULL DEFAULT now()
 );
@@ -291,6 +302,22 @@ CREATE TABLE encounter_diagnosis (
 );
 COMMENT ON TABLE encounter_diagnosis IS 'Diagnóza priradená ku konkrétnej návšteve/vyšetreniu (US-09).';
 
+CREATE TABLE clinical_document (
+    id           BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    patient_id   BIGINT      NOT NULL REFERENCES patient(id) ON DELETE RESTRICT,
+    encounter_id BIGINT      NOT NULL REFERENCES encounter(id) ON DELETE RESTRICT,
+    author_id    BIGINT      NOT NULL REFERENCES app_user(id) ON DELETE RESTRICT,
+    previous_id  BIGINT      REFERENCES clinical_document(id) ON DELETE RESTRICT,
+    status       VARCHAR(16) NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'final')),
+    content      JSONB       NOT NULL,
+    signed_at    TIMESTAMPTZ,
+    version      INT         NOT NULL DEFAULT 1,
+    created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+COMMENT ON TABLE clinical_document IS 'Klinický nález pacienta v rámci návštevy ambulancie.';
+CREATE INDEX idx_clinical_document_patient ON clinical_document(patient_id);
+CREATE INDEX idx_clinical_document_encounter ON clinical_document(encounter_id);
+
 
 -- ===============================================================================
 -- MODUL 6: PREDPIS LIEKOV (ŠÚKL)
@@ -300,7 +327,9 @@ CREATE TABLE drug (
     id               INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     sukl_code        VARCHAR(10)  NOT NULL UNIQUE,
     name             VARCHAR(255) NOT NULL,
-    atc_code         VARCHAR(7)   NOT NULL
+    atc_code         VARCHAR(7)   NOT NULL,
+    active_substance VARCHAR(255),
+    strength         VARCHAR(50)
 );
 
 CREATE TABLE medication_request (
@@ -310,9 +339,10 @@ CREATE TABLE medication_request (
     prescriber_id        BIGINT       NOT NULL REFERENCES app_user(id) ON DELETE RESTRICT,
     drug_id              INT          NOT NULL REFERENCES drug(id) ON DELETE RESTRICT,
     previous_request_id  BIGINT       REFERENCES medication_request(id) ON DELETE RESTRICT,  -- US-02: Zopakovať predpis
-    status               VARCHAR(10)  NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'stopped')),
+    status               VARCHAR(16)  NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'stopped', 'completed', 'entered_in_error')),
     dosage_text          VARCHAR(255) NOT NULL,          -- napr. "1 tbl ráno nalačno"
     packs                SMALLINT     NOT NULL DEFAULT 1,
+    is_chronic           BOOLEAN      NOT NULL DEFAULT false,
     created_at           TIMESTAMPTZ  NOT NULL DEFAULT now()
 );
 

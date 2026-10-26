@@ -4,6 +4,8 @@
     {
         public const string Active = "active";
         public const string Stopped = "stopped";
+        public const string Completed = "completed";
+        public const string EnteredInError = "entered_in_error";
     }
 
     public class MedicationRequest
@@ -12,6 +14,7 @@
         public string Status { get; set; } = MedicationStatus.Active;
         public string DosageText { get; set; } = string.Empty;
         public short Packs { get; set; } = 1;
+        public bool IsChronic { get; set; }
         public DateTimeOffset CreatedAt { get; set; }
 
         // FK

@@ -10,6 +10,8 @@
     {
         public long Id { get; set; }
         public string ClinicalStatus { get; set; } = ConditionStatus.Active;
+        public DateOnly? OnsetDate { get; set; }
+        public string? Note { get; set; }
         public DateTimeOffset RecordedAt { get; set; }
 
         // FK

@@ -14,6 +14,8 @@ namespace backend.Data.Configurations
             builder.Property(d => d.SuklCode).HasMaxLength(10).IsRequired();
             builder.Property(d => d.Name).HasMaxLength(255).IsRequired();
             builder.Property(d => d.AtcCode).HasMaxLength(7).IsRequired();
+            builder.Property(d => d.ActiveSubstance).HasMaxLength(255);
+            builder.Property(d => d.Strength).HasMaxLength(50);
 
             builder.HasIndex(d => d.SuklCode).IsUnique();
         }

@@ -9,7 +9,13 @@ import {
   ReferenceRange,
   Encounter,
 } from "@/types/common";
-import { formatDate, getInsurerName, getSexLabel, maskRc } from "./formatters";
+import {
+  formatDate,
+  formatReferenceRange,
+  getInsurerName,
+  getSexLabel,
+  maskRc,
+} from "./formatters";
 
 export interface PdfExportOptions {
   includeAnamnesis?: boolean;
@@ -92,7 +98,7 @@ export async function generatePatientReportPdf(params: {
     pdf.setTextColor(100, 116, 139);
     pdf.text(
       cleanText(
-        `EndoCare — Lekarska sprava | Pacient: ${patient.family_name} ${patient.given_name}`,
+        `EndoCare - Lekarska sprava | Pacient: ${patient.family_name} ${patient.given_name}`,
       ),
       margin,
       y,
@@ -117,7 +123,7 @@ export async function generatePatientReportPdf(params: {
   pdf.setFont("helvetica", "bold");
   pdf.setFontSize(14);
   pdf.setTextColor(15, 118, 110);
-  pdf.text("EndoCare — Endokrinologicka ambulancia", margin + 7, y + 5);
+  pdf.text("EndoCare - Endokrinologicka ambulancia", margin + 7, y + 5);
 
   pdf.setFont("helvetica", "normal");
   pdf.setFontSize(8.5);
@@ -189,7 +195,7 @@ export async function generatePatientReportPdf(params: {
     margin + 4,
     y + 11,
   );
-  const rcDisplay = unmaskRc ? patient.rc : maskRc(patient.rc);
+  const rcDisplay = unmaskRc ? (patient.rc ?? "-") : maskRc(patient.rc);
   pdf.text(cleanText(`Rodne cislo: ${rcDisplay}`), margin + 4, y + 16);
   pdf.text(
     cleanText(
@@ -203,17 +209,17 @@ export async function generatePatientReportPdf(params: {
   const col2X = margin + contentWidth / 2 + 2;
   pdf.text(
     cleanText(
-      `Zdravotna poistovna: [${patient.insurer_code}] ${getInsurerName(patient.insurer_code)}`,
+      `Zdravotna poistovna: ${patient.insurer_code ? `[${patient.insurer_code}] ` : ""}${getInsurerName(patient.insurer_code)}`,
     ),
     col2X,
     y + 11,
   );
   const addrText = patient.address
     ? `${patient.address.street}, ${patient.address.postal_code} ${patient.address.city}`
-    : "—";
+    : "-";
   pdf.text(cleanText(`Adresa: ${addrText}`), col2X, y + 16);
   pdf.text(
-    cleanText(`Kontakt: ${patient.phone || "—"} | ${patient.email || "—"}`),
+    cleanText(`Kontakt: ${patient.phone || "-"} | ${patient.email || "-"}`),
     col2X,
     y + 21,
   );
@@ -236,11 +242,11 @@ export async function generatePatientReportPdf(params: {
       pdf.setFont("helvetica", "bold");
       pdf.setFontSize(8.5);
       pdf.setTextColor(15, 118, 110);
-      pdf.text(cleanText(cond.icd10?.code || "—"), margin + 3, y);
+      pdf.text(cleanText(cond.icd10?.code || "-"), margin + 3, y);
 
       pdf.setFont("helvetica", "normal");
       pdf.setTextColor(30, 41, 59);
-      pdf.text(cleanText(cond.icd10?.display_sk || "—"), margin + 22, y);
+      pdf.text(cleanText(cond.icd10?.display_sk || "-"), margin + 22, y);
 
       pdf.setFontSize(7.5);
       pdf.setTextColor(100, 116, 139);
@@ -356,7 +362,7 @@ export async function generatePatientReportPdf(params: {
       pdf.setFontSize(8.5);
       pdf.setTextColor(30, 41, 59);
       const vitalsSummary = cleanText(
-        `Krvny tlak: ${sys && dia ? `${sys}/${dia} mmHg` : "—"}   |   Pulz: ${pulse ? `${pulse}/min` : "—"}   |   Hmotnost: ${weight ? `${weight} kg` : "—"}   |   Vyska: ${height ? `${height} cm` : "—"}   |   BMI: ${bmi || "—"} kg/m2`,
+        `Krvny tlak: ${sys && dia ? `${sys}/${dia} mmHg` : "-"}   |   Pulz: ${pulse ? `${pulse}/min` : "-"}   |   Hmotnost: ${weight ? `${weight} kg` : "-"}   |   Vyska: ${height ? `${height} cm` : "-"}   |   BMI: ${bmi || "-"} kg/m2`,
       );
       pdf.text(vitalsSummary, margin + 5, y + 5.8);
       y += 14;
@@ -438,21 +444,17 @@ export async function generatePatientReportPdf(params: {
         checkPageBreak(7);
         const code = observationCodes.find((c) => c.id === o.code_id);
         const ref = referenceRanges.find((r) => r.code_id === o.code_id);
+        const referenceRangeText = formatReferenceRange(ref, " - ");
 
         pdf.setFont("helvetica", "normal");
         pdf.setFontSize(8);
         pdf.setTextColor(30, 41, 59);
 
         pdf.text(cleanText(formatDate(o.effective_at)), margin + 2, y + 3.5);
-        pdf.text(cleanText(code?.display_sk || "—"), margin + 24, y + 3.5);
+        pdf.text(cleanText(code?.display_sk || "-"), margin + 24, y + 3.5);
 
         pdf.setFont("helvetica", "bold");
-        if (
-          o.interpretation === "H" ||
-          o.interpretation === "HH" ||
-          o.interpretation === "L" ||
-          o.interpretation === "LL"
-        ) {
+        if (o.interpretation === "H" || o.interpretation === "L") {
           pdf.setTextColor(220, 38, 38);
         } else {
           pdf.setTextColor(30, 41, 59);
@@ -465,20 +467,12 @@ export async function generatePatientReportPdf(params: {
 
         pdf.setFont("helvetica", "normal");
         pdf.setTextColor(100, 116, 139);
-        pdf.text(cleanText(code?.unit || "—"), margin + 110, y + 3.5);
-        pdf.text(
-          cleanText(ref ? `${ref.low} - ${ref.high}` : "—"),
-          margin + 135,
-          y + 3.5,
-        );
+        pdf.text(cleanText(code?.unit || "-"), margin + 110, y + 3.5);
+        pdf.text(cleanText(referenceRangeText ?? "-"), margin + 135, y + 3.5);
 
         let interpLabel = "V norme";
         if (o.interpretation === "H") interpLabel = "Zvysena [H]";
-        else if (o.interpretation === "HH")
-          interpLabel = "Kriticky zvysena [HH]";
         else if (o.interpretation === "L") interpLabel = "Znizena [L]";
-        else if (o.interpretation === "LL")
-          interpLabel = "Kriticky znizena [LL]";
 
         pdf.text(cleanText(interpLabel), pageWidth - margin - 2, y + 3.5, {
           align: "right",
@@ -524,7 +518,7 @@ export async function generatePatientReportPdf(params: {
       pdf.setTextColor(100, 116, 139);
       pdf.text(
         cleanText(
-          `Baleni: ${pr.packs} ks | Platne od: ${formatDate(pr.valid_from)}`,
+          `Baleni: ${pr.packs} ks | Vystavene: ${formatDate(pr.created_at)}`,
         ),
         pageWidth - margin - 3,
         y,

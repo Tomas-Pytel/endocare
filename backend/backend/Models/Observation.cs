@@ -7,11 +7,21 @@
         public const string High = "H";
 
     }
+    public static class ObservationStatus
+    {
+        public const string Preliminary = "preliminary";
+        public const string Final = "final";
+        public const string Corrected = "corrected";
+        public const string EnteredInError = "entered_in_error";
+    }
+
     public class Observation
     {
         public long Id { get; set; }
         public decimal? ValueNum { get; set; }
         public DateTimeOffset EffectiveAt { get; set; }
+        public string Status { get; set; } = ObservationStatus.Final;
+        public DateTimeOffset IssuedAt { get; set; }
 
         public string? Interpretation { get; set; }
         public decimal? RefLow { get; set; }
@@ -32,5 +42,9 @@
         // FK
         public long? LabOrderId { get; set; }
         public LabOrder? LabOrder { get; set; }
+
+        // FK
+        public long? PerformerId { get; set; }
+        public AppUser? Performer { get; set; }
     }
 }

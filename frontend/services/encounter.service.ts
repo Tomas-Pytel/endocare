@@ -19,7 +19,6 @@ export async function finishEncounter(encounterId: number): Promise<Encounter> {
   const finishedEncounter: Encounter = {
     ...encounter,
     status: "finished",
-    ended_at: new Date().toISOString(),
   };
   encounters = encounters.map((item) =>
     item.id === encounterId ? finishedEncounter : item,

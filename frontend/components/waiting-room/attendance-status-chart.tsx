@@ -70,7 +70,7 @@ export const AttendanceStatusChart = ({
                 ))}
               </Pie>
               <RechartsTooltip
-                formatter={(val: any, name: any) => [`${val} pacientov`, name]}
+                formatter={(val, name) => [`${val} pacientov`, name]}
                 contentStyle={{
                   backgroundColor: "#FFFFFF",
                   border: "1px solid #E2E8F0",

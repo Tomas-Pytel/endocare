@@ -42,8 +42,8 @@ export interface Patient {
   family_name: string;
   birth_date: string;
   sex: "male" | "female" | "other" | "unknown";
-  insurer_code: InsurerCode;
-  rc: string;
+  insurer_code?: InsurerCode;
+  rc?: string;
   phone?: string;
   email?: string;
   address?: {
@@ -54,7 +54,6 @@ export interface Patient {
   };
   consents: PatientConsents;
   active: boolean;
-  version?: number;
   created_at?: string;
 }
 
@@ -66,9 +65,8 @@ export interface AppUser {
   family_name: string;
   license_number?: string;
   specialty?: string;
-  status: "active" | "locked" | "disabled";
+  status: "active" | "disabled";
   last_login_at?: string;
-  token_version?: number;
 }
 
 export type EncounterClass = "consultation" | "blood_draw";
@@ -83,7 +81,6 @@ export interface Encounter {
   status: EncounterStatus;
   arrived_at: string;
   started_at?: string;
-  ended_at?: string;
   reason?: string;
 }
 
@@ -102,7 +99,6 @@ export interface Appointment {
   status: AppointmentStatus;
   reason?: string;
   note?: string;
-  cancelled_reason?: string;
   created_at: string;
 }
 
@@ -127,11 +123,10 @@ export interface VitalObservation {
   interpretation?: ObservationInterpretation;
   ref_low?: number;
   ref_high?: number;
-  source: "clinic";
 }
-export type ObservationInterpretation = "LL" | "L" | "N" | "H" | "HH";
+export type ObservationInterpretation = "L" | "N" | "H";
 
-export type LabOrderStatus = "active" | "completed" | "revoked";
+export type LabOrderStatus = "active" | "completed";
 export type LabOrderPriority = "routine" | "urgent";
 export interface LabOrder {
   id: number;
@@ -142,12 +137,10 @@ export interface LabOrder {
   priority: LabOrderPriority;
   fasting: boolean;
   requested_at: string;
-  specimen_barcode?: string;
-  collected_at?: string;
-  collected_by_id?: number;
-  completed_at?: string;
+  specimen_barcode?: string | null;
+  collected_at?: string | null;
+  collected_by_id?: number | null;
   items: number[];
-  note?: string;
 }
 
 export interface ObservationCode {
@@ -163,27 +156,8 @@ export interface ObservationCode {
 export interface ReferenceRange {
   code_id: number;
   sex?: "male" | "female";
-  low: number;
-  high: number;
-  critical_low?: number;
-  critical_high?: number;
-}
-
-export interface LabObservation {
-  id: number;
-  patient_id: number;
-  code_id: number;
-  encounter_id: number;
-  lab_order_id: number;
-  performer_id: number;
-  value_num: number;
-  effective_at: string;
-  issued_at: string;
-  status: "final";
-  interpretation: ObservationInterpretation;
-  ref_low?: number;
-  ref_high?: number;
-  source: "lab";
+  low: number | null;
+  high: number | null;
 }
 
 export interface ClinicalDocumentContent {
@@ -212,10 +186,7 @@ export interface ClinicalDocument {
   encounter_id: number;
   author_id: number;
   previous_id?: number;
-  type_code: string;
-  template_code: "ENDO_CHECKUP" | "USG_THYROID" | "AMENDMENT";
-  title: string;
-  status: "draft" | "final" | "amended";
+  status: "draft" | "final";
   content: ClinicalDocumentContent;
   signed_at?: string;
   version: number;
@@ -227,7 +198,7 @@ export interface Condition {
   patient_id: number;
   icd10_id: number;
   icd10: ICD10;
-  clinical_status: "active" | "remission" | "resolved";
+  clinical_status: "active" | "resolved";
   onset_date?: string;
   recorded_by_id: number;
   recorded_at: string;
@@ -249,17 +220,10 @@ export interface MedicationRequest {
   drug_id: number;
   drug: Drug;
   previous_request_id?: number;
-  reason_condition_id?: number;
-  status: "draft" | "active" | "stopped" | "completed" | "entered_in_error";
+  status: "active" | "stopped" | "completed" | "entered_in_error";
   is_chronic: boolean;
-  dose_value?: number;
-  dose_unit?: string;
-  frequency_per_day?: number;
   dosage_text: string;
   packs: number;
-  valid_from: string;
-  valid_to?: string;
-  note?: string;
   created_at: string;
 }
 
@@ -269,8 +233,6 @@ export interface Observation {
   code_id: number;
   encounter_id?: number;
   lab_order_id?: number;
-  panel_id?: number;
-  replaces_id?: number;
   performer_id?: number;
   value_num: number;
   effective_at: string; // ISO
@@ -279,7 +241,6 @@ export interface Observation {
   interpretation?: ObservationInterpretation;
   ref_low?: number;
   ref_high?: number;
-  source: "clinic" | "lab" | "home_device";
 }
 
 export interface Drug {
@@ -289,54 +250,6 @@ export interface Drug {
   atc_code: string;
   active_substance?: string;
   strength?: string;
-  form?: string;
-  pack_size?: string;
-  reimbursed: boolean;
-}
-
-export interface LabResultItem {
-  codeId: number;
-  codeName: string;
-  value: number;
-  unit: string;
-  refLow?: number;
-  refHigh?: number;
-  interpretation: "LL" | "L" | "N" | "H" | "HH";
-  isCritical: boolean;
-}
-
-export interface LabNotification {
-  id: string;
-  orderId?: number;
-  encounterId?: number;
-  patientId: number;
-  patientName: string;
-  patientRc: string;
-  laboratoryName: string;
-  specimenBarcode: string;
-  deliveredAt: string;
-  priority: "critical" | "urgent" | "routine";
-  status: "unread" | "read" | "acknowledged";
-  targetRoles: string[];
-  title: string;
-  summary: string;
-  results: LabResultItem[];
-  hasCriticalValues: boolean;
-  acknowledgedBy?: string;
-  acknowledgedAt?: string;
-}
-
-export interface CdssAlert {
-  id: number;
-  patient_id: number;
-  encounter_id?: number;
-  observation_id?: number;
-  alert_type: string;
-  severity: "critical" | "warning" | "info";
-  message: string;
-  created_at: string;
-  acknowledged_by_id?: number;
-  acknowledged_at?: string;
 }
 
 export type ExaminationDiagnosis = {

@@ -3,7 +3,10 @@ import type {
   ObservationInterpretation,
   ReferenceRange,
 } from "@/types/common";
-import { getInterpretationBadge } from "@/utils/formatters";
+import {
+  formatReferenceRange,
+  getInterpretationBadge,
+} from "@/utils/formatters";
 
 interface LabResultValueFieldProps {
   code: ObservationCode | undefined;
@@ -21,6 +24,7 @@ export const LabResultValueField = ({
   onChange,
 }: LabResultValueFieldProps) => {
   const badge = getInterpretationBadge(interpretation);
+  const referenceRangeText = formatReferenceRange(referenceRange);
 
   return (
     <div className="p-4 rounded-lg border border-border bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -30,8 +34,8 @@ export const LabResultValueField = ({
         </div>
         <div className="text-[11px] text-muted font-mono mt-0.5">
           Norma:{" "}
-          {referenceRange
-            ? `${referenceRange.low} – ${referenceRange.high} ${code?.unit || ""}`
+          {referenceRangeText
+            ? `${referenceRangeText} ${code?.unit || ""}`
             : "Nie je definovaná"}
         </div>
       </div>
@@ -60,7 +64,7 @@ export const LabResultValueField = ({
               {badge.label}
             </span>
           ) : (
-            <span className="text-slate-400 text-xs">—</span>
+            <span className="text-slate-400 text-xs">-</span>
           )}
         </div>
       </div>

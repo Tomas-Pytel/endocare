@@ -12,6 +12,7 @@ import {
 } from "@/types/common";
 import {
   formatDate,
+  formatReferenceRange,
   getInsurerName,
   getInterpretationBadge,
   maskRc,
@@ -62,7 +63,7 @@ export const PatientCardHeader = ({
             <span>·</span>
             <span>Rodné číslo: {maskRc(patient.rc)}</span>
             <span>·</span>
-            <span>Tel: {patient.phone || "—"}</span>
+            <span>Tel: {patient.phone || "-"}</span>
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5 mt-2.5">
@@ -92,9 +93,7 @@ export const PatientCardHeader = ({
         <div className="flex flex-wrap items-center gap-2">
           <select
             value={patient.id}
-            onChange={(event) =>
-              onSelectPatient(Number(event.target.value))
-            }
+            onChange={(event) => onSelectPatient(Number(event.target.value))}
             className="text-xs rounded-md border border-border p-2 bg-white text-foreground focus:ring-2 focus:ring-[#0F766E]/40"
           >
             {patients.map((item) => (
@@ -130,7 +129,7 @@ export const PatientCardHeader = ({
       <div className="mt-4">
         <div className="text-[11px] font-bold text-muted uppercase tracking-wider mb-2">
           Posledné laboratórne výsledky (odber{" "}
-          {latestLabs[0] ? formatDate(latestLabs[0].effective_at) : "—"}):
+          {latestLabs[0] ? formatDate(latestLabs[0].effective_at) : "-"}):
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -143,6 +142,7 @@ export const PatientCardHeader = ({
             const badge = observation
               ? getInterpretationBadge(observation.interpretation)
               : null;
+            const referenceRangeText = formatReferenceRange(reference);
 
             return (
               <div
@@ -162,7 +162,7 @@ export const PatientCardHeader = ({
                   >
                     {observation
                       ? observation.value_num.toFixed(code?.decimals ?? 1)
-                      : "—"}
+                      : "-"}
                   </span>
                   <span className="text-[11px] text-muted">{code?.unit}</span>
                   {badge?.icon && (
@@ -172,7 +172,7 @@ export const PatientCardHeader = ({
                   )}
                 </div>
                 <div className="text-[10px] text-slate-500 font-mono mt-0.5">
-                  Norma: ({reference?.low ?? "—"} – {reference?.high ?? "—"})
+                  Norma: ({referenceRangeText ?? "-"})
                 </div>
               </div>
             );

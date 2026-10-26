@@ -24,8 +24,8 @@ export const LabResultsHeader = ({
           </h2>
         </div>
         <p className="text-xs text-muted mt-0.5">
-          Automatické párovanie so žiadankou · Výpočet interpretácie N / L / H /
-          LL / HH podľa referenčnej normy
+          Automatické párovanie so žiadankou · Výpočet interpretácie N / L / H
+          podľa referenčnej normy
         </p>
       </div>
 
@@ -44,7 +44,7 @@ export const LabResultsHeader = ({
               return (
                 <option key={order.id} value={order.id}>
                   {patient?.family_name} {patient?.given_name} (Kód:{" "}
-                  {order.specimen_barcode})
+                  {order.specimen_barcode || "-"})
                 </option>
               );
             })}

@@ -16,6 +16,7 @@ namespace backend.Data.Configurations
             builder.Property(a => a.Status).HasMaxLength(10).IsRequired()
                 .HasDefaultValue(AppointmentStatus.Booked);
             builder.Property(a => a.Reason).HasMaxLength(255);
+            builder.Property(a => a.Note).HasMaxLength(255);
 
             builder.Property(a => a.CreatedAt)
                 .HasDefaultValueSql("now()")

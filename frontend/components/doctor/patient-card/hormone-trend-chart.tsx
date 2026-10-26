@@ -2,7 +2,11 @@
 
 import React, { useState } from "react";
 import { Observation, ObservationCode, ReferenceRange } from "@/types/common";
-import { formatDate, getInterpretationBadge } from "@/utils/formatters";
+import {
+  formatDate,
+  formatReferenceRange,
+  getInterpretationBadge,
+} from "@/utils/formatters";
 
 interface HormoneTrendChartProps {
   observations: Observation[];
@@ -92,9 +96,11 @@ export const HormoneTrendChart = ({
 
   const minY = 0;
   const maxY = Math.max(
-    primaryRef?.high ? primaryRef.high * 1.5 : 10,
+    primaryRef?.high !== null && primaryRef?.high !== undefined
+      ? primaryRef.high * 1.5
+      : 10,
     ...primaryObsValues.map((v) => v * 1.2),
-    primaryRef?.critical_high ? Math.min(primaryRef.critical_high, 15) : 10,
+    10,
   );
 
   const getY = (val: number) => {
@@ -185,53 +191,68 @@ export const HormoneTrendChart = ({
                 className="w-full h-auto max-h-64 font-sans select-none"
               >
                 {/* Reference Area Band for primary selected analyte */}
-                {primaryRef && (
-                  <g className="reference-band">
-                    <rect
-                      x={padding.left}
-                      y={getY(primaryRef.high)}
-                      width={innerWidth}
-                      height={Math.max(
-                        2,
-                        getY(primaryRef.low) - getY(primaryRef.high),
+                {primaryRef &&
+                  (primaryRef.low !== null || primaryRef.high !== null) && (
+                    <g className="reference-band">
+                      {primaryRef.low !== null && primaryRef.high !== null && (
+                        <rect
+                          x={padding.left}
+                          y={getY(primaryRef.high)}
+                          width={innerWidth}
+                          height={Math.max(
+                            2,
+                            getY(primaryRef.low) - getY(primaryRef.high),
+                          )}
+                          fill="#CCFBF1"
+                          fillOpacity={0.35}
+                        />
                       )}
-                      fill="#CCFBF1"
-                      fillOpacity={0.35}
-                    />
-                    <line
-                      x1={padding.left}
-                      y1={getY(primaryRef.high)}
-                      x2={padding.left + innerWidth}
-                      y2={getY(primaryRef.high)}
-                      stroke="#0F766E"
-                      strokeWidth={1}
-                      strokeDasharray="3 3"
-                      strokeOpacity={0.4}
-                    />
-                    <line
-                      x1={padding.left}
-                      y1={getY(primaryRef.low)}
-                      x2={padding.left + innerWidth}
-                      y2={getY(primaryRef.low)}
-                      stroke="#0F766E"
-                      strokeWidth={1}
-                      strokeDasharray="3 3"
-                      strokeOpacity={0.4}
-                    />
-                    <text
-                      x={padding.left + innerWidth - 4}
-                      y={getY(primaryRef.high) - 4}
-                      textAnchor="end"
-                      fill="#0F766E"
-                      fontSize={9}
-                      className="font-mono"
-                    >
-                      Norma {analyteConfig[primaryAnalyteId].name}:{" "}
-                      {primaryRef.low}–{primaryRef.high}{" "}
-                      {analyteConfig[primaryAnalyteId].unit}
-                    </text>
-                  </g>
-                )}
+                      {primaryRef.high !== null && (
+                        <line
+                          x1={padding.left}
+                          y1={getY(primaryRef.high)}
+                          x2={padding.left + innerWidth}
+                          y2={getY(primaryRef.high)}
+                          stroke="#0F766E"
+                          strokeWidth={1}
+                          strokeDasharray="3 3"
+                          strokeOpacity={0.4}
+                        />
+                      )}
+                      {primaryRef.low !== null && (
+                        <line
+                          x1={padding.left}
+                          y1={getY(primaryRef.low)}
+                          x2={padding.left + innerWidth}
+                          y2={getY(primaryRef.low)}
+                          stroke="#0F766E"
+                          strokeWidth={1}
+                          strokeDasharray="3 3"
+                          strokeOpacity={0.4}
+                        />
+                      )}
+                      <text
+                        x={padding.left + innerWidth - 4}
+                        y={
+                          getY(
+                            primaryRef.high !== null
+                              ? primaryRef.high
+                              : primaryRef.low !== null
+                                ? primaryRef.low
+                                : 0,
+                          ) - 4
+                        }
+                        textAnchor="end"
+                        fill="#0F766E"
+                        fontSize={9}
+                        className="font-mono"
+                      >
+                        Norma {analyteConfig[primaryAnalyteId].name}:{" "}
+                        {formatReferenceRange(primaryRef, "–")}{" "}
+                        {analyteConfig[primaryAnalyteId].unit}
+                      </text>
+                    </g>
+                  )}
 
                 {/* Y-Axis Grid Lines & Labels */}
                 {[0, maxY * 0.25, maxY * 0.5, maxY * 0.75, maxY].map(
@@ -333,9 +354,6 @@ export const HormoneTrendChart = ({
                         const isAbnormal =
                           pt.obs.interpretation &&
                           pt.obs.interpretation !== "N";
-                        const isCritical =
-                          pt.obs.interpretation === "HH" ||
-                          pt.obs.interpretation === "LL";
 
                         return (
                           <g
@@ -362,14 +380,8 @@ export const HormoneTrendChart = ({
                             <circle
                               cx={pt.x}
                               cy={pt.y}
-                              r={isCritical ? 6 : isAbnormal ? 5 : 4}
-                              fill={
-                                isCritical
-                                  ? "#DC2626"
-                                  : isAbnormal
-                                    ? "#EA580C"
-                                    : cfg.color
-                              }
+                              r={isAbnormal ? 5 : 4}
+                              fill={isAbnormal ? "#EA580C" : cfg.color}
                               stroke="#FFFFFF"
                               strokeWidth={2}
                             />
@@ -379,7 +391,7 @@ export const HormoneTrendChart = ({
                                 cy={pt.y}
                                 r={8}
                                 fill="none"
-                                stroke={isCritical ? "#DC2626" : "#EA580C"}
+                                stroke="#EA580C"
                                 strokeWidth={1}
                                 strokeDasharray="2 2"
                               />
@@ -427,12 +439,14 @@ export const HormoneTrendChart = ({
                         </span>
                       )}
                   </div>
-                  {hoveredPoint.ref && (
-                    <div className="text-[11px] text-slate-300 mt-1 font-mono">
-                      Norma: {hoveredPoint.ref.low} – {hoveredPoint.ref.high}{" "}
-                      {hoveredPoint.code.unit}
-                    </div>
-                  )}
+                  {hoveredPoint.ref &&
+                    (hoveredPoint.ref.low !== null ||
+                      hoveredPoint.ref.high !== null) && (
+                      <div className="text-[11px] text-slate-300 mt-1 font-mono">
+                        Norma: {formatReferenceRange(hoveredPoint.ref)}{" "}
+                        {hoveredPoint.code.unit}
+                      </div>
+                    )}
                 </div>
               )}
             </div>
@@ -518,7 +532,7 @@ export const HormoneTrendChart = ({
                               `(${tsh.interpretation})`}
                           </span>
                         ) : (
-                          "—"
+                          "-"
                         )}
                       </td>
                       <td className="py-2.5 px-3 font-mono tabular-nums">
@@ -535,7 +549,7 @@ export const HormoneTrendChart = ({
                               `(${ft4.interpretation})`}
                           </span>
                         ) : (
-                          "—"
+                          "-"
                         )}
                       </td>
                       <td className="py-2.5 px-3 font-mono tabular-nums">
@@ -552,7 +566,7 @@ export const HormoneTrendChart = ({
                               `(${ft3.interpretation})`}
                           </span>
                         ) : (
-                          "—"
+                          "-"
                         )}
                       </td>
                       <td className="py-2.5 px-3 font-mono tabular-nums">
@@ -569,7 +583,7 @@ export const HormoneTrendChart = ({
                               `(${antiTpo.interpretation})`}
                           </span>
                         ) : (
-                          "—"
+                          "-"
                         )}
                       </td>
                     </tr>

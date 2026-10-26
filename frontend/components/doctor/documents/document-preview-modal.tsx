@@ -1,7 +1,11 @@
 import React from "react";
 import { FileDown, Printer, X } from "lucide-react";
 import { ClinicalDocument } from "@/types/common";
-import { formatDate, formatTime } from "@/utils/formatters";
+import {
+  formatDate,
+  formatTime,
+  getDocumentTitle,
+} from "@/utils/formatters";
 
 interface DocumentPreviewModalProps {
   document: ClinicalDocument;
@@ -19,11 +23,10 @@ export const DocumentPreviewModal = ({
       <div className="flex items-start justify-between pb-3 border-b border-border mb-4">
         <div>
           <h3 className="text-base font-bold text-foreground">
-            {document.title}
+            {getDocumentTitle(document)}
           </h3>
           <div className="text-xs text-muted font-mono mt-0.5">
-            ID záznamu: #{document.id} · Verzia {document.version} · Šablóna:{" "}
-            {document.template_code}
+            ID záznamu: #{document.id} · Verzia {document.version}
           </div>
         </div>
         <div className="flex items-center gap-2">

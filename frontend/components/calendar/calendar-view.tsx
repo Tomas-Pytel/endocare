@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import type { Appointment, Patient, Slot } from "@/types/common";
+import { formatDate } from "@/utils/formatters";
 import { CalendarHeader } from "@/components/calendar/calendar-header";
 import { MonthCalendar } from "@/components/calendar/month-calendar";
 import { DaySlots } from "@/components/calendar/day-slots";
@@ -202,7 +203,9 @@ export const CalendarView = () => {
         patient.active &&
         (patient.family_name.toLowerCase().includes(query) ||
           patient.given_name.toLowerCase().includes(query) ||
-          patient.rc.includes(query)),
+          patient.rc?.includes(query) ||
+          patient.phone?.includes(query) ||
+          formatDate(patient.birth_date).toLowerCase().includes(query)),
     );
   }, [patientSearch, patients]);
 
@@ -259,10 +262,10 @@ export const CalendarView = () => {
     }
   };
 
-  const cancelAppointment = async (appointmentId: number, reason: string) => {
+  const cancelAppointment = async (appointmentId: number) => {
     setActionError(null);
     try {
-      await cancelCalendarAppointment(appointmentId, reason);
+      await cancelCalendarAppointment(appointmentId);
       await refreshCalendarData();
     } catch (error) {
       setActionError(

@@ -20,8 +20,6 @@ interface NewLabOrderModalProps {
   onPriorityChange: (priority: LabOrderPriority) => void;
   fasting: boolean;
   onFastingChange: (fasting: boolean) => void;
-  orderNote: string;
-  onOrderNoteChange: (note: string) => void;
   onSubmit: (event: React.FormEvent) => void;
   onClose: () => void;
 }
@@ -38,8 +36,6 @@ export const NewLabOrderModal = ({
   onPriorityChange,
   fasting,
   onFastingChange,
-  orderNote,
-  onOrderNoteChange,
   onSubmit,
   onClose,
 }: NewLabOrderModalProps) => (
@@ -92,7 +88,7 @@ export const NewLabOrderModal = ({
                 return (
                   <option key={patient.id} value={patient.id}>
                     {patient.family_name} {patient.given_name} (
-                    {maskRc(patient.rc)}) — Stav:{" "}
+                    {maskRc(patient.rc)}) - Stav:{" "}
                     {encounter?.status === "in_progress"
                       ? "Vo vyšetrení"
                       : "Prítomný"}
@@ -163,19 +159,6 @@ export const NewLabOrderModal = ({
               <span className="text-foreground">Odber nalačno</span>
             </label>
           </div>
-        </div>
-
-        <div>
-          <label className="block font-medium text-foreground mb-1">
-            Poznámka pre laboratórium
-          </label>
-          <input
-            type="text"
-            value={orderNote}
-            onChange={(event) => onOrderNoteChange(event.target.value)}
-            placeholder="napr. Kontrola pred vyšetrením lekára"
-            className="w-full text-xs rounded-md border border-border p-2 focus:ring-2 focus:ring-[#0F766E]/40"
-          />
         </div>
 
         <div className="flex items-center justify-end gap-2 pt-4 border-t border-border">

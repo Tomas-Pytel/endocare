@@ -25,7 +25,9 @@ import type {
 } from "@/types/common";
 import {
   formatDate,
+  formatReferenceRange,
   formatTime,
+  getDocumentTitle,
   getEncounterStatusBadge,
   getInterpretationBadge,
   getMedicationStatusBadge,
@@ -171,14 +173,9 @@ export const PatientCardTabs = ({
                 Všetky laboratórne žiadanky a výsledky ({patient.family_name}{" "}
                 {patient.given_name})
               </h4>
-              <span className="text-xs text-muted">
-                Celkovo {patientObs.filter((o) => o.source === "lab").length}{" "}
-                laboratórnych hodnôt
-              </span>
             </div>
 
-            {patientLabOrders.length === 0 &&
-            patientObs.filter((o) => o.source === "lab").length === 0 ? (
+            {patientLabOrders.length === 0 ? (
               <div className="text-xs text-slate-400 italic py-6 text-center">
                 Pre tohto pacienta nie sú evidované žiadne laboratórne žiadanky
                 ani výsledky.
@@ -200,7 +197,7 @@ export const PatientCardTabs = ({
                             Žiadanka #{ord.id}
                           </span>
                           <span className="font-mono text-primary ml-2">
-                            Čiarový kód: {ord.specimen_barcode || "—"}
+                            Čiarový kód: {ord.specimen_barcode || "-"}
                           </span>
                           <span className="text-muted ml-2">
                             ({ord.priority === "urgent" ? "Statim" : "Rutinná"},{" "}
@@ -219,7 +216,7 @@ export const PatientCardTabs = ({
                             }`}
                           >
                             {ord.status === "completed"
-                              ? "Dokončené — výsledky zapísané"
+                              ? "Dokončené - výsledky zapísané"
                               : "Čaká na výsledok"}
                           </span>
                         </div>
@@ -258,6 +255,8 @@ export const PatientCardTabs = ({
                               const badge = obs
                                 ? getInterpretationBadge(obs.interpretation)
                                 : null;
+                              const referenceRangeText =
+                                formatReferenceRange(ref);
 
                               return (
                                 <tr key={codeId}>
@@ -285,9 +284,9 @@ export const PatientCardTabs = ({
                                     )}
                                   </td>
                                   <td className="py-2 px-3 font-mono text-muted text-[11px]">
-                                    {ref
-                                      ? `${ref.low} – ${ref.high} ${codeObj?.unit || ""}`
-                                      : "—"}
+                                    {referenceRangeText
+                                      ? `${referenceRangeText} ${codeObj?.unit || ""}`
+                                      : "-"}
                                   </td>
                                   <td className="py-2 px-3">
                                     {badge ? (
@@ -297,7 +296,7 @@ export const PatientCardTabs = ({
                                         {badge.label}
                                       </span>
                                     ) : (
-                                      <span className="text-slate-400">—</span>
+                                      <span className="text-slate-400">-</span>
                                     )}
                                   </td>
                                 </tr>
@@ -394,8 +393,8 @@ export const PatientCardTabs = ({
                       Dávkovanie: {pr.dosage_text}
                     </div>
                     <div className="text-[11px] text-muted font-mono mt-0.5">
-                      Počet balení: {pr.packs} · Platnosť od:{" "}
-                      {formatDate(pr.valid_from)}
+                      Počet balení: {pr.packs} · Vystavené:{" "}
+                      {formatDate(pr.created_at)}
                     </div>
                   </div>
                   <span
@@ -446,7 +445,7 @@ export const PatientCardTabs = ({
               >
                 <div className="flex items-center justify-between">
                   <div className="font-bold text-sm text-foreground">
-                    {doc.title}
+                    {getDocumentTitle(doc)}
                   </div>
                   <span className="text-[11px] font-mono font-medium px-2 py-0.5 rounded bg-slate-100 text-slate-700">
                     {doc.status === "final"
@@ -456,8 +455,7 @@ export const PatientCardTabs = ({
                   </span>
                 </div>
                 <div className="text-[11px] text-muted font-mono">
-                  Dátum: {formatDate(doc.created_at)} · Šablóna:{" "}
-                  {doc.template_code}
+                  Dátum: {formatDate(doc.created_at)}
                 </div>
                 <div className="p-3 bg-background rounded border border-border text-foreground space-y-1.5 leading-relaxed">
                   <div>

@@ -5,6 +5,9 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using backend.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.RateLimiting;
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
 
 namespace backend.Controllers.v1
 {
@@ -14,15 +17,21 @@ namespace backend.Controllers.v1
     {
         private readonly AppDbContext _db;
         private readonly IJwtTokenService _tokens;
+        private readonly IHostEnvironment _environment;
 
-        public AuthController(AppDbContext db, IJwtTokenService tokens)
+        public AuthController(
+            AppDbContext db,
+            IJwtTokenService tokens,
+            IHostEnvironment environment)
         {
             _db = db;
             _tokens = tokens;
+            _environment = environment;
         }
 
         [AllowAnonymous]
         [HttpPost("login")]
+        [EnableRateLimiting("login")]
         public async Task<ActionResult<LoginResponse>> Login(LoginRequest req)
         {
             var user = await _db.Users
@@ -52,7 +61,44 @@ namespace backend.Controllers.v1
             await _db.SaveChangesAsync();
 
             var (token, expires) = _tokens.Create(user);
-            return new LoginResponse(token, expires, user.Role!.Code);
+            Response.Cookies.Append(AuthCookie.Name, token, CreateAuthCookieOptions(expires));
+            return new LoginResponse(expires, user.Role!.Code, user.GivenName, user.FamilyName);
+        }
+
+        [HttpPost("logout")]
+        public IActionResult Logout()
+        {
+            Response.Cookies.Delete(AuthCookie.Name, CreateAuthCookieOptions());
+            return NoContent();
+        }
+
+        [HttpGet("me")]
+        public ActionResult<MeResponse> Me()
+        {
+            var id = User.FindFirstValue(ClaimTypes.NameIdentifier)
+                     ?? User.FindFirstValue(JwtRegisteredClaimNames.Sub);
+            var name = User.FindFirstValue(ClaimTypes.Name);
+            var email = User.FindFirstValue(ClaimTypes.Email);
+            var role = User.FindFirstValue(ClaimTypes.Role);
+
+            if (id is null || name is null || email is null || role is null)
+            {
+                return Unauthorized();
+            }
+
+            return new MeResponse(id, name, email, role);
+        }
+
+        private CookieOptions CreateAuthCookieOptions(DateTimeOffset? expires = null)
+        {
+            return new CookieOptions
+            {
+                HttpOnly = true,
+                SameSite = SameSiteMode.Lax,
+                Secure = !_environment.IsDevelopment(),
+                Path = "/",
+                Expires = expires
+            };
         }
     }
 }

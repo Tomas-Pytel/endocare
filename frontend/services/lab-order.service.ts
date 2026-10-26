@@ -18,7 +18,6 @@ export interface CreateLabOrderInput {
   items: number[];
   priority: LabOrderPriority;
   fasting: boolean;
-  note?: string;
 }
 
 let labOrders = [...initialLabOrders];
@@ -63,7 +62,6 @@ export async function createLabOrder(
 
   const currentUser = await getCurrentUser();
   const id = Math.max(...labOrders.map((order) => order.id), 0) + 1;
-  const barcode = `SK-${new Date().getFullYear()}-${Math.floor(100000 + Math.random() * 900000)}`;
   const newOrder: LabOrder = {
     id,
     patient_id: input.patientId,
@@ -73,9 +71,7 @@ export async function createLabOrder(
     priority: input.priority,
     fasting: input.fasting,
     requested_at: new Date().toISOString(),
-    specimen_barcode: barcode,
     items: [...input.items],
-    note: input.note,
   };
 
   const patient = patients.find((item) => item.id === input.patientId);
@@ -90,7 +86,7 @@ export async function createLabOrder(
     patient_name: patient
       ? `${patient.given_name} ${patient.family_name}`
       : undefined,
-    detail: { orderId: id, barcode },
+    detail: { orderId: id },
   });
 
   labOrders = [newOrder, ...labOrders];
@@ -139,10 +135,7 @@ export async function confirmSpecimenCollection(
   return collectedOrder;
 }
 
-export async function completeLabOrder(
-  orderId: number,
-  completedAt: string,
-): Promise<LabOrder> {
+export async function completeLabOrder(orderId: number): Promise<LabOrder> {
   const existingOrder = labOrders.find((order) => order.id === orderId);
   if (!existingOrder) {
     throw new Error("Laboratórna žiadanka sa nenašla.");
@@ -151,7 +144,6 @@ export async function completeLabOrder(
   const completedOrder: LabOrder = {
     ...existingOrder,
     status: "completed",
-    completed_at: completedAt,
   };
   labOrders = labOrders.map((order) =>
     order.id === orderId ? completedOrder : order,

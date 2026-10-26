@@ -2,8 +2,9 @@
 
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Patient, InsurerCode } from "@/types/common";
+import { Patient } from "@/types/common";
 import { X } from "lucide-react";
+import { z } from "zod";
 import {
   TextField,
   Select,
@@ -69,7 +70,11 @@ export const PatientFormModal = ({
     control,
     handleSubmit,
     formState: { errors },
-  } = useForm<NewPatientFormValues>({
+  } = useForm<
+    NewPatientFormValues,
+    unknown,
+    z.output<typeof patientSchema>
+  >({
     resolver: zodResolver(patientSchema),
     defaultValues: {
       given_name: patient?.given_name ?? "",
@@ -77,7 +82,7 @@ export const PatientFormModal = ({
       birth_date: patient?.birth_date ?? "",
       sex: patient?.sex ?? "female",
       rc: patient?.rc ?? "",
-      insurer_code: (patient?.insurer_code ?? "24") as "24" | "25" | "27",
+      insurer_code: patient ? patient.insurer_code ?? "" : "24",
       phone: patient?.phone ?? "",
       email: patient?.email ?? "",
       street: patient?.address?.street ?? "",
@@ -92,8 +97,7 @@ export const PatientFormModal = ({
   // Extract the first error message just like the original logic
   const formError = Object.values(errors)[0]?.message;
 
-  const onSubmit = (data: NewPatientFormValues) => {
-    const parsedData = patientSchema.parse(data);
+  const onSubmit = (parsedData: z.output<typeof patientSchema>) => {
     const todayStr = new Date().toISOString().split("T")[0];
 
     onSave({
@@ -101,7 +105,7 @@ export const PatientFormModal = ({
       family_name: parsedData.family_name,
       birth_date: parsedData.birth_date,
       sex: parsedData.sex as Patient["sex"],
-      insurer_code: parsedData.insurer_code as InsurerCode,
+      insurer_code: parsedData.insurer_code,
       rc: parsedData.rc,
       phone: parsedData.phone || undefined,
       email: parsedData.email || undefined,
@@ -255,8 +259,7 @@ export const PatientFormModal = ({
               </div>
               <div>
                 <label className="block text-xs font-medium text-foreground mb-1">
-                  Rodné číslo (formát XXXXXX/XXXX){" "}
-                  <span className="text-rose-500">*</span>
+                  Rodné číslo (formát XXXXXX/XXXX)
                 </label>
                 <Controller
                   name="rc"
@@ -274,13 +277,16 @@ export const PatientFormModal = ({
               </div>
               <div>
                 <label className="block text-xs font-medium text-foreground mb-1">
-                  Zdravotná poisťovňa <span className="text-rose-500">*</span>
+                  Zdravotná poisťovňa
                 </label>
                 <Controller
                   name="insurer_code"
                   control={control}
                   render={({ field }) => (
                     <Select {...field} fullWidth sx={selectSx}>
+                      <MenuItem value="" sx={{ fontSize: "0.75rem" }}>
+                        Samoplatca
+                      </MenuItem>
                       <MenuItem value="24" sx={{ fontSize: "0.75rem" }}>
                         Dôvera (24)
                       </MenuItem>

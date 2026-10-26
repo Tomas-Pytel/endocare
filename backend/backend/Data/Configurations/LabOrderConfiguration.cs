@@ -29,11 +29,19 @@ namespace backend.Data.Configurations
         public void Configure(EntityTypeBuilder<LabOrder> builder)
         {
             builder.ToTable("lab_order", t =>
-                t.HasCheckConstraint("ck_lab_order_status", "status IN ('active','completed')"));
+            {
+                t.HasCheckConstraint("ck_lab_order_status", "status IN ('active','completed')");
+                t.HasCheckConstraint("ck_lab_order_priority", "priority IN ('routine','urgent')");
+            });
 
             builder.Property(o => o.Id).UseIdentityAlwaysColumn();
             builder.Property(o => o.Status).HasMaxLength(10).IsRequired()
                 .HasDefaultValue(LabOrderStatus.Active);
+            builder.Property(o => o.Priority).HasMaxLength(10).IsRequired()
+                .HasDefaultValue(LabOrderPriority.Routine);
+            builder.Property(o => o.Fasting).IsRequired()
+                .HasDefaultValue(false);
+            builder.Property(o => o.SpecimenBarcode).HasMaxLength(50);
 
             builder.Property(o => o.RequestedAt)
                 .HasDefaultValueSql("now()")
@@ -52,6 +60,11 @@ namespace backend.Data.Configurations
             builder.HasOne(o => o.Requester)
                 .WithMany()
                 .HasForeignKey(o => o.RequesterId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            builder.HasOne(o => o.CollectedBy)
+                .WithMany()
+                .HasForeignKey(o => o.CollectedById)
                 .OnDelete(DeleteBehavior.Restrict);
         }
     }

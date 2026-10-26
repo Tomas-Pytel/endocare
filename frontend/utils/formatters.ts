@@ -4,10 +4,30 @@ import {
   InsurerCode,
   MedicationRequest,
   ObservationInterpretation,
+  ReferenceRange,
+  ClinicalDocument,
 } from "@/types/common";
 
+export function getDocumentTitle(
+  document: Pick<ClinicalDocument, "previous_id">,
+): string {
+  return document.previous_id
+    ? "Dodatok k nálezu"
+    : "Endokrinologický kontrolný nález";
+}
+
+export function formatReferenceRange(
+  range: ReferenceRange | undefined,
+  separator = " – ",
+): string | null {
+  if (!range || (range.low === null && range.high === null)) return null;
+  if (range.low === null) return `< ${range.high}`;
+  if (range.high === null) return `> ${range.low}`;
+  return `${range.low}${separator}${range.high}`;
+}
+
 export function formatDate(dateString?: string | null): string {
-  if (!dateString) return "—";
+  if (!dateString) return "-";
   try {
     const d = new Date(dateString);
     if (isNaN(d.getTime())) return dateString;
@@ -21,7 +41,7 @@ export function formatDate(dateString?: string | null): string {
 }
 
 export function formatTime(dateString?: string | null): string {
-  if (!dateString) return "—";
+  if (!dateString) return "-";
   try {
     const d = new Date(dateString);
     if (isNaN(d.getTime())) return dateString;
@@ -34,7 +54,7 @@ export function formatTime(dateString?: string | null): string {
 }
 
 export function formatDateTime(dateString?: string | null): string {
-  if (!dateString) return "—";
+  if (!dateString) return "-";
   return `${formatDate(dateString)} ${formatTime(dateString)}`;
 }
 
@@ -68,15 +88,11 @@ export function getEncounterStatusBadge(status: EncounterStatus): {
   }
 }
 
-export function getMedicationStatusBadge(
-  status: MedicationRequest["status"],
-): { label: string; className: string } {
+export function getMedicationStatusBadge(status: MedicationRequest["status"]): {
+  label: string;
+  className: string;
+} {
   switch (status) {
-    case "draft":
-      return {
-        label: "Koncept",
-        className: "bg-blue-50 text-blue-700 border border-blue-200",
-      };
     case "active":
       return {
         label: "Aktívny",
@@ -122,7 +138,7 @@ export function getInsurerName(code?: InsurerCode | string): string {
     case "27":
       return "Union (27)";
     default:
-      return code ? `Poisťovňa ${code}` : "Nezadaná";
+      return code ? `Poisťovňa ${code}` : "Samoplatca";
   }
 }
 
@@ -139,8 +155,8 @@ export function getSexLabel(sex: string): string {
   }
 }
 
-export function maskRc(rc: string): string {
-  if (!rc) return "—";
+export function maskRc(rc?: string): string {
+  if (!rc) return "-";
   const parts = rc.split("/");
   if (parts.length === 2) {
     return `${parts[0]}/••••`;
@@ -168,28 +184,12 @@ export function getInterpretationBadge(
   isAbnormal: boolean;
 } {
   switch (interp) {
-    case "HH":
-      return {
-        label: "↑HH Kriticky vysoké",
-        className:
-          "text-[#DC2626] font-bold bg-rose-50 px-1.5 py-0.5 rounded border border-rose-200",
-        icon: "⚠↑",
-        isAbnormal: true,
-      };
     case "H":
       return {
         label: "↑H Zvýšené",
         className:
           "text-[#EA580C] font-semibold bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200",
         icon: "↑",
-        isAbnormal: true,
-      };
-    case "LL":
-      return {
-        label: "↓LL Kriticky nízke",
-        className:
-          "text-[#DC2626] font-bold bg-rose-50 px-1.5 py-0.5 rounded border border-rose-200",
-        icon: "⚠↓",
         isAbnormal: true,
       };
     case "L":
@@ -209,7 +209,7 @@ export function getInterpretationBadge(
       };
     default:
       return {
-        label: "—",
+        label: "-",
         className: "text-slate-400",
         icon: "",
         isAbnormal: false,

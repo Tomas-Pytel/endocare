@@ -96,7 +96,6 @@ export async function bookCalendarSlot(
 
 export async function cancelCalendarAppointment(
   appointmentId: number,
-  reason: string,
 ): Promise<void> {
   const appointment = calendarAppointments.find(
     (item) => item.id === appointmentId,
@@ -110,7 +109,7 @@ export async function cancelCalendarAppointment(
 
   calendarAppointments = calendarAppointments.map((item) =>
     item.id === appointmentId
-      ? { ...item, status: "cancelled", cancelled_reason: reason }
+      ? { ...item, status: "cancelled" }
       : item,
   );
 }

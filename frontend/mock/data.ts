@@ -14,7 +14,6 @@ import {
   Drug,
   ICD10,
   ExaminationDefaults,
-  CdssAlert,
   Observation,
   Slot,
 } from "@/types/common";
@@ -31,7 +30,7 @@ const defaultConsents: Patient["consents"] = {
 
 export const signedUser: AppUser = {
   id: 1,
-  role: "DOCTOR",
+  role: "NURSE",
   given_name: "Ján",
   family_name: "Novák",
   email: "jan.novak@endo-care.sk",
@@ -140,6 +139,15 @@ export const patients: Patient[] = [
     insurer_code: "24",
     consents: defaultConsents,
   },
+  {
+    id: 8,
+    given_name: "Mia",
+    family_name: "Testovacia",
+    birth_date: "1994-05-15",
+    active: true,
+    sex: "female",
+    consents: defaultConsents,
+  },
 ];
 
 export const encounters: Encounter[] = [
@@ -193,7 +201,6 @@ export const encounters: Encounter[] = [
     status: "finished",
     arrived_at: minusMinutes(150),
     started_at: minusMinutes(130),
-    ended_at: minusMinutes(100),
     reason: "Sono štítnej žľazy",
   },
 ];
@@ -282,9 +289,7 @@ export const labOrders: LabOrder[] = [
     priority: "routine",
     fasting: true,
     requested_at: "2026-10-15T07:45:00.000Z",
-    specimen_barcode: "SK-2026-100001",
     items: [1, 2],
-    note: "Kontrola pred vyšetrením",
   },
   {
     id: 5002,
@@ -312,7 +317,6 @@ export const labOrders: LabOrder[] = [
     specimen_barcode: "SK-2026-099876",
     collected_at: "2026-10-14T09:45:00.000Z",
     collected_by_id: users[2].id,
-    completed_at: "2026-10-14T11:15:00.000Z",
     items: [2, 4],
   },
 ];
@@ -357,10 +361,10 @@ export const observationCodes: ObservationCode[] = [
 ];
 
 export const referenceRanges: ReferenceRange[] = [
-  { code_id: 1, low: 3.9, high: 6.1, critical_low: 2.2, critical_high: 25 },
-  { code_id: 2, low: 0.4, high: 4, critical_low: 0.01, critical_high: 100 },
-  { code_id: 3, low: 4, high: 6, critical_low: 2, critical_high: 20 },
-  { code_id: 4, low: 12, high: 22, critical_low: 2, critical_high: 100 },
+  { code_id: 1, low: 3.9, high: 6.1 },
+  { code_id: 2, low: 0.4, high: 4 },
+  { code_id: 3, low: 4, high: 6 },
+  { code_id: 4, low: 12, high: 22 },
 ];
 
 export const clinicalDocuments: ClinicalDocument[] = [
@@ -369,9 +373,6 @@ export const clinicalDocuments: ClinicalDocument[] = [
     patient_id: 1,
     encounter_id: 101,
     author_id: signedUser.id,
-    type_code: "consultation-summary",
-    template_code: "ENDO_CHECKUP",
-    title: "Kontrolné endokrinologické vyšetrenie",
     status: "final",
     content: {
       anamnesis: "Pacient prichádza na pravidelnú kontrolu štítnej žľazy.",
@@ -398,9 +399,6 @@ export const clinicalDocuments: ClinicalDocument[] = [
     patient_id: 4,
     encounter_id: 104,
     author_id: signedUser.id,
-    type_code: "thyroid-ultrasound",
-    template_code: "USG_THYROID",
-    title: "Ultrazvukové vyšetrenie štítnej žľazy",
     status: "final",
     content: {
       anamnesis: "Kontrola uzla štítnej žľazy, bez nových ťažkostí.",
@@ -424,9 +422,6 @@ export const clinicalDocuments: ClinicalDocument[] = [
     patient_id: 5,
     encounter_id: 105,
     author_id: users[1].id,
-    type_code: "consultation-summary",
-    template_code: "ENDO_CHECKUP",
-    title: "Kontrola metabolického profilu",
     status: "draft",
     content: {
       anamnesis: "Pacient na kontrole pre diabetes mellitus 2. typu.",
@@ -443,9 +438,6 @@ export const clinicalDocuments: ClinicalDocument[] = [
     patient_id: 4,
     encounter_id: 104,
     author_id: signedUser.id,
-    type_code: "11488-4",
-    template_code: "ENDO_CHECKUP",
-    title: "Rozpracované endokrinologické vyšetrenie",
     status: "draft",
     content: {
       anamnesis:
@@ -539,19 +531,11 @@ export const prescriptions: MedicationRequest[] = [
       atc_code: "H03AA01",
       active_substance: "levotyroxín",
       strength: "50 µg",
-      form: "tableta",
-      pack_size: "100 tabliet",
-      reimbursed: true,
     },
-    reason_condition_id: 8001,
     status: "active",
     is_chronic: true,
-    dose_value: 50,
-    dose_unit: "µg",
-    frequency_per_day: 1,
     dosage_text: "1 tableta ráno nalačno",
     packs: 2,
-    valid_from: "2026-10-15",
     created_at: "2026-10-15T08:25:00.000Z",
   },
   {
@@ -567,15 +551,11 @@ export const prescriptions: MedicationRequest[] = [
       atc_code: "A11CC05",
       active_substance: "cholekalciferol",
       strength: "0,5 mg/ml",
-      form: "perorálne kvapky",
-      pack_size: "10 ml",
-      reimbursed: true,
     },
     status: "active",
     is_chronic: false,
     dosage_text: "2 kvapky denne",
     packs: 1,
-    valid_from: "2026-10-14",
     created_at: "2026-10-14T09:35:00.000Z",
   },
   {
@@ -591,19 +571,11 @@ export const prescriptions: MedicationRequest[] = [
       atc_code: "A10BA02",
       active_substance: "metformín",
       strength: "500 mg",
-      form: "filmom obalená tableta",
-      pack_size: "60 tabliet",
-      reimbursed: true,
     },
-    reason_condition_id: 8003,
     status: "active",
     is_chronic: true,
-    dose_value: 500,
-    dose_unit: "mg",
-    frequency_per_day: 2,
     dosage_text: "1 tableta ráno a večer s jedlom",
     packs: 2,
-    valid_from: "2026-10-14",
     created_at: "2026-10-14T08:20:00.000Z",
   },
 ];
@@ -632,9 +604,6 @@ export const drugs: Drug[] = [
     atc_code: "H03AA01",
     active_substance: "levotyroxín",
     strength: "25 µg",
-    form: "tableta",
-    pack_size: "100 tabliet",
-    reimbursed: true,
   },
   {
     id: 2,
@@ -643,9 +612,6 @@ export const drugs: Drug[] = [
     atc_code: "H03AA01",
     active_substance: "levotyroxín",
     strength: "50 µg",
-    form: "tableta",
-    pack_size: "100 tabliet",
-    reimbursed: true,
   },
   {
     id: 3,
@@ -654,9 +620,6 @@ export const drugs: Drug[] = [
     atc_code: "H03AA01",
     active_substance: "levotyroxín",
     strength: "75 µg",
-    form: "tableta",
-    pack_size: "100 tabliet",
-    reimbursed: true,
   },
   {
     id: 2001,
@@ -665,9 +628,6 @@ export const drugs: Drug[] = [
     atc_code: "H03AA01",
     active_substance: "levotyroxín",
     strength: "50 µg",
-    form: "tableta",
-    pack_size: "100 tabliet",
-    reimbursed: true,
   },
   {
     id: 2002,
@@ -676,9 +636,6 @@ export const drugs: Drug[] = [
     atc_code: "A11CC05",
     active_substance: "cholekalciferol",
     strength: "0,5 mg/ml",
-    form: "perorálne kvapky",
-    pack_size: "10 ml",
-    reimbursed: true,
   },
   {
     id: 2003,
@@ -687,9 +644,6 @@ export const drugs: Drug[] = [
     atc_code: "A10BA02",
     active_substance: "metformín",
     strength: "500 mg",
-    form: "filmom obalená tableta",
-    pack_size: "60 tabliet",
-    reimbursed: true,
   },
 ];
 
@@ -761,5 +715,3 @@ export const INITIAL_SLOTS: Slot[] = [
 
 export const INITIAL_ICD10: ICD10[] = icd10List;
 export const INITIAL_DRUGS: Drug[] = drugs;
-
-export const INITIAL_CDSS_ALERTS: CdssAlert[] = [];
