@@ -20,3 +20,28 @@ export const forgotPasswordSchema = z.object({
 });
 
 export type ForgotPasswordFormValues = z.infer<typeof forgotPasswordSchema>;
+
+export const changePasswordSchema = z
+  .object({
+    current_password: z
+      .string()
+      .min(1, "Zadajte súčasné heslo")
+      .max(128),
+    new_password: z
+      .string()
+      .min(8, "Nové heslo musí mať aspoň 8 znakov")
+      .max(72, "Nové heslo môže mať najviac 72 znakov"),
+    confirm_password: z
+      .string()
+      .min(1, "Potvrďte nové heslo"),
+  })
+  .refine((values) => values.confirm_password === values.new_password, {
+    path: ["confirm_password"],
+    message: "Heslá sa nezhodujú",
+  })
+  .refine((values) => values.new_password !== values.current_password, {
+    path: ["new_password"],
+    message: "Nové heslo musí byť iné ako súčasné",
+  });
+
+export type ChangePasswordFormValues = z.infer<typeof changePasswordSchema>;

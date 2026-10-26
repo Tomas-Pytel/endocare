@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.RateLimiting;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
+using backend.Extensions;
 
 namespace backend.Controllers.v1
 {
@@ -34,9 +35,10 @@ namespace backend.Controllers.v1
         [EnableRateLimiting("login")]
         public async Task<ActionResult<LoginResponse>> Login(LoginRequest req)
         {
+            var email = req.Email.Trim().ToLowerInvariant();
             var user = await _db.Users
                 .Include(u => u.Role)
-                .FirstOrDefaultAsync(u => u.Email == req.Email);
+                .FirstOrDefaultAsync(u => u.Email == email);
 
             var ok = user is not null
                      && user.Status == UserStatus.Active
@@ -65,6 +67,7 @@ namespace backend.Controllers.v1
             return new LoginResponse(expires, user.Role!.Code, user.GivenName, user.FamilyName);
         }
 
+        [AllowAnonymous]
         [HttpPost("logout")]
         public IActionResult Logout()
         {
@@ -87,6 +90,50 @@ namespace backend.Controllers.v1
             }
 
             return new MeResponse(id, name, email, role);
+        }
+
+        [HttpPost("change-password")]
+        [EnableRateLimiting("login")]
+        public async Task<IActionResult> ChangePassword(
+            ChangePasswordRequest req,
+            CancellationToken cancellationToken)
+        {
+            var userId = User.GetUserId();
+            var user = await _db.Users
+                .FirstOrDefaultAsync(u => u.Id == userId, cancellationToken);
+
+            if (user is null)
+            {
+                return Unauthorized();
+            }
+
+            if (!BCrypt.Net.BCrypt.Verify(req.CurrentPassword, user.PasswordHash))
+            {
+                _db.AddAuditLog(
+                    HttpContext,
+                    AuditAction.Update,
+                    "app_user",
+                    user.Id,
+                    detail: new { password_changed = false },
+                    outcome: AuditOutcome.Denied);
+                await _db.SaveChangesAsync(cancellationToken);
+                return BadRequest(new { message = "Súčasné heslo nie je správne." });
+            }
+
+            if (BCrypt.Net.BCrypt.Verify(req.NewPassword, user.PasswordHash))
+            {
+                return BadRequest(new { message = "Nové heslo musí byť iné ako súčasné." });
+            }
+
+            user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(req.NewPassword);
+            _db.AddAuditLog(
+                HttpContext,
+                AuditAction.Update,
+                "app_user",
+                user.Id,
+                detail: new { password_changed = true });
+            await _db.SaveChangesAsync(cancellationToken);
+            return NoContent();
         }
 
         private CookieOptions CreateAuthCookieOptions(DateTimeOffset? expires = null)

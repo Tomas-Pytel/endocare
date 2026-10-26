@@ -1,6 +1,6 @@
 "use client";
 
-import { AppUser, Patient, Encounter } from "@/types/common";
+import { AppUser, Doctor, Patient, Encounter } from "@/types/common";
 import {
   formatTime,
   formatDate,
@@ -13,7 +13,7 @@ import { useRouter } from "next/navigation";
 interface WaitingRoomTableProps {
   activeEncounters: Encounter[];
   patients: Patient[];
-  users: AppUser[];
+  doctors: Doctor[];
   currentUser: AppUser;
   onStartEncounter: (id: number) => void;
   onOpenCancelModal: (id: number) => void;
@@ -22,7 +22,7 @@ interface WaitingRoomTableProps {
 export const WaitingRoomTable = ({
   activeEncounters,
   patients,
-  users,
+  doctors,
   currentUser,
   onStartEncounter,
   onOpenCancelModal,
@@ -78,7 +78,7 @@ export const WaitingRoomTable = ({
                 const patient = patients.find(
                   (p) => p.id === encounter.patient_id,
                 );
-                const doctor = users.find((u) => u.id === encounter.doctor_id);
+                const doctor = doctors.find((u) => u.id === encounter.doctor_id);
                 const statusBadge = getEncounterStatusBadge(encounter.status);
 
                 return (

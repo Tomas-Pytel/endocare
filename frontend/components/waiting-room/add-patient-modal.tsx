@@ -2,14 +2,14 @@
 
 import { useState } from "react";
 import { UserPlus } from "lucide-react";
-import { AppUser, Patient } from "@/types/common";
+import { Doctor, Patient } from "@/types/common";
 import { maskRc, formatDate } from "@/utils/formatters";
 
 interface AddPatientModalProps {
   patientId?: number;
   patients?: Patient[];
   patient?: Patient;
-  doctors: AppUser[];
+  doctors: Doctor[];
   onClose: () => void;
   onConfirm: (doctorId: number, reason: string) => void;
 }

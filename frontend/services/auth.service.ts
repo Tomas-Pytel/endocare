@@ -1,4 +1,5 @@
 import type { LoginResponse, RoleCode, SessionUser } from "@/types/auth";
+import { apiSend } from "@/lib/api";
 
 export class AuthError extends Error {
   constructor(public readonly status: number) {
@@ -110,4 +111,14 @@ export async function getCurrentUser(): Promise<SessionUser | null> {
 
 export async function requestPasswordReset(email: string): Promise<void> {
   throw new Error("Function not implemented.");
+}
+
+export async function changePassword(
+  currentPassword: string,
+  newPassword: string,
+): Promise<void> {
+  await apiSend<void>("POST", "/api/v1/auth/change-password", {
+    current_password: currentPassword,
+    new_password: newPassword,
+  });
 }

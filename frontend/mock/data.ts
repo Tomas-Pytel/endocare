@@ -37,6 +37,7 @@ export const signedUser: AppUser = {
   license_number: "123456",
   specialty: "Endokrinológia",
   status: "active",
+  last_login_at: null,
 };
 
 export const users: AppUser[] = [
@@ -50,6 +51,7 @@ export const users: AppUser[] = [
     license_number: "654321",
     specialty: "Diabetológia",
     status: "active",
+    last_login_at: null,
   },
   {
     id: 3,
@@ -58,6 +60,9 @@ export const users: AppUser[] = [
     given_name: "Anna",
     family_name: "Šikovná",
     status: "active",
+    license_number: null,
+    specialty: null,
+    last_login_at: null,
   },
 ];
 

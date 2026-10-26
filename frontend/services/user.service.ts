@@ -1,66 +1,90 @@
-import { AppUser } from "@/types/common";
-import { signedUser, users as initialUsers } from "@/mock/data";
+import { ApiError, apiGet, apiSend } from "@/lib/api";
+import type { AppUser, Doctor } from "@/types/common";
+import type { RoleCode } from "@/types/auth";
+import { signedUser } from "@/mock/data";
 
-export type UserData = Omit<AppUser, "id">;
+export interface UserRequest {
+  email: string;
+  given_name: string;
+  family_name: string;
+  role: RoleCode;
+  license_number: string | null;
+  specialty: string | null;
+}
 
-let users = [...initialUsers];
+export interface CreateUserResponse {
+  user: AppUser;
+  initial_password: string;
+}
+
+export interface ResetPasswordResponse {
+  new_password: string;
+}
 
 export async function getUsers(): Promise<AppUser[]> {
-  return [...users];
+  return apiGet<AppUser[]>("/api/v1/users");
+}
+
+export async function getDoctors(): Promise<Doctor[]> {
+  return apiGet<Doctor[]>("/api/v1/users/doctors");
 }
 
 export async function getCurrentUser(): Promise<AppUser> {
   return signedUser;
 }
 
-export async function createUser(userData: UserData): Promise<AppUser> {
-  if (users.some((user) => user.email.toLowerCase() === userData.email.toLowerCase())) {
-    throw new Error("Používateľ s touto e-mailovou adresou už existuje.");
+function translateWriteError(error: unknown): never {
+  if (!(error instanceof ApiError)) {
+    throw error;
   }
 
-  const newUser: AppUser = {
-    ...userData,
-    id: Math.max(...users.map((user) => user.id), 0) + 1,
+  const messages: Record<number, string> = {
+    400: "Skontrolujte zadané údaje.",
+    403: "Na túto akciu nemáte oprávnenie.",
+    404: "Používateľ sa nenašiel.",
+    409: "Používateľ s touto e-mailovou adresou už existuje.",
   };
-  users = [...users, newUser];
-  return newUser;
+  throw new Error(messages[error.status] ?? "Akciu sa nepodarilo vykonať.");
 }
 
-export async function updateUser(
-  userId: number,
-  userData: Partial<UserData>,
+async function handleWrite<T>(request: Promise<T>): Promise<T> {
+  try {
+    return await request;
+  } catch (error) {
+    translateWriteError(error);
+  }
+}
+
+export function createUser(
+  data: UserRequest,
+): Promise<CreateUserResponse> {
+  return handleWrite(
+    apiSend<CreateUserResponse>("POST", "/api/v1/users", data),
+  );
+}
+
+export function updateUser(
+  id: number,
+  data: UserRequest,
 ): Promise<AppUser> {
-  const existingUser = users.find((user) => user.id === userId);
-  if (!existingUser) {
-    throw new Error("Používateľ sa nenašiel.");
-  }
-
-  if (
-    userData.email &&
-    users.some(
-      (user) =>
-        user.id !== userId &&
-        user.email.toLowerCase() === userData.email?.toLowerCase(),
-    )
-  ) {
-    throw new Error("Používateľ s touto e-mailovou adresou už existuje.");
-  }
-
-  const updatedUser = { ...existingUser, ...userData };
-  users = users.map((user) => (user.id === userId ? updatedUser : user));
-  return updatedUser;
+  return handleWrite(apiSend<AppUser>("PUT", `/api/v1/users/${id}`, data));
 }
 
-export async function toggleUserStatus(userId: number): Promise<AppUser> {
-  const existingUser = users.find((user) => user.id === userId);
-  if (!existingUser) {
-    throw new Error("Používateľ sa nenašiel.");
-  }
+export function setUserStatus(
+  id: number,
+  status: AppUser["status"],
+): Promise<AppUser> {
+  return handleWrite(
+    apiSend<AppUser>("PUT", `/api/v1/users/${id}/status`, { status }),
+  );
+}
 
-  const updatedUser: AppUser = {
-    ...existingUser,
-    status: existingUser.status === "active" ? "disabled" : "active",
-  };
-  users = users.map((user) => (user.id === userId ? updatedUser : user));
-  return updatedUser;
+export async function resetUserPassword(id: number): Promise<string> {
+  const response = await handleWrite(
+    apiSend<ResetPasswordResponse>(
+      "POST",
+      `/api/v1/users/${id}/reset-password`,
+    ),
+  );
+  return response.new_password;
 }
