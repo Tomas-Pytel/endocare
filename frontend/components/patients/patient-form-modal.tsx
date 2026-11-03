@@ -16,13 +16,21 @@ import {
   Checkbox,
   FormControlLabel,
 } from "@mui/material";
-import { NewPatientFormValues, patientSchema } from "@/schemas/patient.schema";
+import {
+  createPatientSchema,
+  NewPatientFormValues,
+  patientSchema,
+} from "@/schemas/patient.schema";
+
+export type PatientFormSubmission =
+  | { editingPatient: Patient; data: PatientRequest }
+  | { editingPatient: null; data: CreatePatientRequest };
 
 interface PatientFormModalProps {
   patient: Patient | null;
   error?: string | null;
   onClose: () => void;
-  onSave: (patient: PatientRequest | CreatePatientRequest) => void;
+  onSave: (submission: PatientFormSubmission) => void;
 }
 
 const baseInputSx = {
@@ -77,7 +85,7 @@ export const PatientFormModal = ({
     unknown,
     z.output<typeof patientSchema>
   >({
-    resolver: zodResolver(patientSchema),
+      resolver: zodResolver(patient ? patientSchema : createPatientSchema),
     defaultValues: {
       given_name: patient?.given_name ?? "",
       family_name: patient?.family_name ?? "",
@@ -132,7 +140,7 @@ export const PatientFormModal = ({
     };
 
     if (patient) {
-      onSave(patientRequest);
+      onSave({ editingPatient: patient, data: patientRequest });
       return;
     }
 
@@ -148,8 +156,11 @@ export const PatientFormModal = ({
     }
 
     onSave({
-      ...patientRequest,
-      consent_scopes: consentScopes,
+      editingPatient: null,
+      data: {
+        ...patientRequest,
+        consent_scopes: consentScopes,
+      },
     });
   };
 

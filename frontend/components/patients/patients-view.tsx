@@ -2,10 +2,10 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { signedUser } from "@/mock/data";
 import { ConsentScope, Doctor, Patient } from "@/types/common";
 import { formatDate } from "@/utils/formatters";
 import { ConfirmModal } from "@/components/common/confirm-modal";
+import { useSessionUser } from "@/components/common/auth-gate";
 import { PatientDetailModal } from "@/components/patients/patient-detail-modal";
 import {
   PatientFilters,
@@ -20,16 +20,13 @@ import {
   updatePatient,
   withdrawPatientConsent,
 } from "@/services/patient.service";
-import type {
-  CreatePatientRequest,
-  PatientRequest,
-} from "@/services/patient.service";
+import type { PatientFormSubmission } from "@/components/patients/patient-form-modal";
 import { getEncounters } from "@/services/encounter.service";
 import { getDoctors } from "@/services/user.service";
 
 export const PatientsView = () => {
   const router = useRouter();
-  const currentUser = signedUser;
+  const sessionUser = useSessionUser();
 
   const [patients, setPatients] = useState<Patient[]>([]);
   const [encounters, setEncounters] = useState<
@@ -39,7 +36,7 @@ export const PatientsView = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
-  const isDoctor = currentUser?.role === "DOCTOR";
+  const isDoctor = sessionUser.role === "DOCTOR";
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [insurerFilter, setInsurerFilter] = useState<InsurerFilter>("all");
@@ -67,13 +64,9 @@ export const PatientsView = () => {
         setEncounters(loadedEncounters);
         setDoctors(loadedDoctors);
       })
-      .catch((error: unknown) => {
+      .catch(() => {
         if (!isActive) return;
-        setLoadError(
-          error instanceof Error
-            ? error.message
-            : "Nepodarilo sa načítať údaje pacientov.",
-        );
+        setLoadError("Nepodarilo sa načítať údaje pacientov.");
       })
       .finally(() => {
         if (isActive) setIsLoading(false);
@@ -146,19 +139,12 @@ export const PatientsView = () => {
     setPdfPatient(null);
   };
 
-  const savePatient = async (
-    patientData: PatientRequest | CreatePatientRequest,
-  ) => {
+  const savePatient = async ({ editingPatient, data }: PatientFormSubmission) => {
     setActionError(null);
     try {
-      let savedPatient: Patient;
-      if ("consent_scopes" in patientData) {
-        savedPatient = await createPatient(patientData);
-      } else if (editingPatient) {
-        savedPatient = await updatePatient(editingPatient.id, patientData);
-      } else {
-        throw new Error("Údaje pre vytvorenie pacienta nie sú úplné.");
-      }
+      const savedPatient = editingPatient
+        ? await updatePatient(editingPatient.id, data)
+        : await createPatient(data);
       setPatients((currentPatients) =>
         editingPatient
           ? currentPatients.map((patient) =>
@@ -303,7 +289,7 @@ export const PatientsView = () => {
             (encounter) => encounter.patient_id === displayedDetailPatient.id,
           )}
           doctors={doctors}
-          role={currentUser?.role}
+          role={sessionUser.role}
           isDoctor={isDoctor}
           error={actionError}
           onClose={() => setDetailPatient(null)}

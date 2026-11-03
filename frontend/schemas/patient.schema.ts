@@ -29,7 +29,14 @@ export const patientSchema = z.object({
     .optional()
     .transform((value) => value || undefined),
   phone: z.string().trim().default(""),
-  email: z.string().trim().default(""),
+  email: z
+    .string()
+    .trim()
+    .default("")
+    .refine(
+      (value) => value === "" || z.string().email().safeParse(value).success,
+      "Zadajte platnú e-mailovú adresu",
+    ),
   street: z.string().trim().default(""),
   city: z.string().trim().default(""),
   postal_code: z.string().trim().default(""),
@@ -37,6 +44,14 @@ export const patientSchema = z.object({
   consentEzdravie: z.boolean(),
   consentResearch: z.boolean(),
 });
+
+export const createPatientSchema = patientSchema.refine(
+  (patient) => patient.consentDataProcessing,
+  {
+    path: ["consentDataProcessing"],
+    message: "Súhlas so spracovaním osobných údajov je povinný",
+  },
+);
 
 // Use the schema input type so defaultValues and resolver align with optional/defaulted fields.
 export type NewPatientFormValues = z.input<typeof patientSchema>;

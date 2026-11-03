@@ -14,6 +14,7 @@ import {
 } from "@/types/common";
 import {
   formatDate,
+  formatAddress,
   formatReferenceRange,
   getInsurerName,
   getSexLabel,
@@ -77,16 +78,7 @@ export const PatientPdfExportModal = ({
 
   const [isExporting, setIsExporting] = useState(false);
 
-  const address = patient.address
-    ? [
-        patient.address.street,
-        [patient.address.postal_code, patient.address.city]
-          .filter((part) => part !== null && part !== "")
-          .join(" "),
-      ]
-        .filter((part) => part !== null && part !== "")
-        .join(", ") || "-"
-    : "-";
+  const address = formatAddress(patient.address) || "-";
 
   if (!isOpen) return null;
 

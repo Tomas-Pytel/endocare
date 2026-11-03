@@ -6,7 +6,20 @@ import {
   ObservationInterpretation,
   ReferenceRange,
   ClinicalDocument,
+  PatientAddress,
 } from "@/types/common";
+
+export function formatAddress(address: PatientAddress | null): string {
+  if (!address) return "";
+  return [
+    address.street,
+    [address.postal_code, address.city]
+      .filter((part) => part !== null && part !== "")
+      .join(" "),
+  ]
+    .filter((part) => part !== null && part !== "")
+    .join(", ");
+}
 
 export function getDocumentTitle(
   document: Pick<ClinicalDocument, "previous_id">,

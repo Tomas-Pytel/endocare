@@ -11,6 +11,7 @@ import {
 } from "@/types/common";
 import {
   formatDate,
+  formatAddress,
   formatReferenceRange,
   getInsurerName,
   getSexLabel,
@@ -216,16 +217,7 @@ export async function generatePatientReportPdf(params: {
     col2X,
     y + 11,
   );
-  const addrText = patient.address
-    ? [
-        patient.address.street,
-        [patient.address.postal_code, patient.address.city]
-          .filter((part) => part !== null && part !== "")
-          .join(" "),
-      ]
-        .filter((part) => part !== null && part !== "")
-        .join(", ") || "-"
-    : "-";
+  const addrText = formatAddress(patient.address) || "-";
   pdf.text(cleanText(`Adresa: ${addrText}`), col2X, y + 16);
   pdf.text(
     cleanText(`Kontakt: ${patient.phone || "-"} | ${patient.email || "-"}`),

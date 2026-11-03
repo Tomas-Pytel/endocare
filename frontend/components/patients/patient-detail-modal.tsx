@@ -4,6 +4,7 @@ import { ConsentScope, Doctor, Encounter, Patient } from "@/types/common";
 import { RoleCode } from "@/types/auth";
 import {
   formatDate,
+  formatAddress,
   getEncounterStatusBadge,
   getInsurerName,
   maskRc,
@@ -35,16 +36,7 @@ export const PatientDetailModal = ({
   onRevokeConsent,
   onGrantConsent,
 }: PatientDetailModalProps) => {
-  const address = patient.address
-    ? [
-        patient.address.street,
-        [patient.address.postal_code, patient.address.city]
-          .filter((part) => part !== null && part !== "")
-          .join(" "),
-      ]
-        .filter((part) => part !== null && part !== "")
-        .join(", ")
-    : "";
+  const address = formatAddress(patient.address);
 
   return (
   <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs overflow-y-auto">

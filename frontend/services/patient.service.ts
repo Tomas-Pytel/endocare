@@ -26,7 +26,11 @@ export async function getPatients(): Promise<Patient[]> {
   return apiGet<Patient[]>("/api/v1/patients");
 }
 
-function translateWriteError(error: unknown, conflictMessage?: string): never {
+function translateWriteError(
+  error: unknown,
+  conflictMessage?: string,
+  notFoundMessage?: string,
+): never {
   if (!(error instanceof ApiError)) {
     throw error;
   }
@@ -34,7 +38,7 @@ function translateWriteError(error: unknown, conflictMessage?: string): never {
   const messages: Record<number, string> = {
     400: "Skontrolujte zadané údaje.",
     403: "Na túto akciu nemáte oprávnenie.",
-    404: "Pacient sa nenašiel.",
+    404: notFoundMessage ?? "Pacient sa nenašiel.",
     409: conflictMessage ?? "Akciu sa nepodarilo vykonať.",
   };
   throw new Error(messages[error.status] ?? "Akciu sa nepodarilo vykonať.");
@@ -43,11 +47,12 @@ function translateWriteError(error: unknown, conflictMessage?: string): never {
 async function handleWrite<T>(
   request: Promise<T>,
   conflictMessage?: string,
+  notFoundMessage?: string,
 ): Promise<T> {
   try {
     return await request;
   } catch (error) {
-    translateWriteError(error, conflictMessage);
+    translateWriteError(error, conflictMessage, notFoundMessage);
   }
 }
 
@@ -87,5 +92,7 @@ export function withdrawPatientConsent(
       "POST",
       `/api/v1/patients/${id}/consents/${scope}/withdraw`,
     ),
+    undefined,
+    "Súhlas sa nenašiel alebo už bol odvolaný.",
   );
 }
