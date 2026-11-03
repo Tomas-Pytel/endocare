@@ -29,32 +29,38 @@ export type AppSection =
 
 export type InsurerCode = "24" | "25" | "27"; // 24 = Dôvera, 25 = VšZP, 27 = Union
 
-export interface PatientConsents {
-  treatment: { granted: boolean; date: string };
-  data_processing: { granted: boolean; date: string };
-  ezdravie_share: { granted: boolean; date: string };
-  research: { granted: boolean; date: string };
+export type ConsentScope =
+  | "treatment"
+  | "data_processing"
+  | "ezdravie_share"
+  | "research";
+
+export interface PatientConsent {
+  scope: ConsentScope;
+  granted_at: string;
+}
+
+export interface PatientAddress {
+  street: string | null;
+  city: string | null;
+  postal_code: string | null;
+  country: string | null;
 }
 
 export interface Patient {
   id: number;
+  birth_number: string | null;
   given_name: string;
   family_name: string;
   birth_date: string;
   sex: "male" | "female" | "other" | "unknown";
-  insurer_code?: InsurerCode;
-  rc?: string;
-  phone?: string;
-  email?: string;
-  address?: {
-    street: string;
-    city: string;
-    postal_code: string;
-    country: string;
-  };
-  consents: PatientConsents;
+  insurer_code: InsurerCode | null;
+  phone: string | null;
+  email: string | null;
+  address: PatientAddress | null;
+  consents: PatientConsent[];
   active: boolean;
-  created_at?: string;
+  created_at: string;
 }
 
 export interface AppUser {

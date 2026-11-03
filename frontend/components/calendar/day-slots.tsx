@@ -121,7 +121,7 @@ export function DaySlots({
                         {patient.family_name} {patient.given_name}
                       </div>
                       <div className="text-[11px] text-muted font-mono">
-                        {maskRc(patient.rc)}
+                        {maskRc(patient.birth_number)}
                       </div>
                       <div className="text-[11px] text-primary font-medium mt-1 truncate">
                         {appointment.reason || "Kontrola"}

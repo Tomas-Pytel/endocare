@@ -34,7 +34,7 @@ export const WaitingRoomSearch = ({
         p.active &&
         (p.family_name.toLowerCase().includes(q) ||
           p.given_name.toLowerCase().includes(q) ||
-          (p.rc ?? "").replace("/", "").includes(q.replace("/", "")) ||
+          (p.birth_number ?? "").replace("/", "").includes(q.replace("/", "")) ||
           p.phone?.toLowerCase().includes(q) ||
           formatDate(p.birth_date).toLowerCase().includes(q)),
     );
@@ -86,7 +86,7 @@ export const WaitingRoomSearch = ({
               </div>
               <div className="flex items-center gap-2">
                 <span className="font-mono text-[11px] text-slate-400">
-                  {maskRc(p.rc)}
+                  {maskRc(p.birth_number)}
                 </span>
                 <span className="text-[11px] font-medium text-primary bg-primary-light px-2 py-0.5 rounded">
                   + Zaradiť

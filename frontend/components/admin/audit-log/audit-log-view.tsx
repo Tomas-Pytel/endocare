@@ -2,9 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import type { AuditLogItem } from "@/types/auth";
-import type { AppUser, Patient } from "@/types/common";
+import type { AppUser } from "@/types/common";
 import { addAuditLog, getAuditLogs } from "@/services/audit-log.service";
-import { getPatients } from "@/services/patient.service";
 import { getCurrentUser, getUsers } from "@/services/user.service";
 import { toast } from "sonner";
 import { AuditLogDetailModal } from "@/components/admin/audit-log/audit-log-detail-modal";
@@ -14,7 +13,6 @@ import { AuditLogToolbar } from "@/components/admin/audit-log/audit-log-toolbar"
 export const AuditLogView = () => {
   const [auditLogs, setAuditLogs] = useState<AuditLogItem[]>([]);
   const [users, setUsers] = useState<AppUser[]>([]);
-  const [patients, setPatients] = useState<Patient[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -31,12 +29,11 @@ export const AuditLogView = () => {
   useEffect(() => {
     let isActive = true;
 
-    void Promise.all([getAuditLogs(), getUsers(), getPatients()])
-      .then(([loadedLogs, loadedUsers, loadedPatients]) => {
+    void Promise.all([getAuditLogs(), getUsers()])
+      .then(([loadedLogs, loadedUsers]) => {
         if (!isActive) return;
         setAuditLogs(loadedLogs);
         setUsers(loadedUsers);
-        setPatients(loadedPatients);
       })
       .catch((error: unknown) => {
         if (!isActive) return;
@@ -54,6 +51,19 @@ export const AuditLogView = () => {
       isActive = false;
     };
   }, [loadAttempt]);
+
+  const patients = useMemo(() => {
+    const patientNames = new Map<number, string>();
+    for (const log of auditLogs) {
+      if (log.patient_id != null && !patientNames.has(log.patient_id)) {
+        patientNames.set(
+          log.patient_id,
+          log.patient_name ?? `Pacient #${log.patient_id}`,
+        );
+      }
+    }
+    return Array.from(patientNames, ([id, name]) => ({ id, name }));
+  }, [auditLogs]);
 
   const filteredLogs = useMemo(
     () =>

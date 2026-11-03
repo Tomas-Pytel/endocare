@@ -1,10 +1,10 @@
 import React, { ReactNode } from "react";
 import { Download, History } from "lucide-react";
-import type { AppUser, Patient } from "@/types/common";
+import type { AppUser } from "@/types/common";
 
 interface AuditLogToolbarProps {
   users: AppUser[];
-  patients: Patient[];
+  patients: { id: number; name: string }[];
   search: string;
   onSearchChange: (value: string) => void;
   userFilter: number | "all";
@@ -117,7 +117,7 @@ export const AuditLogToolbar = ({
           <option value="all">Všetci pacienti</option>
           {patients.map((patient) => (
             <option key={patient.id} value={patient.id}>
-              {patient.family_name} {patient.given_name}
+              {patient.name}
             </option>
           ))}
         </select>

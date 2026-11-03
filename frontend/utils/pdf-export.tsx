@@ -195,7 +195,9 @@ export async function generatePatientReportPdf(params: {
     margin + 4,
     y + 11,
   );
-  const rcDisplay = unmaskRc ? (patient.rc ?? "-") : maskRc(patient.rc);
+  const rcDisplay = unmaskRc
+    ? (patient.birth_number ?? "-")
+    : maskRc(patient.birth_number);
   pdf.text(cleanText(`Rodne cislo: ${rcDisplay}`), margin + 4, y + 16);
   pdf.text(
     cleanText(
@@ -215,7 +217,14 @@ export async function generatePatientReportPdf(params: {
     y + 11,
   );
   const addrText = patient.address
-    ? `${patient.address.street}, ${patient.address.postal_code} ${patient.address.city}`
+    ? [
+        patient.address.street,
+        [patient.address.postal_code, patient.address.city]
+          .filter((part) => part !== null && part !== "")
+          .join(" "),
+      ]
+        .filter((part) => part !== null && part !== "")
+        .join(", ") || "-"
     : "-";
   pdf.text(cleanText(`Adresa: ${addrText}`), col2X, y + 16);
   pdf.text(

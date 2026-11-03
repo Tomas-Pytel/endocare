@@ -64,7 +64,7 @@ export function AppointmentDialogs({
                   {activeAppointment.patient.given_name}
                 </div>
                 <div className="text-muted font-mono mt-0.5">
-                  RČ: {maskRc(activeAppointment.patient.rc)} · Tel:{" "}
+                  RČ: {maskRc(activeAppointment.patient.birth_number)} · Tel:{" "}
                   {activeAppointment.patient.phone || "-"}
                 </div>
               </div>

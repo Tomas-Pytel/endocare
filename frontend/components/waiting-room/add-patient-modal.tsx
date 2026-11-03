@@ -53,7 +53,7 @@ export const AddPatientModal = ({
           <div className="text-muted flex items-center gap-2 mt-0.5 font-mono">
             <span>Nar.: {formatDate(patient.birth_date)}</span>
             <span>·</span>
-            <span>RČ: {maskRc(patient.rc)}</span>
+            <span>RČ: {maskRc(patient.birth_number)}</span>
           </div>
         </div>
 

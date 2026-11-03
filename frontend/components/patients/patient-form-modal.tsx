@@ -2,7 +2,11 @@
 
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Patient } from "@/types/common";
+import type { Patient } from "@/types/common";
+import type {
+  CreatePatientRequest,
+  PatientRequest,
+} from "@/services/patient.service";
 import { X } from "lucide-react";
 import { z } from "zod";
 import {
@@ -14,13 +18,11 @@ import {
 } from "@mui/material";
 import { NewPatientFormValues, patientSchema } from "@/schemas/patient.schema";
 
-type PatientFormData = Omit<Patient, "id" | "version" | "created_at">;
-
 interface PatientFormModalProps {
   patient: Patient | null;
   error?: string | null;
   onClose: () => void;
-  onSave: (patient: PatientFormData) => void;
+  onSave: (patient: PatientRequest | CreatePatientRequest) => void;
 }
 
 const baseInputSx = {
@@ -81,16 +83,24 @@ export const PatientFormModal = ({
       family_name: patient?.family_name ?? "",
       birth_date: patient?.birth_date ?? "",
       sex: patient?.sex ?? "female",
-      rc: patient?.rc ?? "",
+      birth_number: patient?.birth_number ?? "",
       insurer_code: patient ? patient.insurer_code ?? "" : "24",
       phone: patient?.phone ?? "",
       email: patient?.email ?? "",
       street: patient?.address?.street ?? "",
       city: patient?.address?.city ?? "",
       postal_code: patient?.address?.postal_code ?? "",
-      consentDataProcessing: patient?.consents.data_processing.granted ?? true,
-      consentEzdravie: patient?.consents.ezdravie_share.granted ?? true,
-      consentResearch: patient?.consents.research.granted ?? false,
+      consentDataProcessing:
+        patient?.consents.some(
+          (consent) => consent.scope === "data_processing",
+        ) ?? true,
+      consentEzdravie:
+        patient?.consents.some(
+          (consent) => consent.scope === "ezdravie_share",
+        ) ?? true,
+      consentResearch:
+        patient?.consents.some((consent) => consent.scope === "research") ??
+        false,
     },
   });
 
@@ -98,48 +108,48 @@ export const PatientFormModal = ({
   const formError = Object.values(errors)[0]?.message;
 
   const onSubmit = (parsedData: z.output<typeof patientSchema>) => {
-    const todayStr = new Date().toISOString().split("T")[0];
-
-    onSave({
+    const street = parsedData.street || null;
+    const city = parsedData.city || null;
+    const postalCode = parsedData.postal_code || null;
+    const patientRequest: PatientRequest = {
       given_name: parsedData.given_name,
       family_name: parsedData.family_name,
       birth_date: parsedData.birth_date,
-      sex: parsedData.sex as Patient["sex"],
-      insurer_code: parsedData.insurer_code,
-      rc: parsedData.rc,
-      phone: parsedData.phone || undefined,
-      email: parsedData.email || undefined,
-      address: {
-        street: parsedData.street,
-        city: parsedData.city,
-        postal_code: parsedData.postal_code,
-        country: "Slovenská republika",
-      },
-      active: patient?.active ?? true,
-      consents: {
-        treatment: patient?.consents.treatment ?? {
-          granted: true,
-          date: todayStr,
-        },
-        data_processing: {
-          granted: parsedData.consentDataProcessing,
-          date: parsedData.consentDataProcessing
-            ? patient?.consents.data_processing.date || todayStr
-            : "",
-        },
-        ezdravie_share: {
-          granted: parsedData.consentEzdravie,
-          date: parsedData.consentEzdravie
-            ? patient?.consents.ezdravie_share.date || todayStr
-            : "",
-        },
-        research: {
-          granted: parsedData.consentResearch,
-          date: parsedData.consentResearch
-            ? patient?.consents.research.date || todayStr
-            : "",
-        },
-      },
+      sex: parsedData.sex,
+      birth_number: parsedData.birth_number ?? null,
+      insurer_code: parsedData.insurer_code ?? null,
+      phone: parsedData.phone || null,
+      email: parsedData.email || null,
+      address:
+        street || city || postalCode
+          ? {
+              street,
+              city,
+              postal_code: postalCode,
+              country: "Slovenská republika",
+            }
+          : null,
+    };
+
+    if (patient) {
+      onSave(patientRequest);
+      return;
+    }
+
+    const consentScopes: CreatePatientRequest["consent_scopes"] = ["treatment"];
+    if (parsedData.consentDataProcessing) {
+      consentScopes.push("data_processing");
+    }
+    if (parsedData.consentEzdravie) {
+      consentScopes.push("ezdravie_share");
+    }
+    if (parsedData.consentResearch) {
+      consentScopes.push("research");
+    }
+
+    onSave({
+      ...patientRequest,
+      consent_scopes: consentScopes,
     });
   };
 
@@ -262,7 +272,7 @@ export const PatientFormModal = ({
                   Rodné číslo (formát XXXXXX/XXXX)
                 </label>
                 <Controller
-                  name="rc"
+                  name="birth_number"
                   control={control}
                   render={({ field }) => (
                     <TextField
@@ -401,67 +411,69 @@ export const PatientFormModal = ({
           </div>
 
           {/** Patient Consents */}
-          <div className="pt-2">
-            <h4 className="text-xs font-bold text-primary uppercase tracking-wider mb-2">
-              3. Súhlasy (GDPR, zákon č. 153/2013 Z. z. a EHDS)
-            </h4>
-            <div className="space-y-2 bg-background p-3 rounded-md border border-border text-xs">
-              <Controller
-                name="consentDataProcessing"
-                control={control}
-                render={({ field: { value, ...field } }) => (
-                  <FormControlLabel
-                    control={
-                      <Checkbox {...field} checked={value} sx={checkboxSx} />
-                    }
-                    label={
-                      <span className="text-foreground font-medium text-xs">
-                        Súhlas so spracovaním osobných a zdravotných údajov pre
-                        potreby ambulancie *
-                      </span>
-                    }
-                    sx={{ margin: 0, gap: "8px", display: "flex" }}
-                  />
-                )}
-              />
-              <Controller
-                name="consentEzdravie"
-                control={control}
-                render={({ field: { value, ...field } }) => (
-                  <FormControlLabel
-                    control={
-                      <Checkbox {...field} checked={value} sx={checkboxSx} />
-                    }
-                    label={
-                      <span className="text-foreground text-xs">
-                        Súhlas so zdieľaním zdravotnej dokumentácie do Národného
-                        portálu eZdravie
-                      </span>
-                    }
-                    sx={{ margin: 0, gap: "8px", display: "flex" }}
-                  />
-                )}
-              />
-              <Controller
-                name="consentResearch"
-                control={control}
-                render={({ field: { value, ...field } }) => (
-                  <FormControlLabel
-                    control={
-                      <Checkbox {...field} checked={value} sx={checkboxSx} />
-                    }
-                    label={
-                      <span className="text-foreground text-xs">
-                        Súhlas s využitím anonymizovaných dát pre klinický
-                        výskum a štatistiky
-                      </span>
-                    }
-                    sx={{ margin: 0, gap: "8px", display: "flex" }}
-                  />
-                )}
-              />
+          {!patient && (
+            <div className="pt-2">
+              <h4 className="text-xs font-bold text-primary uppercase tracking-wider mb-2">
+                3. Súhlasy (GDPR, zákon č. 153/2013 Z. z. a EHDS)
+              </h4>
+              <div className="space-y-2 bg-background p-3 rounded-md border border-border text-xs">
+                <Controller
+                  name="consentDataProcessing"
+                  control={control}
+                  render={({ field: { value, ...field } }) => (
+                    <FormControlLabel
+                      control={
+                        <Checkbox {...field} checked={value} sx={checkboxSx} />
+                      }
+                      label={
+                        <span className="text-foreground font-medium text-xs">
+                          Súhlas so spracovaním osobných a zdravotných údajov
+                          pre potreby ambulancie *
+                        </span>
+                      }
+                      sx={{ margin: 0, gap: "8px", display: "flex" }}
+                    />
+                  )}
+                />
+                <Controller
+                  name="consentEzdravie"
+                  control={control}
+                  render={({ field: { value, ...field } }) => (
+                    <FormControlLabel
+                      control={
+                        <Checkbox {...field} checked={value} sx={checkboxSx} />
+                      }
+                      label={
+                        <span className="text-foreground text-xs">
+                          Súhlas so zdieľaním zdravotnej dokumentácie do
+                          Národného portálu eZdravie
+                        </span>
+                      }
+                      sx={{ margin: 0, gap: "8px", display: "flex" }}
+                    />
+                  )}
+                />
+                <Controller
+                  name="consentResearch"
+                  control={control}
+                  render={({ field: { value, ...field } }) => (
+                    <FormControlLabel
+                      control={
+                        <Checkbox {...field} checked={value} sx={checkboxSx} />
+                      }
+                      label={
+                        <span className="text-foreground text-xs">
+                          Súhlas s využitím anonymizovaných dát pre klinický
+                          výskum a štatistiky
+                        </span>
+                      }
+                      sx={{ margin: 0, gap: "8px", display: "flex" }}
+                    />
+                  )}
+                />
+              </div>
             </div>
-          </div>
+          )}
 
           {/** Modal Actions */}
           <div className="flex items-center justify-end gap-2.5 pt-4 border-t border-border">

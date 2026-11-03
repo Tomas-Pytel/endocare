@@ -129,7 +129,7 @@ export function getRoleLabel(role: RoleCode): string {
   }
 }
 
-export function getInsurerName(code?: InsurerCode | string): string {
+export function getInsurerName(code?: InsurerCode | string | null): string {
   switch (code) {
     case "24":
       return "Dôvera (24)";
@@ -155,7 +155,7 @@ export function getSexLabel(sex: string): string {
   }
 }
 
-export function maskRc(rc?: string): string {
+export function maskRc(rc?: string | null): string {
   if (!rc) return "-";
   const parts = rc.split("/");
   if (parts.length === 2) {

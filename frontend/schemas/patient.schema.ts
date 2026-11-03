@@ -11,7 +11,7 @@ export const patientSchema = z.object({
       "Dátum narodenia nemôže byť v budúcnosti",
     ),
   sex: z.enum(["female", "male", "other", "unknown"]),
-  rc: z
+  birth_number: z
     .string()
     .optional()
     .transform((value) => value?.trim() || undefined)
