@@ -13,6 +13,7 @@ namespace backend.Extensions
             services.AddScoped<ICodeListService, CodeListService>();
             services.AddHttpContextAccessor();
             services.AddScoped<IUserService, UserService>();
+            services.AddScoped<IPatientService, PatientService>();
             return services;
         }
     }
