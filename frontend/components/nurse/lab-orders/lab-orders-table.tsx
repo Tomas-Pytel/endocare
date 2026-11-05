@@ -39,7 +39,7 @@ export const LabOrdersTable = ({
               (item) => item.id === order.patient_id,
             );
             const orderCodes = labCodes.filter((code) =>
-              order.items.includes(code.id),
+              order.code_ids.includes(code.id),
             );
             const isPendingCollection =
               order.status === "active" && !order.collected_at;

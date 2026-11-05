@@ -6,6 +6,7 @@ namespace backend.Dtos
         long Id,
         long PatientId,
         long? EncounterId,
+        long? LabOrderId,
         short CodeId,
         string Code,
         decimal? ValueNum,
@@ -24,5 +25,8 @@ namespace backend.Dtos
             ConvertValueInInvariantCulture = true)] decimal? ValueNum);
 
     public record RecordVitalsRequest(
+        [Required][MinLength(1)] List<RecordObservationItem>? Items);
+
+    public record RecordLabResultsRequest(
         [Required][MinLength(1)] List<RecordObservationItem>? Items);
 }

@@ -9,11 +9,8 @@ import { useSessionUser } from "@/components/common/auth-gate";
 export const Sidebar = () => {
   const currentUser = useSessionUser();
   const activeSection: AppSection = usePathname()!.split("/")[1] as AppSection;
-  const pendingLabCount = 2;
 
-  const navItems: NavItem[] = getNavItems(currentUser.role, {
-    pendingLabCount,
-  });
+  const navItems: NavItem[] = getNavItems(currentUser.role);
 
   return (
     <aside className="w-60 bg-white border-r border-border flex flex-col shrink-0">

@@ -1,24 +1,17 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import type {
-  LabOrder,
-  ObservationCode,
-  ObservationInterpretation,
-  Patient,
-  ReferenceRange,
-} from "@/types/common";
+import type { LabOrder, ObservationCode, Patient, ReferenceRange } from "@/types/common";
 import { LabResultsEmptyState } from "@/components/nurse/lab-results/lab-results-empty-state";
 import { LabResultsForm } from "@/components/nurse/lab-results/lab-results-form";
 import { LabResultsHeader } from "@/components/nurse/lab-results/lab-results-header";
 import { getPatients } from "@/services/patient.service";
-import { getObservationCodes } from "@/services/lab-order.service";
 import {
-  getPendingLabOrders,
-  getReferenceRanges,
-  submitLabResults,
-} from "@/services/lab-result.service";
+  getActiveLabOrders,
+  getObservationCodes,
+} from "@/services/lab-order.service";
+import { getReferenceRanges } from "@/services/lab-result.service";
 import { toast } from "sonner";
 
 export const LabResultsEntry = () => {
@@ -37,21 +30,24 @@ export const LabResultsEntry = () => {
   useEffect(() => {
     let isActive = true;
     void Promise.all([
-      getPendingLabOrders(),
+      getActiveLabOrders(),
       getPatients(),
       getObservationCodes(),
       getReferenceRanges(),
     ])
       .then(([orders, loadedPatients, codes, ranges]) => {
         if (!isActive) return;
-        setPendingOrders(orders);
+        const collectedOrders = orders.filter(
+          (order) => order.collected_at !== null,
+        );
+        setPendingOrders(collectedOrders);
         setPatients(loadedPatients);
         setObservationCodes(codes);
         setReferenceRanges(ranges);
         setSelectedOrderId((currentId) =>
-          orders.some((order) => order.id === currentId)
+          collectedOrders.some((order) => order.id === currentId)
             ? currentId
-            : (orders[0]?.id ?? 0),
+            : (collectedOrders[0]?.id ?? 0),
         );
       })
       .catch((error: unknown) => {
@@ -78,68 +74,20 @@ export const LabResultsEntry = () => {
     (patient) => patient.id === activeOrder?.patient_id,
   );
 
-  const [values, setValues] = useState<Record<number, string>>({
-    1: "6.850",
-    2: "11.2",
-    3: "3.4",
-    4: "240.0",
-  });
-  const [error, setError] = useState<string | null>(null);
-
-  const handleValueChange = (codeId: number, value: string) => {
-    setValues((previous) => ({ ...previous, [codeId]: value }));
-    if (error) setError(null);
-  };
-
-  const calculateInterpretation = (
-    codeId: number,
-    value: string,
-  ): ObservationInterpretation | null => {
-    const numericValue = parseFloat(value);
-    if (isNaN(numericValue)) return null;
-
-    const referenceRange = referenceRanges.find(
-      (range) => range.code_id === codeId,
-    );
-    if (!referenceRange) return "N";
-
-    if (referenceRange.high !== null && numericValue > referenceRange.high) {
-      return "H";
-    }
-    if (referenceRange.low !== null && numericValue < referenceRange.low) {
-      return "L";
-    }
-    return "N";
-  };
-
-  const handleSaveResults = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (!activeOrder) return;
-
-    const resultsToSubmit: { codeId: number; value: number }[] = [];
-    for (const codeId of activeOrder.items) {
-      const value = parseFloat(values[codeId]);
-      if (isNaN(value)) {
-        const code = observationCodes.find((item) => item.id === codeId);
-        setError(
-          `Zadajte platnú číselnú hodnotu pre ${code?.display_sk || "analyt"}`,
-        );
-        return;
-      }
-      resultsToSubmit.push({ codeId, value });
-    }
-
+  const handleResultsSaved = async () => {
+    toast.success("Laboratórne výsledky boli uložené a validované.");
     try {
-      await submitLabResults(activeOrder.id, resultsToSubmit);
-      const updatedPendingOrders = await getPendingLabOrders();
-      setPendingOrders(updatedPendingOrders);
-      setSelectedOrderId(updatedPendingOrders[0]?.id ?? 0);
-      toast.success("Laboratórne výsledky boli uložené a validované.");
-    } catch (submitError) {
-      setError(
-        submitError instanceof Error
-          ? submitError.message
-          : "Laboratórne výsledky sa nepodarilo uložiť.",
+      const updatedOrders = await getActiveLabOrders();
+      const updatedCollectedOrders = updatedOrders.filter(
+        (order) => order.collected_at !== null,
+      );
+      setPendingOrders(updatedCollectedOrders);
+      setSelectedOrderId(updatedCollectedOrders[0]?.id ?? 0);
+    } catch (refreshError) {
+      throw new Error(
+        refreshError instanceof Error
+          ? `Výsledky boli uložené, ale zoznam žiadaniek sa nepodarilo obnoviť: ${refreshError.message}`
+          : "Výsledky boli uložené, ale zoznam žiadaniek sa nepodarilo obnoviť.",
       );
     }
   };
@@ -183,15 +131,12 @@ export const LabResultsEntry = () => {
         />
       ) : (
         <LabResultsForm
+          key={activeOrder.id}
           order={activeOrder}
           patient={activePatient}
           observationCodes={observationCodes}
           referenceRanges={referenceRanges}
-          values={values}
-          error={error}
-          onValueChange={handleValueChange}
-          calculateInterpretation={calculateInterpretation}
-          onSubmit={handleSaveResults}
+          onSaved={handleResultsSaved}
         />
       )}
     </div>

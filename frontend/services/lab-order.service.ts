@@ -3,28 +3,22 @@ import type {
   LabOrderPriority,
   ObservationCode,
 } from "@/types/common";
-import { apiGet } from "@/lib/api";
-import { addAuditLog } from "@/services/audit-log.service";
-import { getCurrentUser } from "@/services/user.service";
-import {
-  labOrders as initialLabOrders,
-  encounters,
-  observationCodes,
-  patients,
-} from "@/mock/data";
+import { apiGet, apiSend, handleWrite } from "@/lib/api";
 
 export interface CreateLabOrderInput {
-  patientId: number;
-  encounterId: number;
-  items: number[];
+  encounter_id: number;
+  code_ids: number[];
   priority: LabOrderPriority;
   fasting: boolean;
 }
 
-let labOrders = [...initialLabOrders];
-
+// Dočasný mock – nahradí modul 9
 export async function getLabOrders(): Promise<LabOrder[]> {
-  return [...labOrders];
+  return [];
+}
+
+export async function getActiveLabOrders(): Promise<LabOrder[]> {
+  return apiGet<LabOrder[]>("/api/v1/lab-orders?status=active");
 }
 
 export async function getObservationCodes(): Promise<ObservationCode[]> {
@@ -34,67 +28,17 @@ export async function getObservationCodes(): Promise<ObservationCode[]> {
 export async function createLabOrder(
   input: CreateLabOrderInput,
 ): Promise<LabOrder> {
-  if (!patients.some((patient) => patient.id === input.patientId)) {
-    throw new Error("Pacient sa nenašiel.");
-  }
-  if (
-    !encounters.some(
-      (encounter) =>
-        encounter.id === input.encounterId &&
-        encounter.patient_id === input.patientId &&
-        (encounter.status === "arrived" || encounter.status === "in_progress"),
-    )
-  ) {
-    throw new Error("Pacient nemá aktívnu návštevu.");
-  }
-  if (input.items.length === 0) {
-    throw new Error("Vyberte aspoň jedno laboratórne vyšetrenie.");
-  }
-  if (
-    input.items.some(
-      (itemId) =>
-        !observationCodes.some(
-          (code) => code.id === itemId && code.category === "laboratory",
-        ),
-    )
-  ) {
-    throw new Error("Vybrané laboratórne vyšetrenie sa nenašlo.");
-  }
-
-  const currentUser = await getCurrentUser();
-  const id = Math.max(...labOrders.map((order) => order.id), 0) + 1;
-  const newOrder: LabOrder = {
-    id,
-    patient_id: input.patientId,
-    encounter_id: input.encounterId,
-    requester_id: currentUser.id,
-    status: "active",
-    priority: input.priority,
-    fasting: input.fasting,
-    requested_at: new Date().toISOString(),
-    items: [...input.items],
-  };
-
-  const patient = patients.find((item) => item.id === input.patientId);
-  await addAuditLog({
-    actor_user_id: currentUser.id,
-    actor_name: `${currentUser.given_name} ${currentUser.family_name}`,
-    actor_role: currentUser.role,
-    action: "CREATE",
-    outcome: "SUCCESS",
-    resource_type: "LabOrder",
-    patient_id: input.patientId,
-    patient_name: patient
-      ? `${patient.given_name} ${patient.family_name}`
-      : undefined,
-    detail: { orderId: id },
-  });
-
-  labOrders = [newOrder, ...labOrders];
-  return newOrder;
+  return handleWrite(
+    apiSend<LabOrder>("POST", "/api/v1/lab-orders", input),
+    {
+      400: "Skontrolujte údaje laboratórnej žiadanky.",
+      404: "Návšteva alebo laboratórne vyšetrenie sa nenašli.",
+      409: "Laboratórnu žiadanku už nemožno vytvoriť.",
+    },
+  );
 }
 
-export async function confirmSpecimenCollection(
+export async function collectSpecimen(
   orderId: number,
   barcode: string,
 ): Promise<LabOrder> {
@@ -103,51 +47,14 @@ export async function confirmSpecimenCollection(
     throw new Error("Čiarový kód skúmavky je povinný.");
   }
 
-  const existingOrder = labOrders.find((order) => order.id === orderId);
-  if (!existingOrder) {
-    throw new Error("Laboratórna žiadanka sa nenašla.");
-  }
-
-  const currentUser = await getCurrentUser();
-  const collectedOrder: LabOrder = {
-    ...existingOrder,
-    specimen_barcode: normalizedBarcode,
-    collected_at: new Date().toISOString(),
-    collected_by_id: currentUser.id,
-  };
-  const patient = patients.find((item) => item.id === existingOrder.patient_id);
-  await addAuditLog({
-    actor_user_id: currentUser.id,
-    actor_name: `${currentUser.given_name} ${currentUser.family_name}`,
-    actor_role: currentUser.role,
-    action: "UPDATE",
-    outcome: "SUCCESS",
-    resource_type: "LabOrder",
-    patient_id: existingOrder.patient_id,
-    patient_name: patient
-      ? `${patient.given_name} ${patient.family_name}`
-      : undefined,
-    detail: { orderId, action: "specimen_collected" },
-  });
-
-  labOrders = labOrders.map((order) =>
-    order.id === orderId ? collectedOrder : order,
+  return handleWrite(
+    apiSend<LabOrder>("POST", `/api/v1/lab-orders/${orderId}/collect`, {
+      specimen_barcode: normalizedBarcode,
+    }),
+    {
+      400: "Skontrolujte čiarový kód skúmavky.",
+      404: "Laboratórna žiadanka sa nenašla.",
+      409: "Odber tejto žiadanky už nemožno potvrdiť.",
+    },
   );
-  return collectedOrder;
-}
-
-export async function completeLabOrder(orderId: number): Promise<LabOrder> {
-  const existingOrder = labOrders.find((order) => order.id === orderId);
-  if (!existingOrder) {
-    throw new Error("Laboratórna žiadanka sa nenašla.");
-  }
-
-  const completedOrder: LabOrder = {
-    ...existingOrder,
-    status: "completed",
-  };
-  labOrders = labOrders.map((order) =>
-    order.id === orderId ? completedOrder : order,
-  );
-  return completedOrder;
 }

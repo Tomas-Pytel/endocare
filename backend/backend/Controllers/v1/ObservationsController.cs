@@ -31,6 +31,18 @@ namespace backend.Controllers.v1
             return this.ToActionResult(result);
         }
 
+        [HttpPost("lab-orders/{id:long}/results")]
+        [Authorize(Roles = RoleCode.Nurse)]
+        public async Task<ActionResult<IEnumerable<ObservationResponse>>> RecordLabResults(
+            long id,
+            RecordLabResultsRequest request,
+            CancellationToken cancellationToken)
+        {
+            Result<IEnumerable<ObservationResponse>> result =
+                await _observationService.RecordLabResultsAsync(id, request, cancellationToken);
+            return this.ToActionResult(result);
+        }
+
         [HttpGet("patients/{id:long}/observations")]
         [Authorize(Roles = RoleCode.Doctor + "," + RoleCode.Nurse)]
         public async Task<ActionResult<IEnumerable<ObservationResponse>>> GetPatientObservations(

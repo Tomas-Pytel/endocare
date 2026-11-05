@@ -17,6 +17,7 @@ namespace backend.Extensions
             services.AddScoped<IAppointmentService, AppointmentService>();
             services.AddScoped<IEncounterService, EncounterService>();
             services.AddScoped<IObservationService, ObservationService>();
+            services.AddScoped<ILabOrderService, LabOrderService>();
             return services;
         }
     }

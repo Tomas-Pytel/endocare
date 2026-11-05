@@ -339,7 +339,10 @@ export const labOrders: LabOrder[] = [
     priority: "routine",
     fasting: true,
     requested_at: "2026-10-15T07:45:00.000Z",
-    items: [1, 2],
+    specimen_barcode: null,
+    collected_at: null,
+    collected_by_id: null,
+    code_ids: [1, 2],
   },
   {
     id: 5002,
@@ -353,7 +356,7 @@ export const labOrders: LabOrder[] = [
     specimen_barcode: "SK-2026-100002",
     collected_at: "2026-10-15T08:22:00.000Z",
     collected_by_id: users[2].id,
-    items: [1, 3],
+    code_ids: [1, 3],
   },
   {
     id: 5003,
@@ -367,7 +370,7 @@ export const labOrders: LabOrder[] = [
     specimen_barcode: "SK-2026-099876",
     collected_at: "2026-10-14T09:45:00.000Z",
     collected_by_id: users[2].id,
-    items: [2, 4],
+    code_ids: [2, 4],
   },
 ];
 
