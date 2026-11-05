@@ -23,10 +23,28 @@ namespace backend.Controllers.v1
         [Authorize(Roles = RoleCode.Doctor)]
         public async Task<ActionResult<IReadOnlyList<ClinicalDocumentResponse>>> GetClinicalDocuments(
             [FromQuery(Name = "encounter_id")] long? encounterId,
+            [FromQuery(Name = "patient_id")] long? patientId,
+            [FromQuery(Name = "author_id")] long? authorId,
             CancellationToken cancellationToken)
         {
             Result<IReadOnlyList<ClinicalDocumentResponse>> result =
-                await _clinicalDocumentService.GetClinicalDocumentsAsync(encounterId, cancellationToken);
+                await _clinicalDocumentService.GetClinicalDocumentsAsync(
+                    encounterId,
+                    patientId,
+                    authorId,
+                    cancellationToken);
+            return this.ToActionResult(result);
+        }
+
+        [HttpPost("clinical-documents/{id:long}/amendments")]
+        [Authorize(Roles = RoleCode.Doctor)]
+        public async Task<ActionResult<ClinicalDocumentResponse>> CreateAmendment(
+            long id,
+            CreateAmendmentRequest request,
+            CancellationToken cancellationToken)
+        {
+            Result<ClinicalDocumentResponse> result =
+                await _clinicalDocumentService.CreateAmendmentAsync(id, request, cancellationToken);
             return this.ToActionResult(result);
         }
 

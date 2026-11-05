@@ -27,6 +27,9 @@ namespace backend.Dtos
         [Required] List<int>? Icd10Ids,
         [Required] List<PrescriptionItemRequest>? Prescriptions);
 
+    public record CreateAmendmentRequest(
+        [Required][MaxLength(4000)] string? Note);
+
     public record ClinicalDocumentResponse(
         long Id,
         long PatientId,

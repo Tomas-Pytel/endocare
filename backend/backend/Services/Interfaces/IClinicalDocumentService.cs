@@ -7,6 +7,13 @@ namespace backend.Services.Interfaces
     {
         Task<Result<IReadOnlyList<ClinicalDocumentResponse>>> GetClinicalDocumentsAsync(
             long? encounterId,
+            long? patientId,
+            long? authorId,
+            CancellationToken cancellationToken);
+
+        Task<Result<ClinicalDocumentResponse>> CreateAmendmentAsync(
+            long documentId,
+            CreateAmendmentRequest request,
             CancellationToken cancellationToken);
 
         Task<Result<ClinicalDocumentResponse>> SaveDraftAsync(

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using Ardalis.Result;
 using backend.Data;
@@ -27,37 +28,153 @@ namespace backend.Services
 
         public async Task<Result<IReadOnlyList<ClinicalDocumentResponse>>> GetClinicalDocumentsAsync(
             long? encounterId,
+            long? patientId,
+            long? authorId,
             CancellationToken cancellationToken)
         {
-            if (!encounterId.HasValue)
+            if (!encounterId.HasValue && !patientId.HasValue && !authorId.HasValue)
             {
                 return Invalid<IReadOnlyList<ClinicalDocumentResponse>>(
                     "encounter_id",
-                    "An encounter ID is required.");
+                    "At least one filter (encounter_id, patient_id, author_id) is required.");
             }
 
-            var encounter = await _context.Encounters
-                .AsNoTracking()
-                .Where(candidate => candidate.Id == encounterId.Value)
-                .Select(candidate => new { candidate.Id, candidate.PatientId })
-                .FirstOrDefaultAsync(cancellationToken);
-            if (encounter is null)
+            long? encounterPatientId = null;
+            if (encounterId.HasValue)
             {
-                return Result<IReadOnlyList<ClinicalDocumentResponse>>.NotFound();
+                encounterPatientId = await _context.Encounters
+                    .AsNoTracking()
+                    .Where(candidate => candidate.Id == encounterId.Value)
+                    .Select(candidate => (long?)candidate.PatientId)
+                    .FirstOrDefaultAsync(cancellationToken);
+                if (!encounterPatientId.HasValue)
+                {
+                    return Result<IReadOnlyList<ClinicalDocumentResponse>>.NotFound();
+                }
             }
 
-            List<ClinicalDocument> documents = await _context.ClinicalDocuments
-                .AsNoTracking()
-                .Where(document => document.EncounterId == encounter.Id)
+            if (patientId.HasValue)
+            {
+                bool patientExists = await _context.Patients
+                    .AnyAsync(patient => patient.Id == patientId.Value, cancellationToken);
+                if (!patientExists)
+                {
+                    return Result<IReadOnlyList<ClinicalDocumentResponse>>.NotFound();
+                }
+            }
+
+            IQueryable<ClinicalDocument> documentsQuery = _context.ClinicalDocuments.AsNoTracking();
+            if (encounterId.HasValue)
+            {
+                documentsQuery = documentsQuery.Where(document => document.EncounterId == encounterId.Value);
+            }
+
+            if (patientId.HasValue)
+            {
+                documentsQuery = documentsQuery.Where(document => document.PatientId == patientId.Value);
+            }
+
+            if (authorId.HasValue)
+            {
+                documentsQuery = documentsQuery.Where(document => document.AuthorId == authorId.Value);
+            }
+
+            List<ClinicalDocument> documents = await documentsQuery
                 .OrderByDescending(document => document.CreatedAt)
                 .ThenByDescending(document => document.Id)
                 .ToListAsync(cancellationToken);
 
-            AddAuditLog(AuditAction.Read, "clinical_document", patientId: encounter.PatientId);
+            AddAuditLog(
+                AuditAction.Read,
+                "clinical_document",
+                patientId: patientId ?? encounterPatientId);
             await _context.SaveChangesAsync(cancellationToken);
 
             return Result<IReadOnlyList<ClinicalDocumentResponse>>.Success(
                 documents.Select(ToResponse).ToArray());
+        }
+
+        public async Task<Result<ClinicalDocumentResponse>> CreateAmendmentAsync(
+            long documentId,
+            CreateAmendmentRequest request,
+            CancellationToken cancellationToken)
+        {
+            string? note = TrimToNull(request.Note);
+            if (note is null)
+            {
+                return Invalid<ClinicalDocumentResponse>("note", "A note is required.");
+            }
+
+            await using var transaction =
+                await _context.Database.BeginTransactionAsync(cancellationToken);
+
+            ClinicalDocument? originalDocument = await _context.ClinicalDocuments
+                .FirstOrDefaultAsync(document => document.Id == documentId, cancellationToken);
+            if (originalDocument is null)
+            {
+                return Result<ClinicalDocumentResponse>.NotFound();
+            }
+
+            if (originalDocument.Status != ClinicalDocumentStatus.Final)
+            {
+                return Result<ClinicalDocumentResponse>.Conflict(
+                    "Only final clinical documents can be amended.");
+            }
+
+            bool hasNewerVersion = await _context.ClinicalDocuments
+                .AsNoTracking()
+                .AnyAsync(
+                    document => document.Id != originalDocument.Id
+                        && document.PreviousId == originalDocument.Id,
+                    cancellationToken);
+            if (hasNewerVersion)
+            {
+                return Result<ClinicalDocumentResponse>.Conflict(
+                    "Only the latest version of a clinical document can be amended.");
+            }
+
+            StoredClinicalDocument storedDocument =
+                JsonSerializer.Deserialize<StoredClinicalDocument>(originalDocument.Content, JsonOptions)
+                ?? throw new InvalidOperationException("The clinical document content is invalid.");
+
+            DateTimeOffset signedAt = DateTimeOffset.UtcNow;
+            TimeZoneInfo timeZone = TimeZoneInfo.FindSystemTimeZoneById("Europe/Bratislava");
+            string date = TimeZoneInfo.ConvertTime(signedAt, timeZone)
+                .ToString("dd.MM.yyyy", CultureInfo.InvariantCulture);
+            string amendment = $"[DODATOK {date}]: {note}";
+            storedDocument.Evaluation = storedDocument.Evaluation is null
+                ? amendment
+                : $"{storedDocument.Evaluation}\n\n{amendment}";
+
+            var amendedDocument = new ClinicalDocument
+            {
+                PatientId = originalDocument.PatientId,
+                EncounterId = originalDocument.EncounterId,
+                AuthorId = GetUserId(),
+                PreviousId = originalDocument.Id,
+                Version = originalDocument.Version + 1,
+                Status = ClinicalDocumentStatus.Final,
+                SignedAt = signedAt,
+                Content = JsonSerializer.Serialize(storedDocument, JsonOptions)
+            };
+            _context.ClinicalDocuments.Add(amendedDocument);
+            await _context.SaveChangesAsync(cancellationToken);
+
+            AddAuditLog(
+                AuditAction.Create,
+                "clinical_document",
+                amendedDocument.Id,
+                amendedDocument.PatientId,
+                new
+                {
+                    encounter_id = amendedDocument.EncounterId,
+                    previous_id = originalDocument.Id,
+                    version = amendedDocument.Version
+                });
+            await _context.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+
+            return Result<ClinicalDocumentResponse>.Success(ToResponse(amendedDocument));
         }
 
         public async Task<Result<ClinicalDocumentResponse>> SaveDraftAsync(
