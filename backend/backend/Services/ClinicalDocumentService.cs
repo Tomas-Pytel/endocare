@@ -1,0 +1,621 @@
+using System.Text.Json;
+using Ardalis.Result;
+using backend.Data;
+using backend.Dtos;
+using backend.Extensions;
+using backend.Models;
+using backend.Services.Interfaces;
+using Microsoft.EntityFrameworkCore;
+
+namespace backend.Services
+{
+    public class ClinicalDocumentService : IClinicalDocumentService
+    {
+        private static readonly JsonSerializerOptions JsonOptions = new()
+        {
+            PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower
+        };
+
+        private readonly AppDbContext _context;
+        private readonly IHttpContextAccessor _httpContextAccessor;
+
+        public ClinicalDocumentService(AppDbContext context, IHttpContextAccessor httpContextAccessor)
+        {
+            _context = context;
+            _httpContextAccessor = httpContextAccessor;
+        }
+
+        public async Task<Result<IReadOnlyList<ClinicalDocumentResponse>>> GetClinicalDocumentsAsync(
+            long? encounterId,
+            CancellationToken cancellationToken)
+        {
+            if (!encounterId.HasValue)
+            {
+                return Invalid<IReadOnlyList<ClinicalDocumentResponse>>(
+                    "encounter_id",
+                    "An encounter ID is required.");
+            }
+
+            var encounter = await _context.Encounters
+                .AsNoTracking()
+                .Where(candidate => candidate.Id == encounterId.Value)
+                .Select(candidate => new { candidate.Id, candidate.PatientId })
+                .FirstOrDefaultAsync(cancellationToken);
+            if (encounter is null)
+            {
+                return Result<IReadOnlyList<ClinicalDocumentResponse>>.NotFound();
+            }
+
+            List<ClinicalDocument> documents = await _context.ClinicalDocuments
+                .AsNoTracking()
+                .Where(document => document.EncounterId == encounter.Id)
+                .OrderByDescending(document => document.CreatedAt)
+                .ThenByDescending(document => document.Id)
+                .ToListAsync(cancellationToken);
+
+            AddAuditLog(AuditAction.Read, "clinical_document", patientId: encounter.PatientId);
+            await _context.SaveChangesAsync(cancellationToken);
+
+            return Result<IReadOnlyList<ClinicalDocumentResponse>>.Success(
+                documents.Select(ToResponse).ToArray());
+        }
+
+        public async Task<Result<ClinicalDocumentResponse>> SaveDraftAsync(
+            long encounterId,
+            SaveClinicalDocumentRequest request,
+            CancellationToken cancellationToken)
+        {
+            await using var transaction =
+                await _context.Database.BeginTransactionAsync(cancellationToken);
+
+            Encounter? encounter = await _context.Encounters
+                .FirstOrDefaultAsync(candidate => candidate.Id == encounterId, cancellationToken);
+            if (encounter is null)
+            {
+                return Result<ClinicalDocumentResponse>.NotFound();
+            }
+
+            Result<ClinicalDocumentResponse>? stateError =
+                await ValidateEncounterStateAsync(encounter, cancellationToken);
+            if (stateError is not null)
+            {
+                return stateError;
+            }
+
+            (string Identifier, string ErrorMessage)? validationError =
+                await ValidateRequestAsync(request, encounter.PatientId, cancellationToken);
+            if (validationError is not null)
+            {
+                return Invalid<ClinicalDocumentResponse>(
+                    validationError.Value.Identifier,
+                    validationError.Value.ErrorMessage);
+            }
+
+            long authorId = GetUserId();
+            ClinicalDocument? document = await _context.ClinicalDocuments
+                .FirstOrDefaultAsync(
+                    candidate => candidate.EncounterId == encounter.Id
+                        && candidate.Status == ClinicalDocumentStatus.Draft,
+                    cancellationToken);
+            bool isNewDocument = document is null;
+            if (document is null)
+            {
+                document = new ClinicalDocument
+                {
+                    PatientId = encounter.PatientId,
+                    EncounterId = encounter.Id,
+                    AuthorId = authorId,
+                    Status = ClinicalDocumentStatus.Draft,
+                    Version = 1
+                };
+                _context.ClinicalDocuments.Add(document);
+            }
+
+            document.Content = SerializeContent(request);
+            document.AuthorId = authorId;
+            await _context.SaveChangesAsync(cancellationToken);
+
+            AddAuditLog(
+                isNewDocument ? AuditAction.Create : AuditAction.Update,
+                "clinical_document",
+                document.Id,
+                encounter.PatientId,
+                new { encounter_id = encounter.Id, status = document.Status });
+            await _context.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+
+            return Result<ClinicalDocumentResponse>.Success(ToResponse(document));
+        }
+
+        public async Task<Result<ClinicalDocumentResponse>> FinishEncounterAsync(
+            long encounterId,
+            SaveClinicalDocumentRequest request,
+            CancellationToken cancellationToken)
+        {
+            await using var transaction =
+                await _context.Database.BeginTransactionAsync(cancellationToken);
+
+            Encounter? encounter = await _context.Encounters
+                .FirstOrDefaultAsync(candidate => candidate.Id == encounterId, cancellationToken);
+            if (encounter is null)
+            {
+                return Result<ClinicalDocumentResponse>.NotFound();
+            }
+
+            Result<ClinicalDocumentResponse>? stateError =
+                await ValidateEncounterStateAsync(encounter, cancellationToken);
+            if (stateError is not null)
+            {
+                return stateError;
+            }
+
+            (string Identifier, string ErrorMessage)? validationError =
+                await ValidateRequestAsync(request, encounter.PatientId, cancellationToken);
+            if (validationError is not null)
+            {
+                return Invalid<ClinicalDocumentResponse>(
+                    validationError.Value.Identifier,
+                    validationError.Value.ErrorMessage);
+            }
+
+            long authorId = GetUserId();
+            List<int> icd10Ids = request.Icd10Ids!;
+            List<PrescriptionItemRequest> prescriptions = NormalizePrescriptions(request.Prescriptions!);
+
+            List<Condition> activeConditions = await _context.Conditions
+                .Where(condition => condition.PatientId == encounter.PatientId
+                    && condition.ClinicalStatus == ConditionStatus.Active)
+                .ToListAsync(cancellationToken);
+
+            HashSet<int> selectedIcd10Ids = icd10Ids.ToHashSet();
+            List<Condition> resolvedConditions = activeConditions
+                .Where(condition => !selectedIcd10Ids.Contains(condition.Icd10Id))
+                .ToList();
+            foreach (Condition condition in resolvedConditions)
+            {
+                condition.ClinicalStatus = ConditionStatus.Resolved;
+            }
+
+            HashSet<int> activeIcd10Ids = activeConditions
+                .Where(condition => selectedIcd10Ids.Contains(condition.Icd10Id))
+                .Select(condition => condition.Icd10Id)
+                .ToHashSet();
+            List<Condition> newConditions = icd10Ids
+                .Where(icd10Id => !activeIcd10Ids.Contains(icd10Id))
+                .Select(icd10Id => new Condition
+                {
+                    PatientId = encounter.PatientId,
+                    Icd10Id = icd10Id,
+                    ClinicalStatus = ConditionStatus.Active,
+                    OnsetDate = DateOnly.FromDateTime(DateTime.UtcNow),
+                    RecordedById = authorId
+                })
+                .ToList();
+            _context.Conditions.AddRange(newConditions);
+            await _context.SaveChangesAsync(cancellationToken);
+
+            List<Condition> selectedConditions = activeConditions
+                .Where(condition => selectedIcd10Ids.Contains(condition.Icd10Id))
+                .Concat(newConditions)
+                .ToList();
+            long[] conditionIds = selectedConditions
+                .Select(condition => condition.Id)
+                .OrderBy(id => id)
+                .ToArray();
+
+            HashSet<long> existingConditionIds = await _context.EncounterDiagnoses
+                .Where(diagnosis => diagnosis.EncounterId == encounter.Id
+                    && conditionIds.Contains(diagnosis.ConditionId))
+                .Select(diagnosis => diagnosis.ConditionId)
+                .ToHashSetAsync(cancellationToken);
+            List<EncounterDiagnosis> newDiagnoses = selectedConditions
+                .Where(condition => !existingConditionIds.Contains(condition.Id))
+                .Select(condition => new EncounterDiagnosis
+                {
+                    EncounterId = encounter.Id,
+                    ConditionId = condition.Id
+                })
+                .ToList();
+            _context.EncounterDiagnoses.AddRange(newDiagnoses);
+
+            List<MedicationRequest> medicationRequests = prescriptions
+                .Select(prescription => new MedicationRequest
+                {
+                    PatientId = encounter.PatientId,
+                    EncounterId = encounter.Id,
+                    PrescriberId = authorId,
+                    DrugId = prescription.DrugId!.Value,
+                    DosageText = prescription.DosageText!,
+                    Packs = prescription.Packs!.Value,
+                    IsChronic = prescription.IsChronic,
+                    PreviousRequestId = prescription.PreviousRequestId,
+                    Status = MedicationStatus.Active
+                })
+                .ToList();
+            _context.MedicationRequests.AddRange(medicationRequests);
+
+            ClinicalDocument? document = await _context.ClinicalDocuments
+                .FirstOrDefaultAsync(
+                    candidate => candidate.EncounterId == encounter.Id
+                        && candidate.Status == ClinicalDocumentStatus.Draft,
+                    cancellationToken);
+            bool isNewDocument = document is null;
+            if (document is null)
+            {
+                document = new ClinicalDocument
+                {
+                    PatientId = encounter.PatientId,
+                    EncounterId = encounter.Id,
+                    Version = 1
+                };
+                _context.ClinicalDocuments.Add(document);
+            }
+
+            document.Content = SerializeContent(request);
+            document.AuthorId = authorId;
+            document.Status = ClinicalDocumentStatus.Final;
+            document.SignedAt = DateTimeOffset.UtcNow;
+
+            encounter.Status = EncounterStatus.Finished;
+            Appointment? appointment = null;
+            if (encounter.AppointmentId.HasValue)
+            {
+                appointment = await _context.Appointments
+                    .FirstOrDefaultAsync(
+                        candidate => candidate.Id == encounter.AppointmentId.Value,
+                        cancellationToken);
+                if (appointment?.Status == AppointmentStatus.Arrived)
+                {
+                    appointment.Status = AppointmentStatus.Fulfilled;
+                }
+                else
+                {
+                    appointment = null;
+                }
+            }
+
+            await _context.SaveChangesAsync(cancellationToken);
+
+            AddAuditLog(
+                isNewDocument ? AuditAction.Create : AuditAction.Update,
+                "clinical_document",
+                document.Id,
+                encounter.PatientId,
+                new
+                {
+                    encounter_id = encounter.Id,
+                    status = ClinicalDocumentStatus.Final,
+                    condition_ids = conditionIds,
+                    resolved_condition_ids = resolvedConditions
+                        .Select(condition => condition.Id)
+                        .OrderBy(id => id)
+                        .ToArray(),
+                    medication_request_ids = medicationRequests
+                        .Select(medicationRequest => medicationRequest.Id)
+                        .ToArray()
+                });
+            AddAuditLog(
+                AuditAction.Update,
+                "encounter",
+                encounter.Id,
+                encounter.PatientId,
+                new { status = encounter.Status });
+
+            if (appointment is not null)
+            {
+                AddAuditLog(
+                    AuditAction.Update,
+                    "appointment",
+                    appointment.Id,
+                    appointment.PatientId,
+                    new { status = appointment.Status });
+            }
+
+            await _context.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+
+            return Result<ClinicalDocumentResponse>.Success(ToResponse(document));
+        }
+
+        public async Task<Result<IReadOnlyList<ConditionResponse>>> GetPatientConditionsAsync(
+            long patientId,
+            CancellationToken cancellationToken)
+        {
+            bool patientExists = await _context.Patients
+                .AnyAsync(patient => patient.Id == patientId, cancellationToken);
+            if (!patientExists)
+            {
+                return Result<IReadOnlyList<ConditionResponse>>.NotFound();
+            }
+
+            List<Condition> conditions = await _context.Conditions
+                .AsNoTracking()
+                .Where(condition => condition.PatientId == patientId)
+                .OrderByDescending(condition => condition.RecordedAt)
+                .ToListAsync(cancellationToken);
+
+            AddAuditLog(AuditAction.Read, "condition", patientId: patientId);
+            await _context.SaveChangesAsync(cancellationToken);
+
+            return Result<IReadOnlyList<ConditionResponse>>.Success(
+                conditions.Select(ToResponse).ToArray());
+        }
+
+        public async Task<Result<IReadOnlyList<MedicationRequestResponse>>> GetPatientMedicationRequestsAsync(
+            long patientId,
+            CancellationToken cancellationToken)
+        {
+            bool patientExists = await _context.Patients
+                .AnyAsync(patient => patient.Id == patientId, cancellationToken);
+            if (!patientExists)
+            {
+                return Result<IReadOnlyList<MedicationRequestResponse>>.NotFound();
+            }
+
+            List<MedicationRequest> medicationRequests = await _context.MedicationRequests
+                .AsNoTracking()
+                .Where(request => request.PatientId == patientId)
+                .OrderByDescending(request => request.CreatedAt)
+                .ToListAsync(cancellationToken);
+
+            AddAuditLog(AuditAction.Read, "medication_request", patientId: patientId);
+            await _context.SaveChangesAsync(cancellationToken);
+
+            return Result<IReadOnlyList<MedicationRequestResponse>>.Success(
+                medicationRequests.Select(ToResponse).ToArray());
+        }
+
+        private async Task<Result<ClinicalDocumentResponse>?> ValidateEncounterStateAsync(
+            Encounter encounter,
+            CancellationToken cancellationToken)
+        {
+            if (encounter.Status != EncounterStatus.InProgress)
+            {
+                return Result<ClinicalDocumentResponse>.Conflict(
+                    "Only in-progress encounters can be saved or finished.");
+            }
+
+            bool hasFinalDocument = await _context.ClinicalDocuments
+                .AnyAsync(document => document.EncounterId == encounter.Id
+                    && document.Status == ClinicalDocumentStatus.Final,
+                    cancellationToken);
+            return hasFinalDocument
+                ? Result<ClinicalDocumentResponse>.Conflict(
+                    "The encounter already has a final clinical document.")
+                : null;
+        }
+
+        private async Task<(string Identifier, string ErrorMessage)?> ValidateRequestAsync(
+            SaveClinicalDocumentRequest request,
+            long patientId,
+            CancellationToken cancellationToken)
+        {
+            if (request.Content is null)
+            {
+                return ("content", "Clinical document content is required.");
+            }
+
+            if (request.Icd10Ids is null)
+            {
+                return ("icd10_ids", "ICD-10 IDs are required.");
+            }
+
+            if (request.Prescriptions is null)
+            {
+                return ("prescriptions", "Prescriptions are required.");
+            }
+
+            if (request.Icd10Ids.Distinct().Count() != request.Icd10Ids.Count)
+            {
+                return ("icd10_ids", "ICD-10 IDs must be unique.");
+            }
+
+            int[] existingIcd10Ids = await _context.Icd10Codes
+                .Where(code => request.Icd10Ids.Contains(code.Id))
+                .Select(code => code.Id)
+                .ToArrayAsync(cancellationToken);
+            if (existingIcd10Ids.Length != request.Icd10Ids.Count)
+            {
+                return ("icd10_ids", "One or more ICD-10 IDs do not exist.");
+            }
+
+            if (request.Prescriptions.Any(prescription => prescription is null))
+            {
+                return ("prescriptions", "Prescription items cannot be null.");
+            }
+
+            if (request.Prescriptions.Any(prescription => !prescription.DrugId.HasValue))
+            {
+                return ("prescriptions.drug_id", "A drug ID is required for every prescription.");
+            }
+
+            int[] drugIds = request.Prescriptions
+                .Select(prescription => prescription.DrugId!.Value)
+                .ToArray();
+            if (drugIds.Distinct().Count() != drugIds.Length)
+            {
+                return ("prescriptions.drug_id", "Drug IDs must be unique.");
+            }
+
+            int[] existingDrugIds = await _context.Drugs
+                .Where(drug => drugIds.Contains(drug.Id))
+                .Select(drug => drug.Id)
+                .ToArrayAsync(cancellationToken);
+            if (existingDrugIds.Length != drugIds.Length)
+            {
+                return ("prescriptions.drug_id", "One or more drugs do not exist.");
+            }
+
+            if (request.Prescriptions.Any(
+                    prescription => string.IsNullOrWhiteSpace(TrimToNull(prescription.DosageText))))
+            {
+                return ("prescriptions.dosage_text", "Dosage text is required.");
+            }
+
+            long[] previousRequestIds = request.Prescriptions
+                .Where(prescription => prescription.PreviousRequestId.HasValue)
+                .Select(prescription => prescription.PreviousRequestId!.Value)
+                .Distinct()
+                .ToArray();
+            if (previousRequestIds.Length > 0)
+            {
+                int matchingPreviousRequests = await _context.MedicationRequests
+                    .CountAsync(previousRequest => previousRequestIds.Contains(previousRequest.Id)
+                        && previousRequest.PatientId == patientId,
+                        cancellationToken);
+                if (matchingPreviousRequests != previousRequestIds.Length)
+                {
+                    return (
+                        "prescriptions.previous_request_id",
+                        "A previous request must exist and belong to the same patient.");
+                }
+            }
+
+            return null;
+        }
+
+        private void AddAuditLog(
+            string action,
+            string resourceType,
+            long? resourceId = null,
+            long? patientId = null,
+            object? detail = null)
+        {
+            var httpContext = _httpContextAccessor.HttpContext
+                ?? throw new InvalidOperationException("An HTTP context is required to create an audit log.");
+
+            _context.AddAuditLog(httpContext, action, resourceType, resourceId, patientId, detail);
+        }
+
+        private long GetUserId()
+        {
+            return _httpContextAccessor.HttpContext?.User.GetUserId()
+                ?? throw new InvalidOperationException("An HTTP context is required to identify the user.");
+        }
+
+        private static string SerializeContent(SaveClinicalDocumentRequest request)
+        {
+            ClinicalDocumentContentDto content = NormalizeContent(request.Content!);
+            List<PrescriptionItemRequest> prescriptions = NormalizePrescriptions(request.Prescriptions!);
+            var storedDocument = new StoredClinicalDocument
+            {
+                Anamnesis = content.Anamnesis,
+                Objective = content.Objective,
+                Evaluation = content.Evaluation,
+                Recommendations = content.Recommendations,
+                Usg = content.Usg,
+                Icd10Ids = request.Icd10Ids!,
+                Prescriptions = prescriptions
+            };
+
+            return JsonSerializer.Serialize(storedDocument, JsonOptions);
+        }
+
+        private static ClinicalDocumentContentDto NormalizeContent(ClinicalDocumentContentDto content)
+        {
+            UsgContentDto? usg = content.Usg is null
+                ? null
+                : content.Usg with { Findings = TrimToNull(content.Usg.Findings) };
+
+            return content with
+            {
+                Anamnesis = TrimToNull(content.Anamnesis),
+                Objective = TrimToNull(content.Objective),
+                Evaluation = TrimToNull(content.Evaluation),
+                Recommendations = TrimToNull(content.Recommendations),
+                Usg = usg
+            };
+        }
+
+        private static List<PrescriptionItemRequest> NormalizePrescriptions(
+            IEnumerable<PrescriptionItemRequest> prescriptions)
+        {
+            return prescriptions
+                .Select(prescription => prescription with
+                {
+                    DosageText = TrimToNull(prescription.DosageText)
+                })
+                .ToList();
+        }
+
+        private static string? TrimToNull(string? value)
+        {
+            return string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+        }
+
+        private static Result<T> Invalid<T>(string identifier, string errorMessage)
+        {
+            return Result<T>.Invalid(new ValidationError(identifier, errorMessage));
+        }
+
+        private static ClinicalDocumentResponse ToResponse(ClinicalDocument document)
+        {
+            StoredClinicalDocument storedDocument =
+                JsonSerializer.Deserialize<StoredClinicalDocument>(document.Content, JsonOptions)
+                ?? throw new InvalidOperationException("The clinical document content is invalid.");
+
+            ClinicalDocumentContentDto content = new(
+                storedDocument.Anamnesis,
+                storedDocument.Objective,
+                storedDocument.Evaluation,
+                storedDocument.Recommendations,
+                storedDocument.Usg);
+
+            return new ClinicalDocumentResponse(
+                document.Id,
+                document.PatientId,
+                document.EncounterId,
+                document.AuthorId,
+                document.PreviousId,
+                document.Status,
+                content,
+                storedDocument.Icd10Ids
+                    ?? throw new InvalidOperationException("The clinical document ICD-10 list is missing."),
+                storedDocument.Prescriptions
+                    ?? throw new InvalidOperationException("The clinical document prescription list is missing."),
+                document.SignedAt,
+                document.Version,
+                document.CreatedAt);
+        }
+
+        private static ConditionResponse ToResponse(Condition condition)
+        {
+            return new ConditionResponse(
+                condition.Id,
+                condition.PatientId,
+                condition.Icd10Id,
+                condition.ClinicalStatus,
+                condition.OnsetDate,
+                condition.Note,
+                condition.RecordedById,
+                condition.RecordedAt);
+        }
+
+        private static MedicationRequestResponse ToResponse(MedicationRequest request)
+        {
+            return new MedicationRequestResponse(
+                request.Id,
+                request.PatientId,
+                request.EncounterId,
+                request.PrescriberId,
+                request.DrugId,
+                request.PreviousRequestId,
+                request.Status,
+                request.DosageText,
+                request.Packs,
+                request.IsChronic,
+                request.CreatedAt);
+        }
+
+        private sealed class StoredClinicalDocument
+        {
+            public string? Anamnesis { get; set; }
+            public string? Objective { get; set; }
+            public string? Evaluation { get; set; }
+            public string? Recommendations { get; set; }
+            public UsgContentDto? Usg { get; set; }
+            public List<int>? Icd10Ids { get; set; } = [];
+            public List<PrescriptionItemRequest>? Prescriptions { get; set; } = [];
+        }
+    }
+}
