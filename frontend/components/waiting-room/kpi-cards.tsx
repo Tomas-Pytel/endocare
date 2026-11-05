@@ -151,7 +151,7 @@ export const KpiCards = ({
                 variant="caption"
                 sx={{ fontWeight: 700, color: "#9F1239" }}
               >
-                Dnes neprišli (No-show)
+                Dnes neprišli
               </Typography>
               <Box
                 sx={{
