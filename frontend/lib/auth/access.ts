@@ -26,7 +26,6 @@ export function getHomePath(role: RoleCode): string {
 }
 
 interface NavigationCounts {
-  waitingCount: number;
   pendingLabCount: number;
 }
 
@@ -34,7 +33,7 @@ export function getNavItems(
   role: RoleCode,
   counts: NavigationCounts,
 ): NavItem[] {
-  const { waitingCount, pendingLabCount } = counts;
+  const { pendingLabCount } = counts;
 
   const navigation: Record<RoleCode, NavItem[]> = {
     RECEPTION: [
@@ -42,7 +41,6 @@ export function getNavItems(
         id: "cakaren",
         label: "Čakáreň",
         icon: Clock,
-        count: waitingCount,
       },
       {
         id: "pacienti",
@@ -61,7 +59,6 @@ export function getNavItems(
         id: "cakaren",
         label: "Čakáreň",
         icon: Clock,
-        count: waitingCount,
       },
       {
         id: "pacienti",
@@ -96,7 +93,6 @@ export function getNavItems(
         id: "cakaren",
         label: "Moja čakáreň",
         icon: Clock,
-        count: waitingCount,
       },
       {
         id: "pacient-karta",

@@ -209,8 +209,9 @@ export const KpiCards = ({
                 <span>
                   {patients.find(
                     (p) => p.id === noShowAppointments[0]?.patient_id,
-                  )?.family_name || "Stanislav Hudák"}{" "}
-                  (10:30)
+                  )?.family_name || "Neznámy pacient"}
+                  {noShowAppointments.length > 1 &&
+                    ` +${noShowAppointments.length - 1} ďalší`}
                 </span>
               ) : (
                 "100% účasť objednaných"
