@@ -88,7 +88,7 @@ export async function bookCalendarSlot(
     booked_by_id: signedUser.id,
     status: "booked",
     reason,
-    note,
+    note: note ?? null,
     created_at: new Date().toISOString(),
   };
   calendarAppointments = [...calendarAppointments, newAppointment];

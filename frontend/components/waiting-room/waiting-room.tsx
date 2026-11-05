@@ -8,7 +8,7 @@ import { WaitingRoomTable } from "@/components/waiting-room/waiting-room-table";
 import { AddPatientModal } from "@/components/waiting-room/add-patient-modal";
 import { WaitingRoomStatsChart } from "@/components/waiting-room/waiting-room-stats-chart";
 import { ConfirmModal } from "../common/confirm-modal";
-import { getAppointments } from "@/services/appointment.service";
+import { getAppointmentsForDay } from "@/services/appointment.service";
 import {
   addEncounterToWaitingRoom,
   cancelEncounter,
@@ -18,6 +18,7 @@ import {
 import { getPatients } from "@/services/patient.service";
 import { getCurrentUser, getDoctors } from "@/services/user.service";
 import { signedUser } from "@/mock/data";
+import { getLocalDateKey } from "@/utils/formatters";
 
 const getErrorMessage = (error: unknown, fallback: string) =>
   error instanceof Error ? error.message : fallback;
@@ -44,7 +45,7 @@ export const WaitingRoom = () => {
       getDoctors(),
       getPatients(),
       getEncounters(),
-      getAppointments(),
+      getAppointmentsForDay(getLocalDateKey()),
     ])
       .then(
         ([
@@ -92,7 +93,7 @@ export const WaitingRoom = () => {
       getDoctors(),
       getPatients(),
       getEncounters(),
-      getAppointments(),
+      getAppointmentsForDay(getLocalDateKey()),
     ]);
     setCurrentUser(loadedCurrentUser);
     setDoctors(loadedDoctors);
