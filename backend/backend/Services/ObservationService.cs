@@ -98,6 +98,82 @@ namespace backend.Services
                     .ToArray());
         }
 
+        public async Task<Result<IEnumerable<ObservationResponse>>> RecordLabResultsAsync(
+            long labOrderId,
+            RecordLabResultsRequest request,
+            CancellationToken cancellationToken)
+        {
+            LabOrder? labOrder = await _context.LabOrders
+                .Include(order => order.Items)
+                    .ThenInclude(item => item.Code)
+                .FirstOrDefaultAsync(order => order.Id == labOrderId, cancellationToken);
+            if (labOrder is null)
+            {
+                return Result<IEnumerable<ObservationResponse>>.NotFound();
+            }
+
+            if (labOrder.Status != LabOrderStatus.Active || labOrder.CollectedAt is null)
+            {
+                return Result<IEnumerable<ObservationResponse>>.Conflict(
+                    "Results can only be recorded for active lab orders with a collected specimen.");
+            }
+
+            List<RecordObservationItem> items = request.Items ?? [];
+            if (items.Count == 0)
+            {
+                return Invalid("items", "At least one observation item is required.");
+            }
+
+            short[] requestedCodeIds = items.Select(item => item.CodeId!.Value).ToArray();
+            short[] labOrderCodeIds = labOrder.Items.Select(item => item.CodeId).ToArray();
+            if (requestedCodeIds.Distinct().Count() != requestedCodeIds.Length
+                || requestedCodeIds.Length != labOrderCodeIds.Length
+                || !requestedCodeIds.ToHashSet().SetEquals(labOrderCodeIds))
+            {
+                return Invalid(
+                    "items",
+                    "Result code IDs must be unique and match the lab order exactly.");
+            }
+
+            long performerId = _httpContextAccessor.HttpContext?.User.GetUserId()
+                ?? throw new InvalidOperationException("An HTTP context is required to record observations.");
+            List<Observation> observations = items
+                .Select(item => new Observation
+                {
+                    PatientId = labOrder.PatientId,
+                    EncounterId = labOrder.EncounterId,
+                    LabOrderId = labOrder.Id,
+                    CodeId = item.CodeId!.Value,
+                    ValueNum = item.ValueNum,
+                    EffectiveAt = labOrder.CollectedAt.Value,
+                    PerformerId = performerId,
+                    Status = ObservationStatus.Final
+                })
+                .ToList();
+
+            _context.Observations.AddRange(observations);
+            labOrder.Status = LabOrderStatus.Completed;
+            await _context.SaveChangesAsync(cancellationToken);
+
+            AddAuditLog(
+                AuditAction.Create,
+                "observation",
+                patientId: labOrder.PatientId,
+                detail: new
+                {
+                    lab_order_id = labOrder.Id,
+                    observation_ids = observations.Select(observation => observation.Id).ToArray()
+                });
+            await _context.SaveChangesAsync(cancellationToken);
+
+            return Result<IEnumerable<ObservationResponse>>.Success(
+                observations.Select(observation =>
+                    ToResponse(observation, labOrder.Items
+                        .Single(item => item.CodeId == observation.CodeId)
+                        .Code!.Code))
+                    .ToArray());
+        }
+
         public async Task<Result<IEnumerable<ObservationResponse>>> GetPatientObservationsAsync(
             long patientId,
             string? category,
@@ -157,6 +233,7 @@ namespace backend.Services
                 observation.Id,
                 observation.PatientId,
                 observation.EncounterId,
+                observation.LabOrderId,
                 observation.CodeId,
                 code,
                 observation.ValueNum,

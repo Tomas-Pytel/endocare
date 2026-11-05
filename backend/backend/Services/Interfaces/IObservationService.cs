@@ -10,6 +10,11 @@ namespace backend.Services.Interfaces
             RecordVitalsRequest request,
             CancellationToken cancellationToken);
 
+        Task<Result<IEnumerable<ObservationResponse>>> RecordLabResultsAsync(
+            long labOrderId,
+            RecordLabResultsRequest request,
+            CancellationToken cancellationToken);
+
         Task<Result<IEnumerable<ObservationResponse>>> GetPatientObservationsAsync(
             long patientId,
             string? category,
