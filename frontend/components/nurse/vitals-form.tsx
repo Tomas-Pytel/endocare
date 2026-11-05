@@ -1,14 +1,30 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
-import { getEncounters } from "@/services/encounter.service";
+import { getEncountersForDay } from "@/services/encounter.service";
 import { getPatients } from "@/services/patient.service";
-import { getVitalObservations, recordVitals } from "@/services/vitals.service";
-import type { Encounter, Patient, VitalObservation } from "@/types/common";
-import { formatDate, formatTime, maskRc } from "../../utils/formatters";
+import { getObservationCodes } from "@/services/lab-order.service";
+import {
+  getPatientVitals,
+  recordVitals,
+} from "@/services/vitals.service";
+import type {
+  Encounter,
+  ObservationCode,
+  ObservationInterpretation,
+  Patient,
+  VitalObservation,
+} from "@/types/common";
+import {
+  formatDate,
+  formatTime,
+  getLocalDateKey,
+  maskRc,
+} from "../../utils/formatters";
 import { Activity, AlertTriangle, Check, Heart, Scale } from "lucide-react";
 import {
   VitalsFormInput,
@@ -16,32 +32,107 @@ import {
   vitalsSchema,
 } from "../../schemas/vitals.schema";
 
+const VITAL_FIELD_CODES: {
+  field: keyof VitalsFormValues;
+  code: string;
+}[] = [
+  { field: "weight", code: "29463-7" },
+  { field: "height", code: "8302-2" },
+  { field: "sys", code: "8480-6" },
+  { field: "dia", code: "8462-4" },
+  { field: "pulse", code: "8867-4" },
+];
+
+type VitalHistoryGroup = {
+  time: string;
+  weight?: number;
+  height?: number;
+  sys?: number;
+  dia?: number;
+  pulse?: number;
+  sysInterpretation?: ObservationInterpretation | null;
+  diaInterpretation?: ObservationInterpretation | null;
+  pulseInterpretation?: ObservationInterpretation | null;
+};
+
+type VitalHistoryResult = {
+  key: string;
+  observations: VitalObservation[];
+  error: string | null;
+};
+
 export const VitalsForm = () => {
+  const searchParams = useSearchParams();
+  const encounterIdParam = searchParams.get("encounter_id");
+  const parsedEncounterId =
+    encounterIdParam === null ? null : Number(encounterIdParam);
+  const requestedEncounterId =
+    parsedEncounterId !== null &&
+    Number.isSafeInteger(parsedEncounterId) &&
+    parsedEncounterId > 0
+      ? parsedEncounterId
+      : null;
   const [encounters, setEncounters] = useState<Encounter[]>([]);
   const [patients, setPatients] = useState<Patient[]>([]);
-  const [observations, setObservations] = useState<VitalObservation[]>([]);
+  const [vitalCodes, setVitalCodes] = useState<ObservationCode[]>([]);
+  const [historyResult, setHistoryResult] =
+    useState<VitalHistoryResult | null>(null);
   const [activeEncId, setActiveEncId] = useState<number | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [loadAttempt, setLoadAttempt] = useState(0);
+  const [historyAttempt, setHistoryAttempt] = useState(0);
+  const [encounterWarning, setEncounterWarning] = useState<string | null>(
+    null,
+  );
 
   useEffect(() => {
     let isActive = true;
 
-    void Promise.all([getEncounters(), getPatients(), getVitalObservations()])
-      .then(([loadedEncounters, loadedPatients, loadedObservations]) => {
+    void Promise.all([
+      getEncountersForDay(getLocalDateKey()),
+      getPatients(),
+      getObservationCodes(),
+    ])
+      .then(([loadedEncounters, loadedPatients, loadedCodes]) => {
         if (!isActive) return;
-        setEncounters(loadedEncounters);
-        setPatients(loadedPatients);
-        setObservations(loadedObservations);
-        setActiveEncId(
-          loadedEncounters.find(
-            (encounter) =>
-              encounter.status === "arrived" ||
-              encounter.status === "in_progress",
-          )?.id ?? null,
+        const activeEncounters = loadedEncounters.filter(
+          (encounter) =>
+            encounter.status === "arrived" ||
+            encounter.status === "in_progress",
         );
+        const vitalCodes = loadedCodes.filter(
+          (code) => code.category === "vital-signs",
+        );
+        const missingCodes = VITAL_FIELD_CODES.filter(
+          ({ code }) => !vitalCodes.some((item) => item.code === code),
+        );
+        if (missingCodes.length > 0) {
+          throw new Error(
+            `Chýbajú kódy vitálnych funkcií: ${missingCodes
+              .map(({ code }) => code)
+              .join(", ")}`,
+          );
+        }
+
+        setEncounters(activeEncounters);
+        setPatients(loadedPatients);
+        setVitalCodes(vitalCodes);
+        const requestedEncounter = activeEncounters.find(
+          (encounter) => encounter.id === requestedEncounterId,
+        );
+        if (requestedEncounterId !== null && !requestedEncounter) {
+          setActiveEncId(null);
+          setEncounterWarning(
+            "Návšteva z čakárne už nie je aktívna. Vyberte pacienta zo zoznamu.",
+          );
+        } else {
+          setActiveEncId(
+            requestedEncounter?.id ?? activeEncounters[0]?.id ?? null,
+          );
+          setEncounterWarning(null);
+        }
       })
       .catch((error: unknown) => {
         if (!isActive) return;
@@ -58,29 +149,70 @@ export const VitalsForm = () => {
     return () => {
       isActive = false;
     };
-  }, [loadAttempt]);
+  }, [loadAttempt, requestedEncounterId]);
 
-  const waitingEncounters = encounters.filter(
-    (e) => e.status === "arrived" || e.status === "in_progress",
-  );
   const currentEncounter = encounters.find((e) => e.id === activeEncId);
+  const selectedPatientId = currentEncounter?.patient_id;
+  const historyKey =
+    selectedPatientId === undefined || activeEncId === null
+      ? null
+      : `${activeEncId}:${selectedPatientId}:${historyAttempt}`;
+  const observations =
+    historyResult?.key === historyKey ? historyResult.observations : [];
+  const historyError =
+    historyResult?.key === historyKey ? historyResult.error : null;
+  const isHistoryLoading =
+    historyKey !== null && historyResult?.key !== historyKey;
   const currentPatient = patients.find(
     (p) => p.id === currentEncounter?.patient_id,
   );
+
+  useEffect(() => {
+    if (selectedPatientId === undefined || activeEncId === null) return;
+
+    let isActive = true;
+    const key = `${activeEncId}:${selectedPatientId}:${historyAttempt}`;
+    void getPatientVitals(selectedPatientId)
+      .then((loadedObservations) => {
+        if (isActive) {
+          setHistoryResult({
+            key,
+            observations: loadedObservations,
+            error: null,
+          });
+        }
+      })
+      .catch((error: unknown) => {
+        if (!isActive) return;
+        setHistoryResult({
+          key,
+          observations: [],
+          error:
+            error instanceof Error
+              ? error.message
+              : "Históriu vitálnych funkcií sa nepodarilo načítať.",
+        });
+      });
+
+    return () => {
+      isActive = false;
+    };
+  }, [activeEncId, selectedPatientId, historyAttempt]);
 
   const {
     register,
     handleSubmit,
     control,
+    reset,
     formState: { errors },
   } = useForm<VitalsFormInput, unknown, VitalsFormValues>({
     resolver: zodResolver(vitalsSchema),
     defaultValues: {
-      weight: "68.5",
-      height: "168",
-      sys: "125",
-      dia: "78",
-      pulse: "72",
+      weight: "",
+      height: "",
+      sys: "",
+      dia: "",
+      pulse: "",
     },
   });
   const { weight, height, sys, dia, pulse } = useWatch({ control });
@@ -101,12 +233,35 @@ export const VitalsForm = () => {
 
     setIsSaving(true);
     try {
-      const newObservations = await recordVitals(
-        currentEncounter.id,
-        currentEncounter.patient_id,
-        values,
-      );
-      setObservations((current) => [...current, ...newObservations]);
+      const items = VITAL_FIELD_CODES.flatMap(({ field, code }) => {
+        const value = values[field];
+        if (value === undefined) return [];
+
+        const observationCode = vitalCodes.find(
+          (item) => item.code === code,
+        );
+        if (!observationCode) {
+          throw new Error(`Kód vitálnej funkcie ${code} sa nenačítal.`);
+        }
+
+        return [{ code_id: observationCode.id, value_num: value }];
+      });
+      if (items.length === 0) {
+        toast.error("Zadajte aspoň jednu vitálnu hodnotu.");
+        return;
+      }
+
+      const newObservations = await recordVitals(currentEncounter.id, items);
+      const key = `${currentEncounter.id}:${currentEncounter.patient_id}:${historyAttempt}`;
+      setHistoryResult((current) => ({
+        key,
+        observations: [
+          ...newObservations,
+          ...(current?.key === key ? current.observations : []),
+        ],
+        error: null,
+      }));
+      reset();
       toast.success("Vitálne funkcie boli úspešne uložené.");
     } catch (error) {
       toast.error(
@@ -170,15 +325,20 @@ export const VitalsForm = () => {
             <span className="text-xs text-muted font-medium">Pacient:</span>
             <select
               value={activeEncId ?? ""}
-              onChange={(e) =>
-                setActiveEncId(e.target.value ? Number(e.target.value) : null)
-              }
+              onChange={(e) => {
+                setActiveEncId(e.target.value ? Number(e.target.value) : null);
+                setEncounterWarning(null);
+                reset();
+              }}
               className="text-xs rounded-md border border-border p-2 bg-white font-medium text-foreground focus:ring-2 focus:ring-[#0F766E]/40"
             >
-              {waitingEncounters.length === 0 && (
+              {encounters.length === 0 && (
                 <option value="">Žiadna aktívna návšteva</option>
               )}
-              {waitingEncounters.map((enc) => {
+              {encounters.length > 0 && activeEncId === null && (
+                <option value="">Vyberte pacienta</option>
+              )}
+              {encounters.map((enc) => {
                 const pat = patients.find((p) => p.id === enc.patient_id);
                 return (
                   <option key={enc.id} value={enc.id}>
@@ -214,6 +374,15 @@ export const VitalsForm = () => {
           </div>
         )}
       </div>
+
+      {encounterWarning && (
+        <div
+          role="alert"
+          className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800"
+        >
+          {encounterWarning}
+        </div>
+      )}
 
       {/* Form Card */}
       <form
@@ -429,7 +598,12 @@ export const VitalsForm = () => {
           </span>
           <button
             type="submit"
-            disabled={isSaving || isLoading || !currentEncounter}
+            disabled={
+              isSaving ||
+              isLoading ||
+              !currentEncounter ||
+              vitalCodes.length === 0
+            }
             className="px-5 py-2.5 bg-primary hover:bg-primary/90 text-white rounded-md text-xs font-semibold shadow-xs transition-colors cursor-pointer flex items-center gap-1.5"
           >
             <Check className="w-4 h-4" />
@@ -453,128 +627,166 @@ export const VitalsForm = () => {
           </span>
         </div>
 
-        {(() => {
-          const patientVitals = observations
-            .filter(
-              (o) =>
-                o.patient_id === currentPatient?.id &&
-                [5, 6, 7, 8, 9].includes(o.code_id),
-            )
-            .sort(
+        {!currentPatient ? (
+          <div className="py-6 text-center text-xs text-muted italic">
+            Vyberte návštevu pacienta na zobrazenie histórie vitálnych funkcií.
+          </div>
+        ) : isHistoryLoading ? (
+          <p className="py-6 text-center text-xs text-muted" role="status">
+            Načítavam históriu vitálnych funkcií…
+          </p>
+        ) : historyError ? (
+          <div
+            role="alert"
+            className="py-4 text-center text-xs text-rose-800"
+          >
+            <p>{historyError}</p>
+            <button
+              type="button"
+              onClick={() => setHistoryAttempt((attempt) => attempt + 1)}
+              className="mt-2 font-semibold underline"
+            >
+              Skúsiť znova
+            </button>
+          </div>
+        ) : (
+          (() => {
+            const groupedMap = new Map<string, VitalHistoryGroup>();
+            observations.forEach((observation) => {
+              const field = VITAL_FIELD_CODES.find(
+                ({ code }) => code === observation.code,
+              )?.field;
+              if (!field || observation.value_num === null) return;
+
+              const timeKey = observation.effective_at;
+              if (!groupedMap.has(timeKey)) {
+                groupedMap.set(timeKey, { time: observation.effective_at });
+              }
+              const group = groupedMap.get(timeKey)!;
+              group[field] = observation.value_num;
+              if (field === "sys") {
+                group.sysInterpretation = observation.interpretation;
+              } else if (field === "dia") {
+                group.diaInterpretation = observation.interpretation;
+              } else if (field === "pulse") {
+                group.pulseInterpretation = observation.interpretation;
+              }
+            });
+
+            const groups = Array.from(groupedMap.values()).sort(
               (a, b) =>
-                new Date(b.effective_at).getTime() -
-                new Date(a.effective_at).getTime(),
+                new Date(b.time).getTime() - new Date(a.time).getTime(),
             );
 
-          // Group by measurement timestamp
-          const groupedMap = new Map<
-            string,
-            {
-              time: string;
-              weight?: number;
-              height?: number;
-              sys?: number;
-              dia?: number;
-              pulse?: number;
+            if (groups.length === 0) {
+              return (
+                <div className="py-6 text-center text-xs text-muted italic">
+                  Pre tohto pacienta zatiaľ nie sú zaznamenané žiadne historické
+                  vitálne funkcie.
+                </div>
+              );
             }
-          >();
-          patientVitals.forEach((o) => {
-            const timeKey = o.effective_at.substring(0, 16); // group by minute
-            if (!groupedMap.has(timeKey)) {
-              groupedMap.set(timeKey, { time: o.effective_at });
-            }
-            const g = groupedMap.get(timeKey)!;
-            if (o.code_id === 5) g.weight = o.value_num;
-            if (o.code_id === 6) g.height = o.value_num;
-            if (o.code_id === 7) g.sys = o.value_num;
-            if (o.code_id === 8) g.dia = o.value_num;
-            if (o.code_id === 9) g.pulse = o.value_num;
-          });
 
-          const groups = Array.from(groupedMap.values());
-
-          if (groups.length === 0) {
             return (
-              <div className="py-6 text-center text-xs text-muted italic">
-                Pre tohto pacienta zatiaľ nie sú zaznamenané žiadne historické
-                vitálne funkcie.
+              <div className="overflow-x-auto">
+                <table className="w-full text-xs text-left border-collapse">
+                  <thead>
+                    <tr className="bg-background text-muted border-b border-border">
+                      <th className="py-2.5 px-3 font-semibold">Dátum a čas</th>
+                      <th className="py-2.5 px-3 font-semibold">
+                        Tlak TK (mm Hg)
+                      </th>
+                      <th className="py-2.5 px-3 font-semibold">Tep (/min)</th>
+                      <th className="py-2.5 px-3 font-semibold">
+                        Hmotnosť (kg)
+                      </th>
+                      <th className="py-2.5 px-3 font-semibold">Výška (cm)</th>
+                      <th className="py-2.5 px-3 font-semibold">BMI</th>
+                      <th className="py-2.5 px-3 font-semibold">Stav</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border">
+                    {groups.map((group) => {
+                      const rowBmi =
+                        group.weight !== undefined &&
+                        group.height !== undefined &&
+                        group.height > 0
+                          ? (
+                              group.weight /
+                              Math.pow(group.height / 100, 2)
+                            ).toFixed(1)
+                          : "-";
+                      const bpAbnormal =
+                        group.sysInterpretation === "H" ||
+                        group.sysInterpretation === "L" ||
+                        group.diaInterpretation === "H" ||
+                        group.diaInterpretation === "L";
+                      const pulseAbnormal =
+                        group.pulseInterpretation === "H" ||
+                        group.pulseInterpretation === "L";
+
+                      return (
+                        <tr key={group.time} className="hover:bg-background">
+                          <td className="py-2 px-3 font-mono tabular-nums text-foreground">
+                            {formatDate(group.time)}{" "}
+                            <span className="text-muted">
+                              {formatTime(group.time)}
+                            </span>
+                          </td>
+                          <td className="py-2 px-3 font-mono font-bold tabular-nums">
+                            {group.sys !== undefined &&
+                            group.dia !== undefined ? (
+                              <span
+                                className={
+                                  bpAbnormal
+                                    ? "text-amber-700 font-bold"
+                                    : "text-emerald-700"
+                                }
+                              >
+                                {group.sys}/{group.dia} mm Hg
+                              </span>
+                            ) : (
+                              "-"
+                            )}
+                          </td>
+                          <td
+                            className={`py-2 px-3 font-mono tabular-nums ${
+                              pulseAbnormal
+                                ? "text-amber-700 font-bold"
+                                : "text-emerald-700"
+                            }`}
+                          >
+                            {group.pulse !== undefined
+                              ? `${group.pulse} /min`
+                              : "-"}
+                          </td>
+                          <td className="py-2 px-3 font-mono tabular-nums">
+                            {group.weight !== undefined
+                              ? `${group.weight.toFixed(1)} kg`
+                              : "-"}
+                          </td>
+                          <td className="py-2 px-3 font-mono tabular-nums">
+                            {group.height !== undefined
+                              ? `${group.height} cm`
+                              : "-"}
+                          </td>
+                          <td className="py-2 px-3 font-mono tabular-nums font-semibold text-primary">
+                            {rowBmi}
+                          </td>
+                          <td className="py-2 px-3">
+                            <span className="text-[10px] text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">
+                              Zaznamenané
+                            </span>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
               </div>
             );
-          }
-
-          return (
-            <div className="overflow-x-auto">
-              <table className="w-full text-xs text-left border-collapse">
-                <thead>
-                  <tr className="bg-background text-muted border-b border-border">
-                    <th className="py-2.5 px-3 font-semibold">Dátum a čas</th>
-                    <th className="py-2.5 px-3 font-semibold">
-                      Tlak TK (mm Hg)
-                    </th>
-                    <th className="py-2.5 px-3 font-semibold">Tep (/min)</th>
-                    <th className="py-2.5 px-3 font-semibold">Hmotnosť (kg)</th>
-                    <th className="py-2.5 px-3 font-semibold">Výška (cm)</th>
-                    <th className="py-2.5 px-3 font-semibold">BMI</th>
-                    <th className="py-2.5 px-3 font-semibold">Stav</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
-                  {groups.map((g, idx) => {
-                    const rowBmi =
-                      g.weight && g.height && g.height > 0
-                        ? (g.weight / Math.pow(g.height / 100, 2)).toFixed(1)
-                        : "-";
-                    const bpNormal =
-                      g.sys && g.dia ? g.sys <= 130 && g.dia <= 85 : true;
-
-                    return (
-                      <tr key={idx} className="hover:bg-background">
-                        <td className="py-2 px-3 font-mono tabular-nums text-foreground">
-                          {formatDate(g.time)}{" "}
-                          <span className="text-muted">
-                            {formatTime(g.time)}
-                          </span>
-                        </td>
-                        <td className="py-2 px-3 font-mono font-bold tabular-nums">
-                          {g.sys && g.dia ? (
-                            <span
-                              className={
-                                bpNormal
-                                  ? "text-emerald-700"
-                                  : "text-amber-700 font-bold"
-                              }
-                            >
-                              {g.sys}/{g.dia} mm Hg
-                            </span>
-                          ) : (
-                            "-"
-                          )}
-                        </td>
-                        <td className="py-2 px-3 font-mono tabular-nums">
-                          {g.pulse ? `${g.pulse} /min` : "-"}
-                        </td>
-                        <td className="py-2 px-3 font-mono tabular-nums">
-                          {g.weight ? `${g.weight.toFixed(1)} kg` : "-"}
-                        </td>
-                        <td className="py-2 px-3 font-mono tabular-nums">
-                          {g.height ? `${g.height} cm` : "-"}
-                        </td>
-                        <td className="py-2 px-3 font-mono tabular-nums font-semibold text-primary">
-                          {rowBmi}
-                        </td>
-                        <td className="py-2 px-3">
-                          <span className="text-[10px] text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">
-                            Zaznamenané
-                          </span>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          );
-        })()}
+          })()
+        )}
       </div>
     </div>
   );

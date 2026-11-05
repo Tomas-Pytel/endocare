@@ -37,11 +37,15 @@ export const WaitingRoomTable = ({
   const navigateToPatient = (
     patientId: number,
     encounterId: number,
-    target: "karta" | "vitaly",
+    target: "karta",
   ) => {
     router.push(
       `/pacienti/${patientId}/vysetrenie/${encounterId}?tab=${target}`,
     );
+  };
+
+  const openVitals = (encounterId: number) => {
+    router.push(`/vitaly?encounter_id=${encounterId}`);
   };
 
   return (
@@ -95,19 +99,33 @@ export const WaitingRoomTable = ({
                       {idx + 1}.
                     </td>
                     <td className="py-3 px-4 font-semibold text-foreground">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          navigateToPatient(
-                            encounter.patient_id,
-                            encounter.id,
-                            isDoctor ? "karta" : "vitaly",
-                          )
-                        }
-                        className="hover:text-primary hover:underline text-left cursor-pointer"
-                      >
-                        {patient?.family_name} {patient?.given_name}
-                      </button>
+                      {isDoctor ? (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            navigateToPatient(
+                              encounter.patient_id,
+                              encounter.id,
+                              "karta",
+                            )
+                          }
+                          className="hover:text-primary hover:underline text-left cursor-pointer"
+                        >
+                          {patient?.family_name} {patient?.given_name}
+                        </button>
+                      ) : isNurse ? (
+                        <button
+                          type="button"
+                          onClick={() => openVitals(encounter.id)}
+                          className="hover:text-primary hover:underline text-left cursor-pointer"
+                        >
+                          {patient?.family_name} {patient?.given_name}
+                        </button>
+                      ) : (
+                        <span className="text-left">
+                          {patient?.family_name} {patient?.given_name}
+                        </span>
+                      )}
                       <div className="text-[11px] font-normal text-slate-400 font-mono">
                         {maskRc(patient?.birth_number)}
                       </div>
@@ -171,13 +189,7 @@ export const WaitingRoomTable = ({
                         {isNurse && (
                           <button
                             type="button"
-                            onClick={() =>
-                              navigateToPatient(
-                                encounter.patient_id,
-                                encounter.id,
-                                "vitaly",
-                              )
-                            }
+                            onClick={() => openVitals(encounter.id)}
                             className="px-2.5 py-1.5 bg-secondary hover:bg-secondary/90 text-white rounded text-xs font-medium flex items-center gap-1 shadow-xs transition-colors cursor-pointer"
                           >
                             <Activity className="w-3.5 h-3.5" />
