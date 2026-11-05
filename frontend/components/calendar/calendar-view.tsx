@@ -1,44 +1,42 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import type { Appointment, Patient, Slot } from "@/types/common";
-import { formatDate } from "@/utils/formatters";
+import type { Appointment, Doctor, Patient, Slot } from "@/types/common";
+import { getLocalDateKey } from "@/utils/formatters";
 import { CalendarHeader } from "@/components/calendar/calendar-header";
 import { MonthCalendar } from "@/components/calendar/month-calendar";
 import { DaySlots } from "@/components/calendar/day-slots";
 import { BookingDialog } from "@/components/calendar/booking-dialog";
 import { AppointmentDialogs } from "@/components/calendar/appointment-dialog";
 import {
-  bookCalendarSlot,
-  cancelCalendarAppointment,
-  getCalendarData,
-  getCalendarSlots,
-  markCalendarAppointmentNoShow,
-  type CalendarData,
-} from "@/services/calendar.service";
-
-const EMPTY_PATIENTS: Patient[] = [];
+  cancelAppointment as cancelAppointmentRequest,
+  getAppointmentsForDay,
+  getSlotsForDay,
+  markAppointmentNoShow as markAppointmentNoShowRequest,
+} from "@/services/appointment.service";
+import { getPatients } from "@/services/patient.service";
+import { getDoctors } from "@/services/user.service";
+import { useSessionUser } from "@/components/common/auth-gate";
 
 export const CalendarView = () => {
-  const [calendarData, setCalendarData] = useState<CalendarData | null>(null);
-  const [selectedDoctorId, setSelectedDoctorId] = useState<number>(1);
+  const sessionUser = useSessionUser();
+  const [today] = useState(() => new Date());
+  const [doctors, setDoctors] = useState<Doctor[]>([]);
+  const [patients, setPatients] = useState<Patient[]>([]);
+  const [appointments, setAppointments] = useState<Appointment[]>([]);
+  const [selectedDoctorId, setSelectedDoctorId] = useState<number | null>(null);
   const [selectedDaySlots, setSelectedDaySlots] = useState<Slot[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [slotsRefresh, setSlotsRefresh] = useState(0);
-  const [currentYear, setCurrentYear] = useState<number>(2026);
-  const [currentMonth, setCurrentMonth] = useState<number>(9);
-  const [selectedDate, setSelectedDate] = useState<string>("2026-10-02");
-  const [bookingSlot, setBookingSlot] = useState<Slot | null>(null);
-  const [patientSearch, setPatientSearch] = useState("");
-  const [selectedPatientId, setSelectedPatientId] = useState<number | null>(
-    null,
+  const [currentYear, setCurrentYear] = useState<number>(today.getFullYear());
+  const [currentMonth, setCurrentMonth] = useState<number>(today.getMonth());
+  const [selectedDate, setSelectedDate] = useState<string>(() =>
+    getLocalDateKey(today),
   );
-  const [bookingReason, setBookingReason] = useState("");
-  const [bookingNote, setBookingNote] = useState("");
-  const [bookingError, setBookingError] = useState("");
+  const [bookingSlot, setBookingSlot] = useState<Slot | null>(null);
   const [activeAppointment, setActiveAppointment] = useState<{
     appointment: Appointment;
     slot: Slot;
@@ -52,15 +50,15 @@ export const CalendarView = () => {
   useEffect(() => {
     let isActive = true;
 
-    void getCalendarData()
-      .then((data) => {
+    void Promise.all([getDoctors(), getPatients()])
+      .then(([loadedDoctors, loadedPatients]) => {
         if (!isActive) return;
-        setCalendarData(data);
-        const doctors = data.users.filter((user) => user.role === "DOCTOR");
+        setDoctors(loadedDoctors);
+        setPatients(loadedPatients);
         setSelectedDoctorId(
-          data.currentUser.role === "DOCTOR"
-            ? data.currentUser.id
-            : doctors[0]?.id || 1,
+          sessionUser.role === "DOCTOR"
+            ? Number(sessionUser.id)
+            : loadedDoctors[0]?.id ?? null,
         );
       })
       .catch((error: unknown) => {
@@ -78,17 +76,26 @@ export const CalendarView = () => {
     return () => {
       isActive = false;
     };
-  }, [loadAttempt]);
+  }, [loadAttempt, sessionUser.id, sessionUser.role]);
 
   useEffect(() => {
+    if (selectedDoctorId === null) return;
+
     let isActive = true;
 
-    void getCalendarSlots(selectedDate, selectedDoctorId)
-      .then((slots) => {
-        if (isActive) setSelectedDaySlots(slots);
+    void Promise.all([
+      getSlotsForDay(selectedDoctorId, selectedDate),
+      getAppointmentsForDay(selectedDate, selectedDoctorId),
+    ])
+      .then(([slots, dayAppointments]) => {
+        if (!isActive) return;
+        setSelectedDaySlots(slots);
+        setAppointments(dayAppointments);
       })
       .catch((error: unknown) => {
         if (!isActive) return;
+        setSelectedDaySlots([]);
+        setAppointments([]);
         setActionError(
           error instanceof Error
             ? error.message
@@ -101,12 +108,9 @@ export const CalendarView = () => {
     };
   }, [selectedDate, selectedDoctorId, slotsRefresh]);
 
-  const users = calendarData?.users ?? [];
-  const patients = calendarData?.patients ?? EMPTY_PATIENTS;
-  const appointments = calendarData?.appointments ?? [];
-  const doctors = users.filter((user) => user.role === "DOCTOR");
-
-  const selectedDoctor = users.find((user) => user.id === selectedDoctorId);
+  const selectedDoctor = doctors.find(
+    (doctor) => doctor.id === selectedDoctorId,
+  );
   const monthNames = [
     "Január",
     "Február",
@@ -139,6 +143,16 @@ export const CalendarView = () => {
     } else {
       setCurrentMonth((month) => month + 1);
     }
+  };
+
+  const handleSelectDate = (date: string) => {
+    setActionError(null);
+    setSelectedDate(date);
+  };
+
+  const handleSelectDoctor = (id: number) => {
+    setActionError(null);
+    setSelectedDoctorId(id);
   };
 
   const calendarDays = useMemo(() => {
@@ -195,22 +209,14 @@ export const CalendarView = () => {
     return days;
   }, [currentYear, currentMonth]);
 
-  const searchedPatients = useMemo(() => {
-    if (!patientSearch.trim()) return [];
-    const query = patientSearch.toLowerCase();
-    return patients.filter(
-      (patient) =>
-        patient.active &&
-        (patient.family_name.toLowerCase().includes(query) ||
-          patient.given_name.toLowerCase().includes(query) ||
-          patient.birth_number?.includes(query) ||
-          patient.phone?.includes(query) ||
-          formatDate(patient.birth_date).toLowerCase().includes(query)),
-    );
-  }, [patientSearch, patients]);
-
   const handleOpenSlot = (slot: Slot) => {
     if (slot.status === "blocked") return;
+    if (
+      slot.status === "free" &&
+      new Date(slot.start_at).getTime() <= new Date().getTime()
+    ) {
+      return;
+    }
     if (slot.status === "busy") {
       const appointment = appointments.find(
         (item) => item.slot_id === slot.id && item.status !== "cancelled",
@@ -225,71 +231,40 @@ export const CalendarView = () => {
     }
 
     setBookingSlot(slot);
-    setPatientSearch("");
-    setSelectedPatientId(null);
-    setBookingReason("");
-    setBookingNote("");
-    setBookingError("");
-  };
-
-  const refreshCalendarData = async () => {
-    const data = await getCalendarData();
-    setCalendarData(data);
-    setSlotsRefresh((refresh) => refresh + 1);
-  };
-
-  const handleConfirmBooking = async () => {
-    if (!bookingSlot) return;
-    if (!selectedPatientId) {
-      setBookingError("Vyberte pacienta pre rezerváciu.");
-      return;
-    }
-
-    setActionError(null);
-    try {
-      await bookCalendarSlot(
-        bookingSlot.id,
-        selectedPatientId,
-        bookingReason || "Kontrola",
-        bookingNote || undefined,
-      );
-      await refreshCalendarData();
-      setBookingSlot(null);
-    } catch (error) {
-      setBookingError(
-        error instanceof Error ? error.message : "Termín sa nepodarilo rezervovať.",
-      );
-    }
   };
 
   const cancelAppointment = async (appointmentId: number) => {
     setActionError(null);
     try {
-      await cancelCalendarAppointment(appointmentId);
-      await refreshCalendarData();
+      await cancelAppointmentRequest(appointmentId);
+      setSlotsRefresh((refresh) => refresh + 1);
     } catch (error) {
       setActionError(
         error instanceof Error ? error.message : "Termín sa nepodarilo zrušiť.",
       );
+      setSlotsRefresh((refresh) => refresh + 1);
     }
   };
 
   const markAppointmentNoShow = async (appointmentId: number) => {
     setActionError(null);
     try {
-      await markCalendarAppointmentNoShow(appointmentId);
-      await refreshCalendarData();
+      await markAppointmentNoShowRequest(appointmentId);
+      setSlotsRefresh((refresh) => refresh + 1);
     } catch (error) {
       setActionError(
         error instanceof Error
           ? error.message
           : "Nepríchod pacienta sa nepodarilo zaznamenať.",
       );
+      setSlotsRefresh((refresh) => refresh + 1);
     }
   };
 
   const freeSlotsCount = selectedDaySlots.filter(
-    (slot) => slot.status === "free",
+    (slot) =>
+      slot.status === "free" &&
+      new Date(slot.start_at).getTime() > new Date().getTime(),
   ).length;
   const busySlotsCount = selectedDaySlots.filter(
     (slot) => slot.status === "busy",
@@ -302,7 +277,7 @@ export const CalendarView = () => {
     return <p role="status">Načítavam kalendár…</p>;
   }
 
-  if (loadError || !calendarData) {
+  if (loadError) {
     return (
       <div className="space-y-3" role="alert">
         <p>{loadError ?? "Nepodarilo sa načítať údaje kalendára."}</p>
@@ -321,6 +296,10 @@ export const CalendarView = () => {
     );
   }
 
+  if (doctors.length === 0) {
+    return <p>Nie sú dostupní žiadni lekári.</p>;
+  }
+
   return (
     <div className="space-y-6">
       {actionError && (
@@ -334,7 +313,7 @@ export const CalendarView = () => {
       <CalendarHeader
         doctors={doctors}
         selectedDoctorId={selectedDoctorId}
-        setSelectedDoctorId={setSelectedDoctorId}
+        onSelectDoctor={handleSelectDoctor}
       />
       <MonthCalendar
         monthNames={monthNames}
@@ -347,7 +326,7 @@ export const CalendarView = () => {
         handleNextMonth={handleNextMonth}
         setCurrentMonth={setCurrentMonth}
         setCurrentYear={setCurrentYear}
-        setSelectedDate={setSelectedDate}
+        onSelectDate={handleSelectDate}
       />
       <DaySlots
         selectedDate={selectedDate}
@@ -362,20 +341,15 @@ export const CalendarView = () => {
       />
       {bookingSlot && (
         <BookingDialog
-          bookingSlot={bookingSlot}
+          slot={bookingSlot}
           selectedDate={selectedDate}
-          bookingError={bookingError}
-          patientSearch={patientSearch}
-          searchedPatients={searchedPatients}
-          selectedPatientId={selectedPatientId}
-          bookingReason={bookingReason}
-          bookingNote={bookingNote}
-          setBookingSlot={setBookingSlot}
-          setPatientSearch={setPatientSearch}
-          setSelectedPatientId={setSelectedPatientId}
-          setBookingReason={setBookingReason}
-          setBookingNote={setBookingNote}
-          handleConfirmBooking={handleConfirmBooking}
+          patients={patients}
+          onClose={() => setBookingSlot(null)}
+          onBooked={() => {
+            setActionError(null);
+            setBookingSlot(null);
+            setSlotsRefresh((refresh) => refresh + 1);
+          }}
         />
       )}
       <AppointmentDialogs

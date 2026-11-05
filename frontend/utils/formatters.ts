@@ -7,7 +7,25 @@ import {
   ReferenceRange,
   ClinicalDocument,
   PatientAddress,
+  AppointmentStatus,
 } from "@/types/common";
+
+export function getAppointmentStatusLabel(
+  status: AppointmentStatus,
+): string {
+  switch (status) {
+    case "booked":
+      return "Objednané";
+    case "arrived":
+      return "Prišiel";
+    case "fulfilled":
+      return "Vybavené";
+    case "cancelled":
+      return "Zrušené";
+    case "noshow":
+      return "Nepríchod";
+  }
+}
 
 export function getLocalDateKey(date: Date = new Date()): string {
   const year = String(date.getFullYear()).padStart(4, "0");

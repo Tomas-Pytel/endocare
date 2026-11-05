@@ -1,7 +1,11 @@
 import type { Dispatch, SetStateAction } from "react";
 import { X } from "lucide-react";
 import { ConfirmModal } from "@/components/common/confirm-modal";
-import { formatTime, maskRc } from "@/utils/formatters";
+import {
+  formatTime,
+  getAppointmentStatusLabel,
+  maskRc,
+} from "@/utils/formatters";
 import type { Appointment, Patient, Slot } from "@/types/common";
 
 interface ActiveAppointment {
@@ -74,15 +78,23 @@ export function AppointmentDialogs({
                   Príčina návštevy:
                 </span>
                 <span className="font-medium text-foreground">
-                  {activeAppointment.appointment.reason || "Bez zadania"}
+                  {activeAppointment.appointment.reason ?? "Bez zadania"}
                 </span>
               </div>
 
-              {activeAppointment.appointment.note && (
+              <div>
+                <span className="text-muted block mb-0.5">Poznámka:</span>
+                <span className="text-slate-600 italic">
+                  {activeAppointment.appointment.note ?? "Bez poznámky"}
+                </span>
+              </div>
+              {activeAppointment.appointment.status !== "booked" && (
                 <div>
-                  <span className="text-muted block mb-0.5">Poznámka:</span>
-                  <span className="text-slate-600 italic">
-                    {activeAppointment.appointment.note}
+                  <span className="text-muted block mb-0.5">Stav:</span>
+                  <span className="font-medium text-foreground">
+                    {getAppointmentStatusLabel(
+                      activeAppointment.appointment.status,
+                    )}
                   </span>
                 </div>
               )}
@@ -90,26 +102,33 @@ export function AppointmentDialogs({
 
             <div className="flex items-center justify-between gap-2 pt-3 border-t border-border">
               <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    markAppointmentNoShow(activeAppointment.appointment.id);
-                    setActiveAppointment(null);
-                  }}
-                  className="px-2.5 py-1.5 text-xs text-amber-700 bg-amber-50 hover:bg-amber-100 rounded border border-amber-200 transition-colors cursor-pointer"
-                >
-                  Označiť nepríchod
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setAppointmentToCancel(activeAppointment.appointment.id);
-                    setCancelModalOpen(true);
-                  }}
-                  className="px-2.5 py-1.5 text-xs text-rose-700 bg-rose-50 hover:bg-rose-100 rounded border border-rose-200 transition-colors cursor-pointer"
-                >
-                  Zrušiť objednávku
-                </button>
+                {activeAppointment.appointment.status === "booked" && (
+                  <>
+                    {new Date(activeAppointment.slot.start_at).getTime() <=
+                      new Date().getTime() && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          markAppointmentNoShow(activeAppointment.appointment.id);
+                          setActiveAppointment(null);
+                        }}
+                        className="px-2.5 py-1.5 text-xs text-amber-700 bg-amber-50 hover:bg-amber-100 rounded border border-amber-200 transition-colors cursor-pointer"
+                      >
+                        Označiť nepríchod
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAppointmentToCancel(activeAppointment.appointment.id);
+                        setCancelModalOpen(true);
+                      }}
+                      className="px-2.5 py-1.5 text-xs text-rose-700 bg-rose-50 hover:bg-rose-100 rounded border border-rose-200 transition-colors cursor-pointer"
+                    >
+                      Zrušiť objednávku
+                    </button>
+                  </>
+                )}
               </div>
 
               <button
