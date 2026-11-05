@@ -242,7 +242,7 @@ export const PatientCardTabs = ({
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-border">
-                            {ord.items.map((codeId) => {
+                            {ord.code_ids.map((codeId) => {
                               const codeObj = observationCodes.find(
                                 (c) => c.id === codeId,
                               );

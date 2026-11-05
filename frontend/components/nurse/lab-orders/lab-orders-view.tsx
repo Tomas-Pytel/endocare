@@ -8,15 +8,16 @@ import { CollectSpecimenModal } from "@/components/nurse/lab-orders/collect-spec
 import { NewLabOrderModal } from "@/components/nurse/lab-orders/new-lab-order-modal";
 import { LabOrdersTable } from "@/components/nurse/lab-orders/lab-orders-table";
 import {
-  confirmSpecimenCollection,
+  collectSpecimen,
   createLabOrder,
-  getLabOrders,
+  getActiveLabOrders,
   getObservationCodes,
 } from "@/services/lab-order.service";
-import { getEncounters } from "@/services/encounter.service";
+import { getEncountersForDay } from "@/services/encounter.service";
 import { getPatients } from "@/services/patient.service";
 import type { Encounter, ObservationCode, Patient } from "@/types/common";
 import { toast } from "sonner";
+import { getLocalDateKey } from "@/utils/formatters";
 
 export const LabOrdersView = () => {
   const router = useRouter();
@@ -31,7 +32,7 @@ export const LabOrdersView = () => {
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [selectedPatientId, setSelectedPatientId] = useState(0);
-  const [selectedItems, setSelectedItems] = useState<number[]>([1, 2]);
+  const [selectedItems, setSelectedItems] = useState<number[]>([]);
   const [priority, setPriority] = useState<LabOrderPriority>("routine");
   const [fasting, setFasting] = useState(true);
   const [collectOrder, setCollectOrder] = useState<LabOrder | null>(null);
@@ -42,9 +43,9 @@ export const LabOrdersView = () => {
     let isActive = true;
 
     void Promise.all([
-      getLabOrders(),
+      getActiveLabOrders(),
       getPatients(),
-      getEncounters(),
+      getEncountersForDay(getLocalDateKey()),
       getObservationCodes(),
     ])
       .then(
@@ -92,14 +93,13 @@ export const LabOrdersView = () => {
   const toggleItem = (id: number) => {
     setSelectedItems((previous) =>
       previous.includes(id)
-        ? previous.length > 1
-          ? previous.filter((itemId) => itemId !== id)
-          : previous
+        ? previous.filter((itemId) => itemId !== id)
         : [...previous, id],
     );
   };
 
   const openCreateModal = () => {
+    setSelectedItems([]);
     if (presentPatients.length > 0) {
       setSelectedPatientId(presentPatients[0].id);
     }
@@ -108,7 +108,11 @@ export const LabOrdersView = () => {
 
   const handleCreateOrder = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (selectedItems.length === 0 || !selectedPatientId) return;
+    if (selectedItems.length === 0) {
+      toast.error("Vyberte aspoň jedno laboratórne vyšetrenie.");
+      return;
+    }
+    if (!selectedPatientId) return;
 
     const activeEncounter = encounters.find(
       (encounter) =>
@@ -122,13 +126,13 @@ export const LabOrdersView = () => {
 
     try {
       const newOrder = await createLabOrder({
-        patientId: selectedPatientId,
-        encounterId: activeEncounter.id,
-        items: selectedItems,
+        encounter_id: activeEncounter.id,
+        code_ids: selectedItems,
         priority,
         fasting,
       });
       setLabOrders((currentOrders) => [newOrder, ...currentOrders]);
+      setSelectedItems([]);
       setIsCreateOpen(false);
       toast.success(
         "Žiadanka na laboratórne vyšetrenie bola vytvorená",
@@ -156,7 +160,7 @@ export const LabOrdersView = () => {
     }
 
     try {
-      const collectedOrder = await confirmSpecimenCollection(
+      const collectedOrder = await collectSpecimen(
         collectOrder.id,
         barcodeInput.trim(),
       );

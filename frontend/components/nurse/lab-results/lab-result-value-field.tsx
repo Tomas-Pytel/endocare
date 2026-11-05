@@ -44,7 +44,11 @@ export const LabResultValueField = ({
         <div className="relative w-36">
           <input
             type="number"
-            step={code?.decimals === 3 ? "0.001" : "0.1"}
+            step={
+              code?.decimals === null || code === undefined
+                ? "any"
+                : 10 ** -code.decimals
+            }
             required
             value={value}
             onChange={(event) => onChange(event.target.value)}

@@ -54,7 +54,7 @@ export const LabResultsForm = ({
       </h3>
 
       <div className="space-y-3">
-        {order.items.map((codeId) => {
+        {order.code_ids.map((codeId) => {
           const value = values[codeId] || "";
           return (
             <LabResultValueField

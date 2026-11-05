@@ -25,16 +25,7 @@ export function getHomePath(role: RoleCode): string {
   return HOME_PATHS[role];
 }
 
-interface NavigationCounts {
-  pendingLabCount: number;
-}
-
-export function getNavItems(
-  role: RoleCode,
-  counts: NavigationCounts,
-): NavItem[] {
-  const { pendingLabCount } = counts;
-
+export function getNavItems(role: RoleCode): NavItem[] {
   const navigation: Record<RoleCode, NavItem[]> = {
     RECEPTION: [
       {
@@ -79,7 +70,6 @@ export function getNavItems(
         id: "ziadanky",
         label: "Lab. žiadanky",
         icon: FlaskConical,
-        count: pendingLabCount,
       },
       {
         id: "vysledky",

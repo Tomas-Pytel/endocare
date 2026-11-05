@@ -129,6 +129,7 @@ export interface VitalObservation {
   id: number;
   patient_id: number;
   encounter_id: number | null;
+  lab_order_id: number | null;
   code_id: number;
   code: string;
   value_num: number | null;
@@ -153,10 +154,10 @@ export interface LabOrder {
   priority: LabOrderPriority;
   fasting: boolean;
   requested_at: string;
-  specimen_barcode?: string | null;
-  collected_at?: string | null;
-  collected_by_id?: number | null;
-  items: number[];
+  specimen_barcode: string | null;
+  collected_at: string | null;
+  collected_by_id: number | null;
+  code_ids: number[];
 }
 
 export interface ObservationCode {
@@ -249,7 +250,7 @@ export interface Observation {
   patient_id: number;
   code_id: number;
   encounter_id?: number;
-  lab_order_id?: number;
+  lab_order_id: number | null;
   performer_id?: number;
   value_num: number;
   effective_at: string; // ISO
