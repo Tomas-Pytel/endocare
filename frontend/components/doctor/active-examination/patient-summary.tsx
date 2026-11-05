@@ -74,7 +74,7 @@ export const PatientSummary = ({
           {patient?.family_name} {patient?.given_name}
         </div>
         <div className="text-muted font-mono mt-0.5">
-          nar. {formatDate(patient?.birth_date)} · {maskRc(patient?.rc || "")}
+          nar. {formatDate(patient?.birth_date)} · {maskRc(patient?.birth_number)}
         </div>
         <div className="text-slate-600 mt-1 font-mono">
           {getInsurerName(patient?.insurer_code)}

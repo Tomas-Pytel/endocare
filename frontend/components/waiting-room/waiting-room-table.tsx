@@ -106,7 +106,7 @@ export const WaitingRoomTable = ({
                         {patient?.family_name} {patient?.given_name}
                       </button>
                       <div className="text-[11px] font-normal text-slate-400 font-mono">
-                        {maskRc(patient?.rc || "")}
+                        {maskRc(patient?.birth_number)}
                       </div>
                     </td>
                     <td className="py-3 px-4 font-mono tabular-nums text-muted">

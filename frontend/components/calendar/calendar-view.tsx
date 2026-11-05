@@ -203,7 +203,7 @@ export const CalendarView = () => {
         patient.active &&
         (patient.family_name.toLowerCase().includes(query) ||
           patient.given_name.toLowerCase().includes(query) ||
-          patient.rc?.includes(query) ||
+          patient.birth_number?.includes(query) ||
           patient.phone?.includes(query) ||
           formatDate(patient.birth_date).toLowerCase().includes(query)),
     );

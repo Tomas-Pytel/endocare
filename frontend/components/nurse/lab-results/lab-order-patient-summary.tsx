@@ -16,7 +16,7 @@ export const LabOrderPatientSummary = ({
         Pacient: {patient?.family_name} {patient?.given_name}
       </div>
       <div className="text-muted font-mono mt-0.5">
-        RČ: {maskRc(patient?.rc || "")} · Nar.:{" "}
+        RČ: {maskRc(patient?.birth_number)} · Nar.:{" "}
         {formatDate(patient?.birth_date)}
       </div>
     </div>

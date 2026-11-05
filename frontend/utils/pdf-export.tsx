@@ -11,6 +11,7 @@ import {
 } from "@/types/common";
 import {
   formatDate,
+  formatAddress,
   formatReferenceRange,
   getInsurerName,
   getSexLabel,
@@ -195,7 +196,9 @@ export async function generatePatientReportPdf(params: {
     margin + 4,
     y + 11,
   );
-  const rcDisplay = unmaskRc ? (patient.rc ?? "-") : maskRc(patient.rc);
+  const rcDisplay = unmaskRc
+    ? (patient.birth_number ?? "-")
+    : maskRc(patient.birth_number);
   pdf.text(cleanText(`Rodne cislo: ${rcDisplay}`), margin + 4, y + 16);
   pdf.text(
     cleanText(
@@ -214,9 +217,7 @@ export async function generatePatientReportPdf(params: {
     col2X,
     y + 11,
   );
-  const addrText = patient.address
-    ? `${patient.address.street}, ${patient.address.postal_code} ${patient.address.city}`
-    : "-";
+  const addrText = formatAddress(patient.address) || "-";
   pdf.text(cleanText(`Adresa: ${addrText}`), col2X, y + 16);
   pdf.text(
     cleanText(`Kontakt: ${patient.phone || "-"} | ${patient.email || "-"}`),

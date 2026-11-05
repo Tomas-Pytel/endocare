@@ -61,7 +61,7 @@ export const PatientCardHeader = ({
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted mt-1 font-mono">
             <span>Narodenie: {formatDate(patient.birth_date)}</span>
             <span>·</span>
-            <span>Rodné číslo: {maskRc(patient.rc)}</span>
+            <span>Rodné číslo: {maskRc(patient.birth_number)}</span>
             <span>·</span>
             <span>Tel: {patient.phone || "-"}</span>
           </div>
@@ -98,7 +98,7 @@ export const PatientCardHeader = ({
           >
             {patients.map((item) => (
               <option key={item.id} value={item.id}>
-                {item.family_name} {item.given_name} ({maskRc(item.rc)})
+                {item.family_name} {item.given_name} ({maskRc(item.birth_number)})
               </option>
             ))}
           </select>

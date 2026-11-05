@@ -1,9 +1,10 @@
 "use client";
 
-import { Doctor, Encounter, Patient } from "@/types/common";
+import { ConsentScope, Doctor, Encounter, Patient } from "@/types/common";
 import { RoleCode } from "@/types/auth";
 import {
   formatDate,
+  formatAddress,
   getEncounterStatusBadge,
   getInsurerName,
   maskRc,
@@ -20,8 +21,8 @@ interface PatientDetailModalProps {
   error?: string | null;
   onClose: () => void;
   onExportPdf: () => void;
-  onRevokeConsent: (consentKey: keyof Patient["consents"]) => void;
-  onGrantConsent: (consentKey: keyof Patient["consents"]) => void;
+  onRevokeConsent: (consentKey: ConsentScope) => void;
+  onGrantConsent: (consentKey: ConsentScope) => void;
 }
 
 export const PatientDetailModal = ({
@@ -34,7 +35,10 @@ export const PatientDetailModal = ({
   onExportPdf,
   onRevokeConsent,
   onGrantConsent,
-}: PatientDetailModalProps) => (
+}: PatientDetailModalProps) => {
+  const address = formatAddress(patient.address);
+
+  return (
   <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs overflow-y-auto">
     <div className="bg-white rounded-lg border border-border shadow-xl max-w-2xl w-full p-6 my-8 animate-in fade-in">
       {/** Patient Header */}
@@ -51,7 +55,7 @@ export const PatientDetailModal = ({
           <div className="text-xs text-muted flex items-center gap-2 mt-1 font-mono">
             <span>Dátum narodenia: {formatDate(patient.birth_date)}</span>
             <span>·</span>
-            <span>RČ: {maskRc(patient.rc)}</span>
+            <span>RČ: {maskRc(patient.birth_number)}</span>
           </div>
         </div>
         <button
@@ -88,9 +92,7 @@ export const PatientDetailModal = ({
               Adresa trvalého bydliska:
             </span>
             <span className="font-medium text-foreground">
-              {patient.address
-                ? `${patient.address.street}, ${patient.address.postal_code} ${patient.address.city}`
-                : "Nezadaná"}
+              {address || "Nezadaná"}
             </span>
           </div>
         </div>
@@ -168,4 +170,5 @@ export const PatientDetailModal = ({
       </div>
     </div>
   </div>
-);
+  );
+};

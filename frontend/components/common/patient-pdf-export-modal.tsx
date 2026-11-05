@@ -14,6 +14,7 @@ import {
 } from "@/types/common";
 import {
   formatDate,
+  formatAddress,
   formatReferenceRange,
   getInsurerName,
   getSexLabel,
@@ -77,6 +78,8 @@ export const PatientPdfExportModal = ({
 
   const [isExporting, setIsExporting] = useState(false);
 
+  const address = formatAddress(patient.address) || "-";
+
   if (!isOpen) return null;
 
   const toggleOption = (key: keyof PdfExportOptions) => {
@@ -136,7 +139,9 @@ export const PatientPdfExportModal = ({
     )
     .slice(-6);
 
-  const rcDisplay = options.unmaskRc ? (patient.rc ?? "-") : maskRc(patient.rc);
+  const rcDisplay = options.unmaskRc
+    ? (patient.birth_number ?? "-")
+    : maskRc(patient.birth_number);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/60 backdrop-blur-xs overflow-y-auto">
@@ -156,7 +161,7 @@ export const PatientPdfExportModal = ({
                 <strong className="text-primary">
                   {patient.family_name} {patient.given_name}
                 </strong>{" "}
-                (RC: {maskRc(patient.rc)})
+                (RC: {maskRc(patient.birth_number)})
               </p>
             </div>
           </div>
@@ -440,9 +445,7 @@ export const PatientPdfExportModal = ({
                 </div>
                 <div className="mt-1">
                   <span className="text-muted">Bydlisko:</span>{" "}
-                  {patient.address
-                    ? `${patient.address.street}, ${patient.address.postal_code} ${patient.address.city}`
-                    : "-"}
+                  {address}
                 </div>
                 <div className="mt-1">
                   <span className="text-muted">Kontakt:</span> {patient.phone} ·{" "}

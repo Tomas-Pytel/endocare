@@ -6,7 +6,20 @@ import {
   ObservationInterpretation,
   ReferenceRange,
   ClinicalDocument,
+  PatientAddress,
 } from "@/types/common";
+
+export function formatAddress(address: PatientAddress | null): string {
+  if (!address) return "";
+  return [
+    address.street,
+    [address.postal_code, address.city]
+      .filter((part) => part !== null && part !== "")
+      .join(" "),
+  ]
+    .filter((part) => part !== null && part !== "")
+    .join(", ");
+}
 
 export function getDocumentTitle(
   document: Pick<ClinicalDocument, "previous_id">,
@@ -129,7 +142,7 @@ export function getRoleLabel(role: RoleCode): string {
   }
 }
 
-export function getInsurerName(code?: InsurerCode | string): string {
+export function getInsurerName(code?: InsurerCode | string | null): string {
   switch (code) {
     case "24":
       return "Dôvera (24)";
@@ -155,7 +168,7 @@ export function getSexLabel(sex: string): string {
   }
 }
 
-export function maskRc(rc?: string): string {
+export function maskRc(rc?: string | null): string {
   if (!rc) return "-";
   const parts = rc.split("/");
   if (parts.length === 2) {

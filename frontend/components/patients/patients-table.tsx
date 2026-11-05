@@ -73,7 +73,7 @@ export const PatientsTable = ({
                   {formatDate(patient.birth_date)}
                 </td>
                 <td className="py-3 px-4 font-mono tabular-nums text-muted">
-                  {maskRc(patient.rc)}
+                  {maskRc(patient.birth_number)}
                 </td>
                 <td className="py-3 px-4 text-muted">
                   {getSexLabel(patient.sex)}

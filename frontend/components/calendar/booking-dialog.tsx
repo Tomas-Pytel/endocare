@@ -101,7 +101,7 @@ export function BookingDialog({
                         {p.family_name} {p.given_name}
                       </div>
                       <div className="text-[11px] text-slate-400 font-mono">
-                        {maskRc(p.rc)}
+                        {maskRc(p.birth_number)}
                       </div>
                     </div>
                   ))}

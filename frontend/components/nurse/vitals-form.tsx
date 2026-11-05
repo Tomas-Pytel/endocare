@@ -202,7 +202,7 @@ export const VitalsForm = () => {
               </span>
               <span className="text-muted ml-2 font-mono">
                 nar. {formatDate(currentPatient.birth_date)} ·{" "}
-                {maskRc(currentPatient.rc)}
+                {maskRc(currentPatient.birth_number)}
               </span>
             </div>
             <div className="text-[11px] text-primary font-medium">
