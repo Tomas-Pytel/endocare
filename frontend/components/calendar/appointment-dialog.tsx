@@ -1,6 +1,8 @@
 import type { Dispatch, SetStateAction } from "react";
+import { useState } from "react";
 import { X } from "lucide-react";
 import { ConfirmModal } from "@/components/common/confirm-modal";
+import { AppointmentEditForm } from "@/components/calendar/appointment-edit-form";
 import {
   formatTime,
   getAppointmentStatusLabel,
@@ -23,6 +25,7 @@ interface AppointmentDialogsProps {
   setActiveAppointment: Dispatch<SetStateAction<ActiveAppointment | null>>;
   setAppointmentToCancel: Dispatch<SetStateAction<number | null>>;
   setCancelModalOpen: Dispatch<SetStateAction<boolean>>;
+  onAppointmentUpdated: () => void;
 }
 
 export function AppointmentDialogs({
@@ -34,7 +37,14 @@ export function AppointmentDialogs({
   setActiveAppointment,
   setAppointmentToCancel,
   setCancelModalOpen,
+  onAppointmentUpdated,
 }: AppointmentDialogsProps) {
+  const [isEditing, setIsEditing] = useState(false);
+  const closeAppointment = () => {
+    setIsEditing(false);
+    setActiveAppointment(null);
+  };
+
   return (
     <>
       {/* Appointment Detail Modal */}
@@ -53,7 +63,7 @@ export function AppointmentDialogs({
               </div>
               <button
                 type="button"
-                onClick={() => setActiveAppointment(null)}
+                onClick={closeAppointment}
                 className="text-slate-400 hover:text-slate-600 p-1 rounded cursor-pointer"
               >
                 <X className="w-5 h-5" />
@@ -73,21 +83,25 @@ export function AppointmentDialogs({
                 </div>
               </div>
 
-              <div>
-                <span className="text-muted block mb-0.5">
-                  Príčina návštevy:
-                </span>
-                <span className="font-medium text-foreground">
-                  {activeAppointment.appointment.reason ?? "Bez zadania"}
-                </span>
-              </div>
+              {!isEditing && (
+                <>
+                  <div>
+                    <span className="text-muted block mb-0.5">
+                      Príčina návštevy:
+                    </span>
+                    <span className="font-medium text-foreground">
+                      {activeAppointment.appointment.reason ?? "Bez zadania"}
+                    </span>
+                  </div>
 
-              <div>
-                <span className="text-muted block mb-0.5">Poznámka:</span>
-                <span className="text-slate-600 italic">
-                  {activeAppointment.appointment.note ?? "Bez poznámky"}
-                </span>
-              </div>
+                  <div>
+                    <span className="text-muted block mb-0.5">Poznámka:</span>
+                    <span className="text-slate-600 italic">
+                      {activeAppointment.appointment.note ?? "Bez poznámky"}
+                    </span>
+                  </div>
+                </>
+              )}
               {activeAppointment.appointment.status !== "booked" && (
                 <div>
                   <span className="text-muted block mb-0.5">Stav:</span>
@@ -100,45 +114,71 @@ export function AppointmentDialogs({
               )}
             </div>
 
-            <div className="flex items-center justify-between gap-2 pt-3 border-t border-border">
-              <div className="flex items-center gap-2">
-                {activeAppointment.appointment.status === "booked" && (
-                  <>
-                    {new Date(activeAppointment.slot.start_at).getTime() <=
-                      new Date().getTime() && (
+            {isEditing ? (
+              <AppointmentEditForm
+                appointment={activeAppointment.appointment}
+                onCancel={() => setIsEditing(false)}
+                onSaved={(updated) => {
+                  setActiveAppointment(
+                    (current) =>
+                      current && { ...current, appointment: updated },
+                  );
+                  setIsEditing(false);
+                  onAppointmentUpdated();
+                }}
+              />
+            ) : (
+              <div className="flex items-center justify-between gap-2 pt-3 border-t border-border">
+                <div className="flex items-center gap-2">
+                  {activeAppointment.appointment.status === "booked" && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => setIsEditing(true)}
+                        className="px-3.5 py-1.5 text-xs font-medium text-slate-700 bg-white border border-border rounded-md hover:bg-slate-50 cursor-pointer"
+                      >
+                        Upraviť
+                      </button>
+                      {new Date(activeAppointment.slot.start_at).getTime() <=
+                        new Date().getTime() && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            markAppointmentNoShow(
+                              activeAppointment.appointment.id,
+                            );
+                            setActiveAppointment(null);
+                          }}
+                          className="px-2.5 py-1.5 text-xs text-amber-700 bg-amber-50 hover:bg-amber-100 rounded border border-amber-200 transition-colors cursor-pointer"
+                        >
+                          Označiť nepríchod
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={() => {
-                          markAppointmentNoShow(activeAppointment.appointment.id);
-                          setActiveAppointment(null);
+                          setAppointmentToCancel(
+                            activeAppointment.appointment.id,
+                          );
+                          setCancelModalOpen(true);
                         }}
-                        className="px-2.5 py-1.5 text-xs text-amber-700 bg-amber-50 hover:bg-amber-100 rounded border border-amber-200 transition-colors cursor-pointer"
+                        className="px-2.5 py-1.5 text-xs text-rose-700 bg-rose-50 hover:bg-rose-100 rounded border border-rose-200 transition-colors cursor-pointer"
                       >
-                        Označiť nepríchod
+                        Zrušiť objednávku
                       </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setAppointmentToCancel(activeAppointment.appointment.id);
-                        setCancelModalOpen(true);
-                      }}
-                      className="px-2.5 py-1.5 text-xs text-rose-700 bg-rose-50 hover:bg-rose-100 rounded border border-rose-200 transition-colors cursor-pointer"
-                    >
-                      Zrušiť objednávku
-                    </button>
-                  </>
-                )}
-              </div>
+                    </>
+                  )}
+                </div>
 
-              <button
-                type="button"
-                onClick={() => setActiveAppointment(null)}
-                className="px-3.5 py-1.5 text-xs font-medium text-slate-700 bg-white border border-border rounded-md hover:bg-slate-50 cursor-pointer"
-              >
-                Zavrieť
-              </button>
-            </div>
+                <button
+                  type="button"
+                  onClick={closeAppointment}
+                  className="px-3.5 py-1.5 text-xs font-medium text-slate-700 bg-white border border-border rounded-md hover:bg-slate-50 cursor-pointer"
+                >
+                  Zavrieť
+                </button>
+              </div>
+            )}
           </div>
         </div>
       )}

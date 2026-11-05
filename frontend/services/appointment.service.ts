@@ -40,6 +40,11 @@ export interface CreateAppointmentRequest {
   note: string | null;
 }
 
+export interface UpdateAppointmentRequest {
+  reason: string | null;
+  note: string | null;
+}
+
 const defaultWriteMessages: Record<number, string> = {
   400: "Skontrolujte zadané údaje.",
   403: "Na túto akciu nemáte oprávnenie.",
@@ -82,6 +87,16 @@ export function createAppointment(
       404: "Termín alebo pacient sa nenašiel.",
       409: "Tento termín už nie je voľný.",
     },
+  );
+}
+
+export function updateAppointment(
+  id: number,
+  data: UpdateAppointmentRequest,
+): Promise<Appointment> {
+  return handleWrite(
+    apiSend<Appointment>("PUT", `/api/v1/appointments/${id}`, data),
+    { 409: "Túto objednávku už nie je možné upraviť." },
   );
 }
 

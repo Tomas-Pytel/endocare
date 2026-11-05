@@ -361,6 +361,10 @@ export const CalendarView = () => {
         setActiveAppointment={setActiveAppointment}
         setAppointmentToCancel={setAppointmentToCancel}
         setCancelModalOpen={setCancelModalOpen}
+        onAppointmentUpdated={() => {
+          setActionError(null);
+          setSlotsRefresh((refresh) => refresh + 1);
+        }}
       />
     </div>
   );

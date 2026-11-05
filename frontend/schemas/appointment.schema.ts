@@ -1,7 +1,6 @@
 import { z } from "zod";
 
-export const appointmentSchema = z.object({
-  patient_id: z.number().int().positive("Vyberte pacienta pre rezerváciu."),
+export const appointmentDetailsSchema = z.object({
   reason: z
     .string()
     .trim()
@@ -13,4 +12,11 @@ export const appointmentSchema = z.object({
     .max(255, "Poznámka môže mať najviac 255 znakov"),
 });
 
+export const appointmentSchema = appointmentDetailsSchema.extend({
+  patient_id: z.number().int().positive("Vyberte pacienta pre rezerváciu."),
+});
+
+export type AppointmentDetailsFormValues = z.infer<
+  typeof appointmentDetailsSchema
+>;
 export type AppointmentFormValues = z.infer<typeof appointmentSchema>;
