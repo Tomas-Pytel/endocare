@@ -1,14 +1,8 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import type {
-  LabOrder,
-  ObservationCode,
-  ObservationInterpretation,
-  Patient,
-  ReferenceRange,
-} from "@/types/common";
+import type { LabOrder, ObservationCode, Patient, ReferenceRange } from "@/types/common";
 import { LabResultsEmptyState } from "@/components/nurse/lab-results/lab-results-empty-state";
 import { LabResultsForm } from "@/components/nurse/lab-results/lab-results-form";
 import { LabResultsHeader } from "@/components/nurse/lab-results/lab-results-header";
@@ -17,11 +11,7 @@ import {
   getActiveLabOrders,
   getObservationCodes,
 } from "@/services/lab-order.service";
-import {
-  getReferenceRanges,
-  submitLabResults,
-  type LabResultInput,
-} from "@/services/lab-result.service";
+import { getReferenceRanges } from "@/services/lab-result.service";
 import { toast } from "sonner";
 
 export const LabResultsEntry = () => {
@@ -84,69 +74,7 @@ export const LabResultsEntry = () => {
     (patient) => patient.id === activeOrder?.patient_id,
   );
 
-  const [values, setValues] = useState<Record<number, string>>({});
-  const [error, setError] = useState<string | null>(null);
-
-  const handleValueChange = (codeId: number, value: string) => {
-    setValues((previous) => ({ ...previous, [codeId]: value }));
-    if (error) setError(null);
-  };
-
-  const calculateInterpretation = (
-    codeId: number,
-    value: string,
-  ): ObservationInterpretation | null => {
-    const numericValue = parseFloat(value);
-    if (isNaN(numericValue)) return null;
-
-    const referenceRange = referenceRanges.find(
-      (range) => range.code_id === codeId,
-    );
-    if (
-      !referenceRange ||
-      (referenceRange.low === null && referenceRange.high === null)
-    ) {
-      return null;
-    }
-
-    if (referenceRange.high !== null && numericValue > referenceRange.high) {
-      return "H";
-    }
-    if (referenceRange.low !== null && numericValue < referenceRange.low) {
-      return "L";
-    }
-    return "N";
-  };
-
-  const handleSaveResults = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (!activeOrder) return;
-
-    const resultsToSubmit: LabResultInput[] = [];
-    for (const codeId of activeOrder.code_ids) {
-      const value = parseFloat(values[codeId]);
-      if (isNaN(value)) {
-        const code = observationCodes.find((item) => item.id === codeId);
-        setError(
-          `Zadajte platnú číselnú hodnotu pre ${code?.display_sk || "analyt"}`,
-        );
-        return;
-      }
-      resultsToSubmit.push({ code_id: codeId, value_num: value });
-    }
-
-    try {
-      await submitLabResults(activeOrder.id, resultsToSubmit);
-    } catch (submitError) {
-      setError(
-        submitError instanceof Error
-          ? submitError.message
-          : "Laboratórne výsledky sa nepodarilo uložiť.",
-      );
-      return;
-    }
-
-    setValues({});
+  const handleResultsSaved = async () => {
     toast.success("Laboratórne výsledky boli uložené a validované.");
     try {
       const updatedOrders = await getActiveLabOrders();
@@ -156,7 +84,7 @@ export const LabResultsEntry = () => {
       setPendingOrders(updatedCollectedOrders);
       setSelectedOrderId(updatedCollectedOrders[0]?.id ?? 0);
     } catch (refreshError) {
-      setError(
+      throw new Error(
         refreshError instanceof Error
           ? `Výsledky boli uložené, ale zoznam žiadaniek sa nepodarilo obnoviť: ${refreshError.message}`
           : "Výsledky boli uložené, ale zoznam žiadaniek sa nepodarilo obnoviť.",
@@ -193,11 +121,7 @@ export const LabResultsEntry = () => {
         pendingOrders={pendingOrders}
         patients={patients}
         activeOrderId={activeOrder?.id}
-        onOrderChange={(orderId) => {
-          setSelectedOrderId(orderId);
-          setValues({});
-          setError(null);
-        }}
+        onOrderChange={setSelectedOrderId}
       />
 
       {!activeOrder ? (
@@ -207,15 +131,12 @@ export const LabResultsEntry = () => {
         />
       ) : (
         <LabResultsForm
+          key={activeOrder.id}
           order={activeOrder}
           patient={activePatient}
           observationCodes={observationCodes}
           referenceRanges={referenceRanges}
-          values={values}
-          error={error}
-          onValueChange={handleValueChange}
-          calculateInterpretation={calculateInterpretation}
-          onSubmit={handleSaveResults}
+          onSaved={handleResultsSaved}
         />
       )}
     </div>

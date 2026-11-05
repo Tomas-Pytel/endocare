@@ -3,6 +3,7 @@ import type {
   ObservationInterpretation,
   ReferenceRange,
 } from "@/types/common";
+import type { UseFormRegisterReturn } from "react-hook-form";
 import {
   formatReferenceRange,
   getInterpretationBadge,
@@ -11,17 +12,17 @@ import {
 interface LabResultValueFieldProps {
   code: ObservationCode | undefined;
   referenceRange: ReferenceRange | undefined;
-  value: string;
+  registration: UseFormRegisterReturn;
+  error?: string;
   interpretation: ObservationInterpretation | null;
-  onChange: (value: string) => void;
 }
 
 export const LabResultValueField = ({
   code,
   referenceRange,
-  value,
+  registration,
+  error,
   interpretation,
-  onChange,
 }: LabResultValueFieldProps) => {
   const badge = getInterpretationBadge(interpretation);
   const referenceRangeText = formatReferenceRange(referenceRange);
@@ -50,14 +51,17 @@ export const LabResultValueField = ({
                 : 10 ** -code.decimals
             }
             required
-            value={value}
-            onChange={(event) => onChange(event.target.value)}
+            {...registration}
+            aria-invalid={!!error}
             placeholder="0.00"
             className="w-full text-xs rounded-md border border-border p-2 pr-12 font-mono tabular-nums font-semibold focus:ring-2 focus:ring-[#0F766E]/40"
           />
           <span className="absolute right-2.5 top-2 text-[11px] text-muted font-mono">
             {code?.unit}
           </span>
+          {error && (
+            <p className="text-[11px] text-danger mt-1">{error}</p>
+          )}
         </div>
 
         <div className="w-28 text-right">

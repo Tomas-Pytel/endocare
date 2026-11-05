@@ -3,13 +3,11 @@
 import React, { useEffect, useState } from "react";
 import { FlaskConical, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
-import type { LabOrder, LabOrderPriority } from "@/types/common";
+import type { LabOrder } from "@/types/common";
 import { CollectSpecimenModal } from "@/components/nurse/lab-orders/collect-specimen-modal";
 import { NewLabOrderModal } from "@/components/nurse/lab-orders/new-lab-order-modal";
 import { LabOrdersTable } from "@/components/nurse/lab-orders/lab-orders-table";
 import {
-  collectSpecimen,
-  createLabOrder,
   getActiveLabOrders,
   getObservationCodes,
 } from "@/services/lab-order.service";
@@ -31,13 +29,7 @@ export const LabOrdersView = () => {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
-  const [selectedPatientId, setSelectedPatientId] = useState(0);
-  const [selectedItems, setSelectedItems] = useState<number[]>([]);
-  const [priority, setPriority] = useState<LabOrderPriority>("routine");
-  const [fasting, setFasting] = useState(true);
   const [collectOrder, setCollectOrder] = useState<LabOrder | null>(null);
-  const [barcodeInput, setBarcodeInput] = useState("");
-  const [collectError, setCollectError] = useState("");
 
   useEffect(() => {
     let isActive = true;
@@ -86,98 +78,20 @@ export const LabOrdersView = () => {
         (encounter.status === "arrived" || encounter.status === "in_progress"),
     ),
   );
+  const activeEncounters = encounters.filter(
+    (encounter) =>
+      encounter.status === "arrived" || encounter.status === "in_progress",
+  );
   const labCodes = observationCodes.filter(
     (code) => code.category === "laboratory",
   );
 
-  const toggleItem = (id: number) => {
-    setSelectedItems((previous) =>
-      previous.includes(id)
-        ? previous.filter((itemId) => itemId !== id)
-        : [...previous, id],
-    );
-  };
-
   const openCreateModal = () => {
-    setSelectedItems([]);
-    if (presentPatients.length > 0) {
-      setSelectedPatientId(presentPatients[0].id);
-    }
     setIsCreateOpen(true);
-  };
-
-  const handleCreateOrder = async (event: React.FormEvent) => {
-    event.preventDefault();
-    if (selectedItems.length === 0) {
-      toast.error("Vyberte aspoň jedno laboratórne vyšetrenie.");
-      return;
-    }
-    if (!selectedPatientId) return;
-
-    const activeEncounter = encounters.find(
-      (encounter) =>
-        encounter.patient_id === selectedPatientId &&
-        (encounter.status === "arrived" || encounter.status === "in_progress"),
-    );
-    if (!activeEncounter) {
-      toast.error("Pacient nemá aktívnu návštevu.");
-      return;
-    }
-
-    try {
-      const newOrder = await createLabOrder({
-        encounter_id: activeEncounter.id,
-        code_ids: selectedItems,
-        priority,
-        fasting,
-      });
-      setLabOrders((currentOrders) => [newOrder, ...currentOrders]);
-      setSelectedItems([]);
-      setIsCreateOpen(false);
-      toast.success(
-        "Žiadanka na laboratórne vyšetrenie bola vytvorená",
-      );
-    } catch (error) {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : "Laboratórnu žiadanku sa nepodarilo vytvoriť.",
-      );
-    }
   };
 
   const openCollectModal = (order: LabOrder) => {
     setCollectOrder(order);
-    setBarcodeInput("");
-    setCollectError("");
-  };
-
-  const handleConfirmCollect = async () => {
-    if (!collectOrder) return;
-    if (!barcodeInput.trim()) {
-      setCollectError("Čiarový kód skúmavky je povinný");
-      return;
-    }
-
-    try {
-      const collectedOrder = await collectSpecimen(
-        collectOrder.id,
-        barcodeInput.trim(),
-      );
-      setLabOrders((currentOrders) =>
-        currentOrders.map((order) =>
-          order.id === collectedOrder.id ? collectedOrder : order,
-        ),
-      );
-      setCollectOrder(null);
-      toast.success("Odber biologického materiálu bol potvrdený");
-    } catch (error) {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : "Odber biologického materiálu sa nepodarilo potvrdiť.",
-      );
-    }
   };
 
   if (isLoading) {
@@ -242,31 +156,32 @@ export const LabOrdersView = () => {
       {isCreateOpen && (
         <NewLabOrderModal
           patients={presentPatients}
-          encounters={encounters}
+          encounters={activeEncounters}
           labCodes={labCodes}
-          selectedPatientId={selectedPatientId}
-          onPatientChange={setSelectedPatientId}
-          selectedItems={selectedItems}
-          onToggleItem={toggleItem}
-          priority={priority}
-          onPriorityChange={setPriority}
-          fasting={fasting}
-          onFastingChange={setFasting}
-          onSubmit={handleCreateOrder}
           onClose={() => setIsCreateOpen(false)}
+          onCreated={(newOrder) => {
+            setLabOrders((currentOrders) => [newOrder, ...currentOrders]);
+            setIsCreateOpen(false);
+            toast.success(
+              "Žiadanka na laboratórne vyšetrenie bola vytvorená",
+            );
+          }}
         />
       )}
 
       {collectOrder && (
         <CollectSpecimenModal
-          barcode={barcodeInput}
-          error={collectError}
-          onBarcodeChange={(value) => {
-            setBarcodeInput(value);
-            if (collectError) setCollectError("");
-          }}
-          onConfirm={handleConfirmCollect}
+          order={collectOrder}
           onClose={() => setCollectOrder(null)}
+          onCollected={(collectedOrder) => {
+            setLabOrders((currentOrders) =>
+              currentOrders.map((order) =>
+                order.id === collectedOrder.id ? collectedOrder : order,
+              ),
+            );
+            setCollectOrder(null);
+            toast.success("Odber biologického materiálu bol potvrdený");
+          }}
         />
       )}
     </div>
