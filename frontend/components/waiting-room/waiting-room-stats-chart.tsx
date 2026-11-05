@@ -68,8 +68,12 @@ export const WaitingRoomStatsChart = ({
 
   // Patients who did NOT show up today
   const noShowAppointments = useMemo(() => {
-    return appointments.filter((a) => a.status === "noshow");
-  }, [appointments]);
+    return appointments.filter(
+      (a) =>
+        a.status === "noshow" &&
+        (selectedDoctorId === "all" || a.doctor_id === selectedDoctorId),
+    );
+  }, [appointments, selectedDoctorId]);
 
   const patientWaitStats = useMemo(() => {
     return relevantEncounters
@@ -105,6 +109,7 @@ export const WaitingRoomStatsChart = ({
             ? `${patient.family_name} ${patient.given_name}`
             : `Pacient #${enc.patient_id}`,
           arrivedTimeStr: formatTime(enc.arrived_at),
+          arrivalHour: new Date(enc.arrived_at).getHours(),
           startTimeStr: enc.started_at
             ? formatTime(enc.started_at)
             : "Čaká v čakárni",
@@ -116,6 +121,38 @@ export const WaitingRoomStatsChart = ({
       })
       .sort((a, b) => a.waitMinutes - b.waitMinutes);
   }, [relevantEncounters, patients, nowTime]);
+
+  const hourlyData = useMemo(() => {
+    const hourlyStats = new Map<
+      number,
+      { totalWait: number; patientsCount: number }
+    >();
+
+    patientWaitStats.forEach(({ arrivalHour, waitMinutes }) => {
+      const current = hourlyStats.get(arrivalHour);
+      if (current) {
+        current.totalWait += waitMinutes;
+        current.patientsCount += 1;
+      } else {
+        hourlyStats.set(arrivalHour, {
+          totalWait: waitMinutes,
+          patientsCount: 1,
+        });
+      }
+    });
+
+    return Array.from(hourlyStats.entries())
+      .sort(([hourA], [hourB]) => hourA - hourB)
+      .map(([hour, stats]) => {
+        const formatHour = (value: number) => String(value).padStart(2, "0");
+
+        return {
+          hour: `${formatHour(hour)}:00 – ${formatHour(hour + 1)}:00`,
+          avgWait: Math.round(stats.totalWait / stats.patientsCount),
+          patientsCount: stats.patientsCount,
+        };
+      });
+  }, [patientWaitStats]);
 
   const averageWaitTime = useMemo(() => {
     if (patientWaitStats.length === 0) return 0;
@@ -343,26 +380,34 @@ export const WaitingRoomStatsChart = ({
               >
                 {averageWaitTime} minút
               </strong>
-              . Dnes neprišiel{" "}
-              <strong
-                style={{
-                  color: "#DC2626",
-                  textDecoration: "underline",
-                  fontFamily: "monospace",
-                }}
-              >
-                {noShowCount} pacient
-              </strong>{" "}
-              (
-              {noShowAppointments
-                .map((a) => {
-                  const p = patients.find((pat) => pat.id === a.patient_id);
-                  return p
-                    ? `${p.family_name} ${p.given_name}`
-                    : "Stanislav Hudák";
-                })
-                .join(", ")}
-              ). Cieľový čas pre optimálny manažment čakárne je ≤ 20 minút.
+              .{" "}
+              {noShowCount > 0 ? (
+                <>
+                  Dnes neprišiel{" "}
+                  <strong
+                    style={{
+                      color: "#DC2626",
+                      textDecoration: "underline",
+                      fontFamily: "monospace",
+                    }}
+                  >
+                    {noShowCount} pacient
+                  </strong>{" "}
+                  (
+                  {noShowAppointments
+                    .map((a) => {
+                      const p = patients.find((pat) => pat.id === a.patient_id);
+                      return p
+                        ? `${p.family_name} ${p.given_name}`
+                        : "Neznámy pacient";
+                    })
+                    .join(", ")}
+                  ).
+                </>
+              ) : (
+                "Dnes neprišiel žiadny objednaný pacient."
+              )}{" "}
+              Cieľový čas pre optimálny manažment čakárne je ≤ 20 minút.
             </Typography>
           </Alert>
 
@@ -373,7 +418,10 @@ export const WaitingRoomStatsChart = ({
             />
           )}
           {activeTab === "trend" && (
-            <HourlyTrendChart averageWaitTime={averageWaitTime} />
+            <HourlyTrendChart
+              averageWaitTime={averageWaitTime}
+              hourlyData={hourlyData}
+            />
           )}
           {activeTab === "status" && (
             <AttendanceStatusChart

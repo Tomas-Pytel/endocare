@@ -120,15 +120,18 @@ export const AttendanceStatusChart = ({
                 variant="caption"
                 sx={{ color: "#475569", display: "block", mt: 0.5 }}
               >
-                <strong>
-                  {noShowAppointments.length > 0
-                    ? patients.find(
-                        (p) => p.id === noShowAppointments[0].patient_id,
-                      )?.family_name
-                    : "Stanislav Hudák"}
-                </strong>{" "}
-                (RČ: 550203/••••) mal rezervovaný termín na 10:30. Termín bol
-                automaticky uvoľnený.
+                {noShowAppointments.length > 0
+                  ? noShowAppointments
+                      .map((appointment) => {
+                        const patient = patients.find(
+                          (p) => p.id === appointment.patient_id,
+                        );
+                        return patient
+                          ? `${patient.family_name} ${patient.given_name}`
+                          : "Neznámy pacient";
+                      })
+                      .join(", ")
+                  : "Všetci objednaní pacienti prišli."}
               </Typography>
             </Box>
             <Chip

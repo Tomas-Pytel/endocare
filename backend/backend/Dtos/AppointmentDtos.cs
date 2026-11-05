@@ -13,6 +13,7 @@ namespace backend.Dtos
         long Id,
         long PatientId,
         long SlotId,
+        long DoctorId,
         long BookedById,
         string Status,
         string? Reason,

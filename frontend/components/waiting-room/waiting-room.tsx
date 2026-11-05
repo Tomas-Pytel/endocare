@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { AppUser, Doctor, Patient, Encounter, Appointment } from "@/types/common";
+import { Doctor, Patient, Encounter, Appointment } from "@/types/common";
+import { useSessionUser } from "@/components/common/auth-gate";
 import { WaitingRoomHeader } from "@/components/waiting-room/waiting-room-header";
 import { WaitingRoomSearch } from "@/components/waiting-room/waiting-room-search";
 import { WaitingRoomTable } from "@/components/waiting-room/waiting-room-table";
@@ -10,21 +11,20 @@ import { WaitingRoomStatsChart } from "@/components/waiting-room/waiting-room-st
 import { ConfirmModal } from "../common/confirm-modal";
 import { getAppointmentsForDay } from "@/services/appointment.service";
 import {
-  addEncounterToWaitingRoom,
   cancelEncounter,
-  getEncounters,
+  getEncountersForDay,
   startEncounter,
 } from "@/services/encounter.service";
 import { getPatients } from "@/services/patient.service";
-import { getCurrentUser, getDoctors } from "@/services/user.service";
-import { signedUser } from "@/mock/data";
+import { getDoctors } from "@/services/user.service";
 import { getLocalDateKey } from "@/utils/formatters";
 
 const getErrorMessage = (error: unknown, fallback: string) =>
   error instanceof Error ? error.message : fallback;
 
 export const WaitingRoom = () => {
-  const [currentUser, setCurrentUser] = useState<AppUser>(signedUser);
+  const sessionUser = useSessionUser();
+  const isDoctor = sessionUser.role === "DOCTOR";
   const [doctors, setDoctors] = useState<Doctor[]>([]);
   const [patients, setPatients] = useState<Patient[]>([]);
   const [encounters, setEncounters] = useState<Encounter[]>([]);
@@ -34,32 +34,26 @@ export const WaitingRoom = () => {
   const [actionError, setActionError] = useState<string | null>(null);
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [selectedDoctorId, setSelectedDoctorId] = useState<number | "all">(
-    "all",
+    () => (isDoctor ? Number(sessionUser.id) : "all"),
   );
 
   useEffect(() => {
     let isActive = true;
 
     void Promise.all([
-      getCurrentUser(),
       getDoctors(),
       getPatients(),
-      getEncounters(),
+      getEncountersForDay(getLocalDateKey()),
       getAppointmentsForDay(getLocalDateKey()),
     ])
       .then(
         ([
-          loadedCurrentUser,
           loadedDoctors,
           loadedPatients,
           loadedEncounters,
           loadedAppointments,
         ]) => {
           if (!isActive) return;
-          setCurrentUser(loadedCurrentUser);
-          setSelectedDoctorId(
-            loadedCurrentUser.role === "DOCTOR" ? loadedCurrentUser.id : "all",
-          );
           setDoctors(loadedDoctors);
           setPatients(loadedPatients);
           setEncounters(loadedEncounters);
@@ -83,26 +77,22 @@ export const WaitingRoom = () => {
 
   const refreshWaitingRoom = async () => {
     const [
-      loadedCurrentUser,
       loadedDoctors,
       loadedPatients,
       loadedEncounters,
       loadedAppointments,
     ] = await Promise.all([
-      getCurrentUser(),
       getDoctors(),
       getPatients(),
-      getEncounters(),
+      getEncountersForDay(getLocalDateKey()),
       getAppointmentsForDay(getLocalDateKey()),
     ]);
-    setCurrentUser(loadedCurrentUser);
     setDoctors(loadedDoctors);
     setPatients(loadedPatients);
     setEncounters(loadedEncounters);
     setAppointments(loadedAppointments);
   };
 
-  const isDoctor = currentUser?.role === "DOCTOR";
   // Modal states
   const [showAddModal, setShowAddModal] = useState(false);
   const [selectedPatientForAdd, setSelectedPatientForAdd] = useState<
@@ -134,20 +124,15 @@ export const WaitingRoom = () => {
     setShowAddModal(true);
   };
 
-  const handleAddToWaitingRoom = async (
-    patientId: number,
-    doctorId: number,
-    reason: string,
-  ) => {
+  const handleEncounterAdded = async () => {
     setActionError(null);
+    setShowAddModal(false);
+    setSelectedPatientForAdd(null);
     try {
-      await addEncounterToWaitingRoom(patientId, doctorId, reason);
       await refreshWaitingRoom();
-      setShowAddModal(false);
-      setSelectedPatientForAdd(null);
-    } catch (error) {
+    } catch {
       setActionError(
-        getErrorMessage(error, "Pacienta sa nepodarilo zaradiť do čakárne."),
+        "Pacient bol zaradený, ale čakáreň sa nepodarilo obnoviť.",
       );
     }
   };
@@ -168,17 +153,32 @@ export const WaitingRoom = () => {
     }
   };
 
-  const handleStartEncounter = async (encounterId: number) => {
+  const handleStartEncounter = async (
+    encounterId: number,
+  ): Promise<boolean> => {
     setActionError(null);
     try {
       await startEncounter(encounterId);
-      await refreshWaitingRoom();
+      return true;
     } catch (error) {
       setActionError(getErrorMessage(error, "Vyšetrenie sa nepodarilo začať."));
+      try {
+        await refreshWaitingRoom();
+      } catch {
+        // Obnovenie je len doplnkové – ponechá sa pôvodná chybová hláška.
+      }
+      return false;
     }
   };
 
   const patientToAdd = patients.find((p) => p.id === selectedPatientForAdd);
+  const appointmentToLink = patientToAdd
+    ? (appointments.find(
+        (appointment) =>
+          appointment.patient_id === patientToAdd.id &&
+          appointment.status === "booked",
+      ) ?? null)
+    : null;
 
   if (isLoading) {
     return <p role="status">Načítavam čakáreň…</p>;
@@ -222,10 +222,12 @@ export const WaitingRoom = () => {
           onDoctorSelect={setSelectedDoctorId}
         />
 
-        <WaitingRoomSearch
-          patients={patients}
-          onOpenAddModal={handleOpenAddModal}
-        />
+        {!isDoctor && (
+          <WaitingRoomSearch
+            patients={patients}
+            onOpenAddModal={handleOpenAddModal}
+          />
+        )}
       </div>
 
       <WaitingRoomStatsChart
@@ -240,22 +242,21 @@ export const WaitingRoom = () => {
         activeEncounters={activeEncounters}
         patients={patients}
         doctors={doctors}
-        currentUser={currentUser}
-        onStartEncounter={(encId) => void handleStartEncounter(encId)}
+        role={sessionUser.role}
+        onStartEncounter={handleStartEncounter}
         onOpenCancelModal={(encId) => {
           setEncounterToCancel(encId);
           setCancelModalOpen(true);
         }}
       />
 
-      {showAddModal && patientToAdd && (
+      {!isDoctor && showAddModal && patientToAdd && (
         <AddPatientModal
           patient={patientToAdd}
           doctors={doctors}
+          appointment={appointmentToLink}
           onClose={() => setShowAddModal(false)}
-          onConfirm={(docId, reason) =>
-            void handleAddToWaitingRoom(patientToAdd.id, docId, reason)
-          }
+          onAdded={handleEncounterAdded}
         />
       )}
 

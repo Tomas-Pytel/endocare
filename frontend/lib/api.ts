@@ -5,6 +5,38 @@ export class ApiError extends Error {
   }
 }
 
+const defaultWriteMessages: Record<number, string> = {
+  400: "Skontrolujte zadané údaje.",
+  403: "Na túto akciu nemáte oprávnenie.",
+  404: "Záznam sa nenašiel.",
+  409: "Akciu sa nepodarilo vykonať.",
+};
+
+function translateWriteError(
+  error: unknown,
+  messageOverrides: Partial<Record<number, string>> = {},
+): never {
+  if (!(error instanceof ApiError)) {
+    throw error;
+  }
+
+  const messages = { ...defaultWriteMessages, ...messageOverrides };
+  throw new Error(
+    messages[error.status] ?? "Akciu sa nepodarilo vykonať.",
+  );
+}
+
+export async function handleWrite<T>(
+  request: Promise<T>,
+  messageOverrides?: Partial<Record<number, string>>,
+): Promise<T> {
+  try {
+    return await request;
+  } catch (error) {
+    translateWriteError(error, messageOverrides);
+  }
+}
+
 export function getApiUrl(): string {
   const apiUrl = process.env.NEXT_PUBLIC_API_URL;
   if (!apiUrl) {

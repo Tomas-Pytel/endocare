@@ -1,12 +1,6 @@
-import { ApiError, apiGet, apiSend } from "@/lib/api";
+import { apiGet, apiSend, handleWrite } from "@/lib/api";
 import type { Appointment, Slot } from "@/types/common";
-
-function toDayRange(date: string): { from: string; to: string } {
-  const from = new Date(`${date}T00:00:00`);
-  const to = new Date(from);
-  to.setDate(to.getDate() + 1);
-  return { from: from.toISOString(), to: to.toISOString() };
-}
+import { toDayRange } from "@/utils/formatters";
 
 export async function getSlotsForDay(
   doctorId: number,
@@ -45,38 +39,6 @@ export interface UpdateAppointmentRequest {
   note: string | null;
 }
 
-const defaultWriteMessages: Record<number, string> = {
-  400: "Skontrolujte zadané údaje.",
-  403: "Na túto akciu nemáte oprávnenie.",
-  404: "Objednávka sa nenašla.",
-  409: "Akciu sa nepodarilo vykonať.",
-};
-
-function translateWriteError(
-  error: unknown,
-  messageOverrides: Partial<Record<number, string>> = {},
-): never {
-  if (!(error instanceof ApiError)) {
-    throw error;
-  }
-
-  const messages = { ...defaultWriteMessages, ...messageOverrides };
-  throw new Error(
-    messages[error.status] ?? "Akciu sa nepodarilo vykonať.",
-  );
-}
-
-async function handleWrite<T>(
-  request: Promise<T>,
-  messageOverrides?: Partial<Record<number, string>>,
-): Promise<T> {
-  try {
-    return await request;
-  } catch (error) {
-    translateWriteError(error, messageOverrides);
-  }
-}
-
 export function createAppointment(
   data: CreateAppointmentRequest,
 ): Promise<Appointment> {
@@ -96,14 +58,20 @@ export function updateAppointment(
 ): Promise<Appointment> {
   return handleWrite(
     apiSend<Appointment>("PUT", `/api/v1/appointments/${id}`, data),
-    { 409: "Túto objednávku už nie je možné upraviť." },
+    {
+      404: "Objednávka sa nenašla.",
+      409: "Túto objednávku už nie je možné upraviť.",
+    },
   );
 }
 
 export function cancelAppointment(id: number): Promise<Appointment> {
   return handleWrite(
     apiSend<Appointment>("POST", `/api/v1/appointments/${id}/cancel`),
-    { 409: "Túto objednávku už nie je možné zrušiť." },
+    {
+      404: "Objednávka sa nenašla.",
+      409: "Túto objednávku už nie je možné zrušiť.",
+    },
   );
 }
 
@@ -112,6 +80,7 @@ export function markAppointmentNoShow(id: number): Promise<Appointment> {
     apiSend<Appointment>("POST", `/api/v1/appointments/${id}/no-show`),
     {
       400: "Nepríchod možno označiť až po začiatku termínu.",
+      404: "Objednávka sa nenašla.",
       409: "Túto objednávku už nie je možné označiť ako nepríchod.",
     },
   );

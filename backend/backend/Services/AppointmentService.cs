@@ -91,7 +91,7 @@ namespace backend.Services
 
             List<AppointmentResponse> appointments = await query
                 .OrderBy(appointment => appointment.Slot!.StartAt)
-                .Select(appointment => ToResponse(appointment))
+                .Select(appointment => ToResponse(appointment, appointment.Slot!.DoctorId))
                 .ToListAsync(cancellationToken);
 
             AddAuditLog(AuditAction.Read, "appointment");
@@ -161,7 +161,7 @@ namespace backend.Services
                 appointment.PatientId);
             await _context.SaveChangesAsync(cancellationToken);
 
-            return Result<AppointmentResponse>.Success(ToResponse(appointment));
+            return Result<AppointmentResponse>.Success(ToResponse(appointment, slot.DoctorId));
         }
 
         public async Task<Result<AppointmentResponse>> CancelAppointmentAsync(
@@ -193,7 +193,7 @@ namespace backend.Services
                 new { status = appointment.Status });
             await _context.SaveChangesAsync(cancellationToken);
 
-            return Result<AppointmentResponse>.Success(ToResponse(appointment));
+            return Result<AppointmentResponse>.Success(ToResponse(appointment, appointment.Slot!.DoctorId));
         }
 
         public async Task<Result<AppointmentResponse>> UpdateAppointmentAsync(
@@ -202,6 +202,7 @@ namespace backend.Services
             CancellationToken cancellationToken)
         {
             Appointment? appointment = await _context.Appointments
+                .Include(candidate => candidate.Slot)
                 .FirstOrDefaultAsync(candidate => candidate.Id == id, cancellationToken);
             if (appointment is null)
             {
@@ -241,7 +242,7 @@ namespace backend.Services
                 await _context.SaveChangesAsync(cancellationToken);
             }
 
-            return Result<AppointmentResponse>.Success(ToResponse(appointment));
+            return Result<AppointmentResponse>.Success(ToResponse(appointment, appointment.Slot!.DoctorId));
         }
 
         public async Task<Result<AppointmentResponse>> MarkNoShowAsync(
@@ -277,7 +278,7 @@ namespace backend.Services
                 new { status = appointment.Status });
             await _context.SaveChangesAsync(cancellationToken);
 
-            return Result<AppointmentResponse>.Success(ToResponse(appointment));
+            return Result<AppointmentResponse>.Success(ToResponse(appointment, appointment.Slot!.DoctorId));
         }
 
         private long GetCurrentUserId()
@@ -325,12 +326,13 @@ namespace backend.Services
             return Result<T>.Invalid(new ValidationError(identifier, errorMessage));
         }
 
-        private static AppointmentResponse ToResponse(Appointment appointment)
+        private static AppointmentResponse ToResponse(Appointment appointment, long doctorId)
         {
             return new AppointmentResponse(
                 appointment.Id,
                 appointment.PatientId,
                 appointment.SlotId,
+                doctorId,
                 appointment.BookedById,
                 appointment.Status,
                 appointment.Reason,

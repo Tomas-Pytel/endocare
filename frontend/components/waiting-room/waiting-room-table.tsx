@@ -1,6 +1,8 @@
 "use client";
 
-import { AppUser, Doctor, Patient, Encounter } from "@/types/common";
+import { useState } from "react";
+import { Doctor, Patient, Encounter } from "@/types/common";
+import type { RoleCode } from "@/types/auth";
 import {
   formatTime,
   formatDate,
@@ -14,8 +16,8 @@ interface WaitingRoomTableProps {
   activeEncounters: Encounter[];
   patients: Patient[];
   doctors: Doctor[];
-  currentUser: AppUser;
-  onStartEncounter: (id: number) => void;
+  role: RoleCode;
+  onStartEncounter: (id: number) => Promise<boolean>;
   onOpenCancelModal: (id: number) => void;
 }
 
@@ -23,13 +25,14 @@ export const WaitingRoomTable = ({
   activeEncounters,
   patients,
   doctors,
-  currentUser,
+  role,
   onStartEncounter,
   onOpenCancelModal,
 }: WaitingRoomTableProps) => {
   const router = useRouter();
-  const isDoctor = currentUser?.role === "DOCTOR";
-  const isNurse = currentUser?.role === "NURSE";
+  const [startingId, setStartingId] = useState<number | null>(null);
+  const isDoctor = role === "DOCTOR";
+  const isNurse = role === "NURSE";
 
   const navigateToPatient = (
     patientId: number,
@@ -117,7 +120,7 @@ export const WaitingRoomTable = ({
                     </td>
                     <td
                       className="py-3 px-4 text-muted max-w-xs truncate"
-                      title={encounter.reason}
+                      title={encounter.reason ?? undefined}
                     >
                       {encounter.reason || "-"}
                     </td>
@@ -137,15 +140,27 @@ export const WaitingRoomTable = ({
                         {isDoctor && (
                           <button
                             type="button"
-                            onClick={() => {
-                              onStartEncounter(encounter.id);
+                            onClick={async () => {
+                              if (encounter.status === "arrived") {
+                                setStartingId(encounter.id);
+                                try {
+                                  const started = await onStartEncounter(
+                                    encounter.id,
+                                  );
+                                  if (!started) return;
+                                } finally {
+                                  setStartingId(null);
+                                }
+                              }
+
                               navigateToPatient(
                                 encounter.patient_id,
                                 encounter.id,
                                 "karta",
                               );
                             }}
-                            className="px-2.5 py-1.5 bg-primary hover:bg-primary/90 text-white rounded text-xs font-medium flex items-center gap-1 shadow-xs transition-colors cursor-pointer"
+                            disabled={startingId === encounter.id}
+                            className="px-2.5 py-1.5 bg-primary hover:bg-primary/90 text-white rounded text-xs font-medium flex items-center gap-1 shadow-xs transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                           >
                             <Stethoscope className="w-3.5 h-3.5" />
                             <span>Otvoriť pacienta</span>

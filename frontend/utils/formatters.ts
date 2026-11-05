@@ -34,6 +34,13 @@ export function getLocalDateKey(date: Date = new Date()): string {
   return `${year}-${month}-${day}`;
 }
 
+export function toDayRange(date: string): { from: string; to: string } {
+  const from = new Date(`${date}T00:00:00`);
+  const to = new Date(from);
+  to.setDate(to.getDate() + 1);
+  return { from: from.toISOString(), to: to.toISOString() };
+}
+
 export function formatAddress(address: PatientAddress | null): string {
   if (!address) return "";
   return [
