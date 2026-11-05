@@ -4,7 +4,6 @@ import {
   Patient,
   Encounter,
   Appointment,
-  VitalObservation,
   LabOrder,
   ObservationCode,
   ReferenceRange,
@@ -328,7 +327,7 @@ export const auditLogs: AuditLogItem[] = [
   },
 ];
 
-export const vitalObservations: VitalObservation[] = [];
+export const vitalObservations: Observation[] = [];
 
 export const labOrders: LabOrder[] = [
   {

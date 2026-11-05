@@ -128,15 +128,17 @@ export interface Slot {
 export interface VitalObservation {
   id: number;
   patient_id: number;
-  encounter_id: number;
+  encounter_id: number | null;
   code_id: number;
-  value_num: number;
+  code: string;
+  value_num: number | null;
   effective_at: string;
   issued_at: string;
-  status: "final";
-  interpretation?: ObservationInterpretation;
-  ref_low?: number;
-  ref_high?: number;
+  status: "preliminary" | "final" | "corrected" | "entered_in_error";
+  interpretation: ObservationInterpretation | null;
+  ref_low: number | null;
+  ref_high: number | null;
+  performer_id: number | null;
 }
 export type ObservationInterpretation = "L" | "N" | "H";
 
