@@ -110,8 +110,8 @@ export interface Appointment {
   slot_id: number;
   booked_by_id: number;
   status: AppointmentStatus;
-  reason?: string;
-  note?: string;
+  reason: string | null;
+  note: string | null;
   created_at: string;
 }
 

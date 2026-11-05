@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { formatDate } from "@/utils/formatters";
+import { formatDate, getLocalDateKey } from "@/utils/formatters";
 import type { Dispatch, SetStateAction } from "react";
 
 interface CalendarDay {
@@ -20,7 +20,7 @@ interface MonthCalendarProps {
   handleNextMonth: () => void;
   setCurrentMonth: Dispatch<SetStateAction<number>>;
   setCurrentYear: Dispatch<SetStateAction<number>>;
-  setSelectedDate: Dispatch<SetStateAction<string>>;
+  onSelectDate: (date: string) => void;
 }
 
 export function MonthCalendar({
@@ -34,7 +34,7 @@ export function MonthCalendar({
   handleNextMonth,
   setCurrentMonth,
   setCurrentYear,
-  setSelectedDate,
+  onSelectDate,
 }: MonthCalendarProps) {
   return (
     <>
@@ -66,13 +66,15 @@ export function MonthCalendar({
             <button
               type="button"
               onClick={() => {
-                setCurrentYear(2026);
-                setCurrentMonth(9);
-                setSelectedDate("2026-10-02");
+                const todayKey = getLocalDateKey();
+                const today = new Date();
+                setCurrentYear(today.getFullYear());
+                setCurrentMonth(today.getMonth());
+                onSelectDate(todayKey);
               }}
               className="px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 border border-border rounded-md cursor-pointer"
             >
-              Dnes (02.10.)
+              Dnes
             </button>
             <button
               type="button"
@@ -101,14 +103,14 @@ export function MonthCalendar({
         <div className="grid grid-cols-7 gap-1.5">
           {calendarDays.map((day, idx) => {
             const isSelected = selectedDate === day.dateStr;
-            const isToday = day.dateStr === "2026-10-02";
+            const isToday = day.dateStr === getLocalDateKey();
 
             return (
               <button
                 key={idx}
                 type="button"
                 onClick={() => {
-                  setSelectedDate(day.dateStr);
+                  onSelectDate(day.dateStr);
                 }}
                 className={`min-h-17 sm:min-h-19 p-2 rounded-lg border text-left flex flex-col justify-between transition-all cursor-pointer relative group ${
                   isSelected

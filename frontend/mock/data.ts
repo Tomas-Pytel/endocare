@@ -246,6 +246,7 @@ export const appointments: Appointment[] = [
     reason: "Pravidelná ročná kontrola",
     slot_id: 0,
     booked_by_id: 0,
+    note: null,
     created_at: "",
   },
   // Fulfilled appointment
@@ -256,6 +257,7 @@ export const appointments: Appointment[] = [
     reason: "Sono štítnej žľazy",
     slot_id: 0,
     booked_by_id: 0,
+    note: null,
     created_at: "",
   },
   {
@@ -265,6 +267,7 @@ export const appointments: Appointment[] = [
     reason: "Kontrola štítnej žľazy",
     slot_id: 2026100242,
     booked_by_id: signedUser.id,
+    note: null,
     created_at: MOCK_BASE_TIME.toISOString(),
   },
 ];

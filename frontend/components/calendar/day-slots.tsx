@@ -1,10 +1,15 @@
 import { Ban, Clock, Plus } from "lucide-react";
-import { formatDate, formatTime, maskRc } from "@/utils/formatters";
-import type { Appointment, AppUser, Patient, Slot } from "@/types/common";
+import {
+  formatDate,
+  formatTime,
+  getAppointmentStatusLabel,
+  maskRc,
+} from "@/utils/formatters";
+import type { Appointment, Doctor, Patient, Slot } from "@/types/common";
 
 interface DaySlotsProps {
   selectedDate: string;
-  selectedDoctor?: AppUser;
+  selectedDoctor?: Doctor;
   selectedDaySlots: Slot[];
   appointments: Appointment[];
   patients: Patient[];
@@ -81,7 +86,12 @@ export function DaySlots({
                 ? patients.find((p) => p.id === appointment.patient_id)
                 : null;
 
-              if (slot.status === "blocked") {
+              const startTime = new Date(slot.start_at).getTime();
+              const isPastFreeSlot =
+                slot.status === "free" &&
+                startTime <= new Date().getTime();
+
+              if (slot.status === "blocked" || isPastFreeSlot) {
                 return (
                   <div
                     key={slot.id}
@@ -92,7 +102,9 @@ export function DaySlots({
                         {formatTime(slot.start_at)} – {formatTime(slot.end_at)}
                       </span>
                       <span className="text-[11px] italic">
-                        Blokovaný termín (obed/administratíva)
+                        {isPastFreeSlot
+                          ? "Uplynulý termín"
+                          : "Blokovaný termín (obed/administratíva)"}
                       </span>
                     </div>
                     <Ban className="w-4 h-4 text-slate-400 shrink-0" />
@@ -100,33 +112,48 @@ export function DaySlots({
                 );
               }
 
-              if (slot.status === "busy" && appointment && patient) {
+              if (slot.status === "busy") {
+                const statusLabel =
+                  appointment && patient && appointment.status !== "booked"
+                    ? getAppointmentStatusLabel(appointment.status)
+                    : "Obsadené";
+
                 return (
                   <div
                     key={slot.id}
-                    onClick={() => handleOpenSlot(slot)}
-                    className="p-3.5 rounded-lg border border-primary/30 bg-primary-light/50 hover:bg-primary-light/80 transition-colors cursor-pointer text-xs flex flex-col justify-between"
+                    onClick={
+                      appointment && patient
+                        ? () => handleOpenSlot(slot)
+                        : undefined
+                    }
+                    className={`p-3.5 rounded-lg border border-primary/30 bg-primary-light/50 text-xs flex flex-col justify-between ${
+                      appointment && patient
+                        ? "hover:bg-primary-light/80 transition-colors cursor-pointer"
+                        : ""
+                    }`}
                   >
                     <div className="flex items-center justify-between mb-1">
                       <span className="font-mono font-bold text-primary text-xs">
                         {formatTime(slot.start_at)} – {formatTime(slot.end_at)}
                       </span>
                       <span className="text-[10px] font-semibold uppercase bg-white text-primary px-1.5 py-0.5 rounded border border-primary/20">
-                        Obsadené
+                        {statusLabel}
                       </span>
                     </div>
 
-                    <div>
-                      <div className="font-bold text-sm text-foreground">
-                        {patient.family_name} {patient.given_name}
+                    {appointment && patient ? (
+                      <div>
+                        <div className="font-bold text-sm text-foreground">
+                          {patient.family_name} {patient.given_name}
+                        </div>
+                        <div className="text-[11px] text-muted font-mono">
+                          {maskRc(patient.birth_number)}
+                        </div>
+                        <div className="text-[11px] text-primary font-medium mt-1 truncate">
+                          {appointment.reason ?? "Bez zadania"}
+                        </div>
                       </div>
-                      <div className="text-[11px] text-muted font-mono">
-                        {maskRc(patient.birth_number)}
-                      </div>
-                      <div className="text-[11px] text-primary font-medium mt-1 truncate">
-                        {appointment.reason || "Kontrola"}
-                      </div>
-                    </div>
+                    ) : null}
                   </div>
                 );
               }

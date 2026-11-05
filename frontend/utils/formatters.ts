@@ -7,7 +7,32 @@ import {
   ReferenceRange,
   ClinicalDocument,
   PatientAddress,
+  AppointmentStatus,
 } from "@/types/common";
+
+export function getAppointmentStatusLabel(
+  status: AppointmentStatus,
+): string {
+  switch (status) {
+    case "booked":
+      return "Objednané";
+    case "arrived":
+      return "Prišiel";
+    case "fulfilled":
+      return "Vybavené";
+    case "cancelled":
+      return "Zrušené";
+    case "noshow":
+      return "Nepríchod";
+  }
+}
+
+export function getLocalDateKey(date: Date = new Date()): string {
+  const year = String(date.getFullYear()).padStart(4, "0");
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
 
 export function formatAddress(address: PatientAddress | null): string {
   if (!address) return "";

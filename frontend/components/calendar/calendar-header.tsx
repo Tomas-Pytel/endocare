@@ -1,17 +1,16 @@
-import type { Dispatch, SetStateAction } from "react";
 import { Calendar as CalendarIcon } from "lucide-react";
-import type { AppUser } from "@/types/common";
+import type { Doctor } from "@/types/common";
 
 interface CalendarHeaderProps {
-  doctors: AppUser[];
-  selectedDoctorId: number;
-  setSelectedDoctorId: Dispatch<SetStateAction<number>>;
+  doctors: Doctor[];
+  selectedDoctorId: number | null;
+  onSelectDoctor: (id: number) => void;
 }
 
 export function CalendarHeader({
   doctors,
   selectedDoctorId,
-  setSelectedDoctorId,
+  onSelectDoctor,
 }: CalendarHeaderProps) {
   return (
     <>
@@ -35,8 +34,8 @@ export function CalendarHeader({
           <div className="flex items-center gap-2">
             <span className="text-xs text-muted font-medium">Lekár:</span>
             <select
-              value={selectedDoctorId}
-              onChange={(e) => setSelectedDoctorId(Number(e.target.value))}
+              value={selectedDoctorId ?? ""}
+              onChange={(e) => onSelectDoctor(Number(e.target.value))}
               className="text-xs rounded-md border border-border p-2 bg-white font-medium text-foreground focus:ring-2 focus:ring-[#0F766E]/40"
             >
               {doctors.map((d) => (
