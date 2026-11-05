@@ -117,7 +117,7 @@ export const WaitingRoomTable = ({
                     </td>
                     <td
                       className="py-3 px-4 text-muted max-w-xs truncate"
-                      title={encounter.reason}
+                      title={encounter.reason ?? undefined}
                     >
                       {encounter.reason || "-"}
                     </td>

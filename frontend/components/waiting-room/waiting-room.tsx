@@ -10,9 +10,9 @@ import { WaitingRoomStatsChart } from "@/components/waiting-room/waiting-room-st
 import { ConfirmModal } from "../common/confirm-modal";
 import { getAppointmentsForDay } from "@/services/appointment.service";
 import {
-  addEncounterToWaitingRoom,
   cancelEncounter,
-  getEncounters,
+  createEncounter,
+  getEncountersForDay,
   startEncounter,
 } from "@/services/encounter.service";
 import { getPatients } from "@/services/patient.service";
@@ -44,7 +44,7 @@ export const WaitingRoom = () => {
       getCurrentUser(),
       getDoctors(),
       getPatients(),
-      getEncounters(),
+      getEncountersForDay(getLocalDateKey()),
       getAppointmentsForDay(getLocalDateKey()),
     ])
       .then(
@@ -92,7 +92,7 @@ export const WaitingRoom = () => {
       getCurrentUser(),
       getDoctors(),
       getPatients(),
-      getEncounters(),
+      getEncountersForDay(getLocalDateKey()),
       getAppointmentsForDay(getLocalDateKey()),
     ]);
     setCurrentUser(loadedCurrentUser);
@@ -141,7 +141,12 @@ export const WaitingRoom = () => {
   ) => {
     setActionError(null);
     try {
-      await addEncounterToWaitingRoom(patientId, doctorId, reason);
+      await createEncounter({
+        patient_id: patientId,
+        doctor_id: doctorId,
+        appointment_id: null,
+        reason,
+      });
       await refreshWaitingRoom();
       setShowAddModal(false);
       setSelectedPatientForAdd(null);

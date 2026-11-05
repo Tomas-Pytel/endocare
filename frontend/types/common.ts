@@ -87,14 +87,14 @@ export type EncounterClass = "consultation" | "blood_draw";
 export interface Encounter {
   id: number;
   patient_id: number;
-  appointment_id?: number;
-  doctor_id?: number;
-  nurse_id?: number;
+  appointment_id: number | null;
+  doctor_id: number | null;
+  nurse_id: number | null;
   class: EncounterClass;
   status: EncounterStatus;
   arrived_at: string;
-  started_at?: string;
-  reason?: string;
+  started_at: string | null;
+  reason: string | null;
 }
 
 export type AppointmentStatus =
