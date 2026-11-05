@@ -21,6 +21,11 @@ namespace backend.Services.Interfaces
             CreateAppointmentRequest request,
             CancellationToken cancellationToken);
 
+        Task<Result<AppointmentResponse>> UpdateAppointmentAsync(
+            long id,
+            UpdateAppointmentRequest request,
+            CancellationToken cancellationToken);
+
         Task<Result<AppointmentResponse>> CancelAppointmentAsync(
             long id,
             CancellationToken cancellationToken);

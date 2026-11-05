@@ -196,6 +196,54 @@ namespace backend.Services
             return Result<AppointmentResponse>.Success(ToResponse(appointment));
         }
 
+        public async Task<Result<AppointmentResponse>> UpdateAppointmentAsync(
+            long id,
+            UpdateAppointmentRequest request,
+            CancellationToken cancellationToken)
+        {
+            Appointment? appointment = await _context.Appointments
+                .FirstOrDefaultAsync(candidate => candidate.Id == id, cancellationToken);
+            if (appointment is null)
+            {
+                return Result<AppointmentResponse>.NotFound();
+            }
+
+            if (appointment.Status != AppointmentStatus.Booked)
+            {
+                return Result<AppointmentResponse>.Conflict("Only booked appointments can be edited.");
+            }
+
+            string? reason = TrimToNull(request.Reason);
+            string? note = TrimToNull(request.Note);
+            var changedFields = new Dictionary<string, object?>();
+
+            if (appointment.Reason != reason)
+            {
+                appointment.Reason = reason;
+                changedFields["reason"] = reason;
+            }
+
+            if (appointment.Note != note)
+            {
+                appointment.Note = note;
+                changedFields["note"] = note;
+            }
+
+            if (changedFields.Count > 0)
+            {
+                await _context.SaveChangesAsync(cancellationToken);
+                AddAuditLog(
+                    AuditAction.Update,
+                    "appointment",
+                    appointment.Id,
+                    appointment.PatientId,
+                    changedFields);
+                await _context.SaveChangesAsync(cancellationToken);
+            }
+
+            return Result<AppointmentResponse>.Success(ToResponse(appointment));
+        }
+
         public async Task<Result<AppointmentResponse>> MarkNoShowAsync(
             long id,
             CancellationToken cancellationToken)

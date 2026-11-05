@@ -43,6 +43,18 @@ namespace backend.Controllers.v1
             return this.ToActionResult(result);
         }
 
+        [HttpPut("{id:long}")]
+        [Authorize(Roles = RoleCode.Nurse + "," + RoleCode.Reception)]
+        public async Task<ActionResult<AppointmentResponse>> UpdateAppointment(
+            long id,
+            UpdateAppointmentRequest request,
+            CancellationToken cancellationToken)
+        {
+            Result<AppointmentResponse> result =
+                await _appointmentService.UpdateAppointmentAsync(id, request, cancellationToken);
+            return this.ToActionResult(result);
+        }
+
         [HttpPost("{id:long}/cancel")]
         [Authorize(Roles = RoleCode.Nurse + "," + RoleCode.Reception)]
         public async Task<ActionResult<AppointmentResponse>> CancelAppointment(

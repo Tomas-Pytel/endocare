@@ -24,4 +24,8 @@ namespace backend.Dtos
         [Required] long? PatientId,
         [MaxLength(255)] string? Reason,
         [MaxLength(255)] string? Note);
+
+    public record UpdateAppointmentRequest(
+        [MaxLength(255)] string? Reason,
+        [MaxLength(255)] string? Note);
 }
