@@ -108,6 +108,7 @@ export interface Appointment {
   id: number;
   patient_id: number;
   slot_id: number;
+  doctor_id: number;
   booked_by_id: number;
   status: AppointmentStatus;
   reason: string | null;
