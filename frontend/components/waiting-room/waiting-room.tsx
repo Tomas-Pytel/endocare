@@ -12,7 +12,6 @@ import { ConfirmModal } from "../common/confirm-modal";
 import { getAppointmentsForDay } from "@/services/appointment.service";
 import {
   cancelEncounter,
-  createEncounter,
   getEncountersForDay,
   startEncounter,
 } from "@/services/encounter.service";
@@ -125,25 +124,15 @@ export const WaitingRoom = () => {
     setShowAddModal(true);
   };
 
-  const handleAddToWaitingRoom = async (
-    patientId: number,
-    doctorId: number,
-    reason: string,
-  ) => {
+  const handleEncounterAdded = async () => {
     setActionError(null);
+    setShowAddModal(false);
+    setSelectedPatientForAdd(null);
     try {
-      await createEncounter({
-        patient_id: patientId,
-        doctor_id: doctorId,
-        appointment_id: null,
-        reason,
-      });
       await refreshWaitingRoom();
-      setShowAddModal(false);
-      setSelectedPatientForAdd(null);
-    } catch (error) {
+    } catch {
       setActionError(
-        getErrorMessage(error, "Pacienta sa nepodarilo zaradiť do čakárne."),
+        "Pacient bol zaradený, ale čakáreň sa nepodarilo obnoviť.",
       );
     }
   };
@@ -183,6 +172,13 @@ export const WaitingRoom = () => {
   };
 
   const patientToAdd = patients.find((p) => p.id === selectedPatientForAdd);
+  const appointmentToLink = patientToAdd
+    ? (appointments.find(
+        (appointment) =>
+          appointment.patient_id === patientToAdd.id &&
+          appointment.status === "booked",
+      ) ?? null)
+    : null;
 
   if (isLoading) {
     return <p role="status">Načítavam čakáreň…</p>;
@@ -258,10 +254,9 @@ export const WaitingRoom = () => {
         <AddPatientModal
           patient={patientToAdd}
           doctors={doctors}
+          appointment={appointmentToLink}
           onClose={() => setShowAddModal(false)}
-          onConfirm={(docId, reason) =>
-            void handleAddToWaitingRoom(patientToAdd.id, docId, reason)
-          }
+          onAdded={handleEncounterAdded}
         />
       )}
 
