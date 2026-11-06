@@ -1,33 +1,10 @@
 import type {
   ClinicalDocument,
-  Condition,
-  MedicationRequest,
   PatientCondition,
   PatientMedicationRequest,
   SaveClinicalDocumentRequest,
 } from "@/types/common";
 import { apiGet, apiSend, handleWrite } from "@/lib/api";
-import {
-  clinicalDocuments as initialClinicalDocuments,
-  conditions as initialConditions,
-  prescriptions as initialPrescriptions,
-} from "@/mock/data";
-
-const clinicalDocuments = [...initialClinicalDocuments];
-const conditions = [...initialConditions];
-let prescriptions = [...initialPrescriptions];
-
-export async function getClinicalDocuments(): Promise<ClinicalDocument[]> {
-  return [...clinicalDocuments];
-}
-
-export async function getConditions(): Promise<Condition[]> {
-  return [...conditions];
-}
-
-export async function getPrescriptions(): Promise<MedicationRequest[]> {
-  return [...prescriptions];
-}
 
 export function getEncounterDocuments(
   encounterId: number,
@@ -42,6 +19,15 @@ export function getAuthorDocuments(
   authorId: number,
 ): Promise<ClinicalDocument[]> {
   const query = new URLSearchParams({ author_id: String(authorId) });
+  return apiGet<ClinicalDocument[]>(
+    `/api/v1/clinical-documents?${query.toString()}`,
+  );
+}
+
+export function getPatientDocuments(
+  patientId: number,
+): Promise<ClinicalDocument[]> {
+  const query = new URLSearchParams({ patient_id: String(patientId) });
   return apiGet<ClinicalDocument[]>(
     `/api/v1/clinical-documents?${query.toString()}`,
   );
@@ -115,11 +101,4 @@ export function getPatientMedicationRequests(
   return apiGet<PatientMedicationRequest[]>(
     `/api/v1/patients/${patientId}/medication-requests`,
   );
-}
-
-export function addPrescription(
-  prescription: MedicationRequest,
-): MedicationRequest {
-  prescriptions = [prescription, ...prescriptions];
-  return prescription;
 }

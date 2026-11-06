@@ -12,9 +12,9 @@ export interface CreateLabOrderInput {
   fasting: boolean;
 }
 
-// Dočasný mock – nahradí modul 9
-export async function getLabOrders(): Promise<LabOrder[]> {
-  return [];
+export function getPatientLabOrders(patientId: number): Promise<LabOrder[]> {
+  const query = new URLSearchParams({ patient_id: String(patientId) });
+  return apiGet<LabOrder[]>(`/api/v1/lab-orders?${query.toString()}`);
 }
 
 export async function getActiveLabOrders(): Promise<LabOrder[]> {

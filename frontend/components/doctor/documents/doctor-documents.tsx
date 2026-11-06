@@ -118,6 +118,7 @@ export const DoctorDocuments = () => {
           onClose={() => setSelectedDocument(null)}
           icd10List={icd10List}
           drugs={drugs}
+          authorName={sessionUser.name}
           patient={patients.find(
             (item) => item.id === selectedDocument.patient_id,
           )}

@@ -11,6 +11,10 @@ namespace backend.Services.Interfaces
             long? doctorId,
             CancellationToken cancellationToken);
 
+        Task<Result<IEnumerable<EncounterResponse>>> GetPatientEncountersAsync(
+            long patientId,
+            CancellationToken cancellationToken);
+
         Task<Result<EncounterResponse>> CreateEncounterAsync(
             CreateEncounterRequest request,
             CancellationToken cancellationToken);

@@ -18,6 +18,7 @@ interface ExaminationHeaderProps {
   isLocked: boolean;
   isSaving: boolean;
   onExport?: () => void;
+  isExporting?: boolean;
   onSaveDraft: () => void;
   onClose: () => void;
   onAddAmendment?: () => void;
@@ -30,6 +31,7 @@ export const ExaminationHeader = ({
   isLocked,
   isSaving,
   onExport,
+  isExporting = false,
   onSaveDraft,
   onClose,
   onAddAmendment,
@@ -75,11 +77,12 @@ export const ExaminationHeader = ({
         <button
           type="button"
           onClick={onExport}
-          className="px-3.5 py-2 bg-white hover:bg-slate-50 text-primary border border-primary/40 rounded-md text-xs font-semibold flex items-center gap-1.5 shadow-2xs transition-colors cursor-pointer"
-          title="Exportovať anamnézu a vyšetrenie do PDF alebo tlačiť"
+          disabled={isExporting}
+          className="px-3.5 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-border rounded-md text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+          title="Stiahnuť uzavretý záznam ako PDF"
         >
           <FileDown className="w-4 h-4" />
-          <span>Export do PDF / Tlač</span>
+          <span>{isExporting ? "Generujem PDF..." : "Stiahnuť PDF"}</span>
         </button>
       )}
 

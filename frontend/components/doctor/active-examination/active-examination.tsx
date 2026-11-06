@@ -44,6 +44,7 @@ import type {
   PatientMedicationRequest,
   VitalObservation,
 } from "@/types/common";
+import { downloadDocumentPdf } from "@/utils/pdf-export";
 
 type ActiveExaminationData = {
   encounter: Encounter;
@@ -177,6 +178,7 @@ const ActiveExaminationForm = ({
   onOpenPatientCard,
 }: ActiveExaminationFormProps) => {
   const [isSaving, setIsSaving] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
   const [amendmentOpen, setAmendmentOpen] = useState(false);
   const [pendingFinish, setPendingFinish] =
     useState<ExaminationFormValues | null>(null);
@@ -353,6 +355,28 @@ const ActiveExaminationForm = ({
       setIsSaving(false);
     }
   };
+  const handleExportPdf = async () => {
+    if (!existingDoc || existingDoc.status !== "final") return;
+    setIsExporting(true);
+    try {
+      await downloadDocumentPdf({
+        patient,
+        document: existingDoc,
+        authorName: doctorName,
+        icd10List,
+        drugs: drugsList,
+      });
+      toast.success("PDF bolo stiahnuté.");
+    } catch (error: unknown) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "PDF sa nepodarilo vytvoriť.",
+      );
+    } finally {
+      setIsExporting(false);
+    }
+  };
   const conditionsToResolve =
     pendingFinish === null
       ? []
@@ -377,6 +401,9 @@ const ActiveExaminationForm = ({
         existingDoc={existingDoc}
         isLocked={isLocked}
         isSaving={isSaving}
+        {...(existingDoc?.status === "final"
+          ? { onExport: handleExportPdf, isExporting }
+          : {})}
         {...(isLocked && existingDoc?.status === "final"
           ? { onAddAmendment: () => setAmendmentOpen(true) }
           : {})}
@@ -619,7 +646,9 @@ export const ActiveExamination = () => {
       labs={data.labs}
       observationCodes={data.observationCodes}
       onRefresh={refreshAfterMutation}
-      onOpenPatientCard={() => router.push("/pacient-karta")}
+      onOpenPatientCard={() =>
+        router.push(`/pacient-karta?patientId=${data.patient.id}`)
+      }
     />
   );
 };

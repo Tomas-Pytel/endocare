@@ -1,5 +1,5 @@
 import { apiGet, apiSend, handleWrite } from "@/lib/api";
-import type { Observation, VitalObservation } from "@/types/common";
+import type { VitalObservation } from "@/types/common";
 
 export async function recordVitals(
   encounterId: number,
@@ -25,9 +25,4 @@ export async function getPatientVitals(
   return apiGet<VitalObservation[]>(
     `/api/v1/patients/${patientId}/observations?category=vital-signs`,
   );
-}
-
-// Dočasný mock – nahradí modul 8/9
-export async function getVitalObservations(): Promise<Observation[]> {
-  return [];
 }

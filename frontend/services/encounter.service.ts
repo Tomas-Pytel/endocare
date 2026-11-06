@@ -1,32 +1,11 @@
 import { apiGet, apiSend, handleWrite } from "@/lib/api";
 import type { Encounter } from "@/types/common";
-import { encounters as initialEncounters } from "@/mock/data";
 import { toDayRange } from "@/utils/formatters";
 
-let encounters = [...initialEncounters];
-
-// Dočasný mock
-export async function getEncounters(): Promise<Encounter[]> {
-  return [...encounters];
-}
-
-export async function finishEncounter(encounterId: number): Promise<Encounter> {
-  const encounter = encounters.find((item) => item.id === encounterId);
-  if (!encounter) {
-    throw new Error("Návšteva pacienta sa nenašla.");
-  }
-  if (encounter.status !== "arrived" && encounter.status !== "in_progress") {
-    throw new Error("Návšteva pacienta už nie je aktívna.");
-  }
-
-  const finishedEncounter: Encounter = {
-    ...encounter,
-    status: "finished",
-  };
-  encounters = encounters.map((item) =>
-    item.id === encounterId ? finishedEncounter : item,
-  );
-  return finishedEncounter;
+export function getPatientEncounters(
+  patientId: number,
+): Promise<Encounter[]> {
+  return apiGet<Encounter[]>(`/api/v1/patients/${patientId}/encounters`);
 }
 
 export interface CreateEncounterRequest {

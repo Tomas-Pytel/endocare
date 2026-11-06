@@ -7,7 +7,7 @@ import {
   getSexLabel,
   maskRc,
 } from "../../utils/formatters";
-import { ChevronLeft, ChevronRight, Edit, Eye, FileDown } from "lucide-react";
+import { ChevronLeft, ChevronRight, Edit, Eye } from "lucide-react";
 
 interface PatientsTableProps {
   patients: Patient[];
@@ -17,7 +17,6 @@ interface PatientsTableProps {
   onPageChange: (page: number) => void;
   onOpenDetail: (patient: Patient) => void;
   onEdit: (patient: Patient) => void;
-  onExportPdf: (patient: Patient) => void;
   onOpenPatientCard: (patientId: number) => void;
 }
 
@@ -29,7 +28,6 @@ export const PatientsTable = ({
   onPageChange,
   onOpenDetail,
   onEdit,
-  onExportPdf,
   onOpenPatientCard,
 }: PatientsTableProps) => (
   <div className="bg-white rounded-lg border border-border overflow-hidden shadow-xs">
@@ -93,16 +91,6 @@ export const PatientsTable = ({
                     >
                       <Eye className="w-3.5 h-3.5" />
                       <span>Detail</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => onExportPdf(patient)}
-                      className="px-2.5 py-1 text-primary hover:bg-primary-light bg-primary-light/40 border border-primary/30 rounded text-xs transition-colors cursor-pointer flex items-center gap-1 font-medium"
-                      title="Export anamnézy a vyšetrení do PDF"
-                    >
-                      <FileDown className="w-3.5 h-3.5" />
-                      <span>PDF</span>
                     </button>
 
                     {!isDoctor && (

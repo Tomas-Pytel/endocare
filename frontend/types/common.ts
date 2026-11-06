@@ -248,53 +248,10 @@ export interface PatientMedicationRequest {
   created_at: string;
 }
 
-export interface Condition {
-  id: number;
-  patient_id: number;
-  icd10_id: number;
-  icd10: ICD10;
-  clinical_status: "active" | "resolved";
-  onset_date?: string;
-  recorded_by_id: number;
-  recorded_at: string;
-  note?: string;
-}
-
 export interface ICD10 {
   id: number;
   code: string;
   display_sk: string;
-}
-
-export interface MedicationRequest {
-  id: number;
-  patient_id: number;
-  encounter_id: number;
-  prescriber_id: number;
-  drug_id: number;
-  drug: Drug;
-  previous_request_id?: number;
-  status: "active" | "stopped" | "completed" | "entered_in_error";
-  is_chronic: boolean;
-  dosage_text: string;
-  packs: number;
-  created_at: string;
-}
-
-export interface Observation {
-  id: number;
-  patient_id: number;
-  code_id: number;
-  encounter_id?: number;
-  lab_order_id: number | null;
-  performer_id?: number;
-  value_num: number;
-  effective_at: string; // ISO
-  issued_at: string;
-  status: "preliminary" | "final" | "corrected" | "entered_in_error";
-  interpretation?: ObservationInterpretation;
-  ref_low?: number;
-  ref_high?: number;
 }
 
 export interface Drug {
