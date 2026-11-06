@@ -9,24 +9,26 @@ import {
   Stethoscope,
 } from "lucide-react";
 import { formatDate } from "../../../utils/formatters";
-import type { AppUser, Encounter, ClinicalDocument } from "@/types/common";
+import type { Encounter, ClinicalDocument } from "@/types/common";
 
 interface ExaminationHeaderProps {
-  currentUser: AppUser | null;
+  doctorName: string;
   encounter?: Encounter;
   existingDoc?: ClinicalDocument;
   isLocked: boolean;
+  isSaving: boolean;
   onExport?: () => void;
   onSaveDraft: () => void;
   onClose: () => void;
-  onAddAmendment: () => void;
+  onAddAmendment?: () => void;
 }
 
 export const ExaminationHeader = ({
-  currentUser,
+  doctorName,
   encounter,
   existingDoc,
   isLocked,
+  isSaving,
   onExport,
   onSaveDraft,
   onClose,
@@ -63,8 +65,7 @@ export const ExaminationHeader = ({
           )}
         </div>
         <p className="text-xs text-muted">
-          Lekár: MUDr. {currentUser?.family_name} {currentUser?.given_name} ·
-          Návšteva #{encounter?.id}
+          Lekár: {doctorName} · Návšteva #{encounter?.id}
         </p>
       </div>
     </div>
@@ -83,20 +84,23 @@ export const ExaminationHeader = ({
       )}
 
       {isLocked ? (
-        <button
-          type="button"
-          onClick={onAddAmendment}
-          className="px-3.5 py-2 bg-primary hover:bg-primary/90 text-white rounded-md text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
-        >
-          <FilePlus className="w-4 h-4" />
-          <span>Pridať dodatok</span>
-        </button>
+        onAddAmendment && (
+          <button
+            type="button"
+            onClick={onAddAmendment}
+            className="px-3.5 py-2 bg-primary hover:bg-primary/90 text-white rounded-md text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
+          >
+            <FilePlus className="w-4 h-4" />
+            <span>Pridať dodatok</span>
+          </button>
+        )
       ) : (
         <>
           <button
             type="button"
             onClick={onSaveDraft}
-            className="px-3.5 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-border rounded-md text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+            disabled={isSaving}
+            className="px-3.5 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-border rounded-md text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <Save className="w-4 h-4 text-slate-500" />
             <span>Uložiť koncept</span>
@@ -104,7 +108,8 @@ export const ExaminationHeader = ({
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 bg-primary hover:bg-primary/90 text-white rounded-md text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
+            disabled={isSaving}
+            className="px-4 py-2 bg-primary hover:bg-primary/90 text-white rounded-md text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <CheckCircle className="w-4 h-4" />
             <span>Uzavrieť vyšetrenie</span>

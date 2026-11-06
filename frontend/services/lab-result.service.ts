@@ -1,4 +1,8 @@
-import type { Observation, ReferenceRange } from "@/types/common";
+import type {
+  Observation,
+  ReferenceRange,
+  VitalObservation,
+} from "@/types/common";
 import { apiGet, apiSend, handleWrite } from "@/lib/api";
 
 export interface LabResultInput {
@@ -8,6 +12,14 @@ export interface LabResultInput {
 
 export async function getReferenceRanges(): Promise<ReferenceRange[]> {
   return apiGet<ReferenceRange[]>("/api/v1/reference-ranges");
+}
+
+export async function getPatientLabObservations(
+  patientId: number,
+): Promise<VitalObservation[]> {
+  return apiGet<VitalObservation[]>(
+    `/api/v1/patients/${patientId}/observations?category=laboratory`,
+  );
 }
 
 // Dočasný mock – nahradí modul 8/9

@@ -8,6 +8,7 @@ interface ConfirmModalProps {
   confirmLabel?: string;
   cancelLabel?: string;
   isDestructive?: boolean;
+  isBusy?: boolean;
   reasonRequired?: boolean;
   reasonPlaceholder?: string;
   onConfirm: (reason?: string) => void;
@@ -21,6 +22,7 @@ export const ConfirmModal = ({
   confirmLabel = "Potvrdiť",
   cancelLabel = "Zrušiť",
   isDestructive = false,
+  isBusy = false,
   reasonRequired = false,
   reasonPlaceholder = "Zadajte povinný dôvod...",
   onConfirm,
@@ -64,6 +66,7 @@ export const ConfirmModal = ({
           <button
             type="button"
             onClick={onCancel}
+            disabled={isBusy}
             className="text-slate-400 hover:text-slate-600 p-1 rounded-md cursor-pointer"
           >
             <X className="w-5 h-5" />
@@ -99,6 +102,7 @@ export const ConfirmModal = ({
           <button
             type="button"
             onClick={onCancel}
+            disabled={isBusy}
             className="px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-border rounded-md hover:bg-slate-50 transition-colors cursor-pointer"
           >
             {cancelLabel}
@@ -106,6 +110,7 @@ export const ConfirmModal = ({
           <button
             type="button"
             onClick={handleConfirm}
+            disabled={isBusy}
             className={`px-4 py-2 text-xs font-medium text-white rounded-md shadow-xs transition-colors cursor-pointer ${
               isDestructive
                 ? "bg-danger hover:bg-danger/90"

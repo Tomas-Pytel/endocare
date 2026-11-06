@@ -10,7 +10,7 @@ interface DrugPrescriptionProps {
   search: string;
   onSearchChange: (value: string) => void;
   onAdd: (drugId: number) => void;
-  onRepeatLast: () => void;
+  onRepeatLast?: () => void;
   onRemove: (index: number) => void;
   onDosageChange: (index: number, value: string) => void;
   onPacksChange: (index: number, value: number) => void;
@@ -46,7 +46,7 @@ export const DrugPrescription = ({
           4. Predpis liekov (Elektronický recept ŠÚKL)
         </h3>
 
-        {!isLocked && (
+        {!isLocked && onRepeatLast && (
           <button
             type="button"
             onClick={onRepeatLast}
