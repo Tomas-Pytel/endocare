@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useFieldArray, useForm, useWatch } from "react-hook-form";
 import { ConfirmModal } from "@/components/common/confirm-modal";
+import { AmendmentModal } from "./amendment-modal";
 import { ClinicalNotes } from "./clinical-notes";
 import { Diagnoses } from "./diagnoses";
 import { ExaminationHeader } from "./examination-header";
@@ -176,6 +177,7 @@ const ActiveExaminationForm = ({
   onOpenPatientCard,
 }: ActiveExaminationFormProps) => {
   const [isSaving, setIsSaving] = useState(false);
+  const [amendmentOpen, setAmendmentOpen] = useState(false);
   const [pendingFinish, setPendingFinish] =
     useState<ExaminationFormValues | null>(null);
   const [diagSearch, setDiagSearch] = useState("");
@@ -375,6 +377,9 @@ const ActiveExaminationForm = ({
         existingDoc={existingDoc}
         isLocked={isLocked}
         isSaving={isSaving}
+        {...(isLocked && existingDoc?.status === "final"
+          ? { onAddAmendment: () => setAmendmentOpen(true) }
+          : {})}
         onSaveDraft={() => {
           void handleSaveDraft();
         }}
@@ -476,6 +481,17 @@ const ActiveExaminationForm = ({
           </div>
         )}
       </ConfirmModal>
+      {amendmentOpen && existingDoc && (
+        <AmendmentModal
+          documentId={existingDoc.id}
+          onClose={() => setAmendmentOpen(false)}
+          onSaved={() => {
+            setAmendmentOpen(false);
+            toast.success("Dodatok bol pridaný k zdravotnému záznamu.");
+            void onRefresh();
+          }}
+        />
+      )}
     </div>
   );
 };

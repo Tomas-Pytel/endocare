@@ -1,5 +1,16 @@
 import { z } from "zod";
 
+export const amendmentSchema = z.object({
+  note: z
+    .string()
+    .trim()
+    .min(1, "Zadajte text dodatku")
+    .max(4000, "Dodatok môže mať najviac 4 000 znakov"),
+});
+
+export type AmendmentFormInput = z.input<typeof amendmentSchema>;
+export type AmendmentFormValues = z.output<typeof amendmentSchema>;
+
 const optionalText = (maxLength: number, message: string) =>
   z
     .string()

@@ -127,7 +127,6 @@ export const LabResultsEntry = () => {
       {!activeOrder ? (
         <LabResultsEmptyState
           onGoToOrders={() => router.push("/ziadanky")}
-          onViewPatientResults={() => router.push("/pacient-karta")}
         />
       ) : (
         <LabResultsForm
