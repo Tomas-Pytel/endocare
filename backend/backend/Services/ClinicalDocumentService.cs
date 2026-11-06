@@ -115,6 +115,13 @@ namespace backend.Services
                 return Result<ClinicalDocumentResponse>.NotFound();
             }
 
+            Encounter? encounter = await _context.Encounters
+                .FirstOrDefaultAsync(candidate => candidate.Id == originalDocument.EncounterId, cancellationToken);
+            if (encounter is null || !IsEncounterDoctor(encounter))
+            {
+                return Result<ClinicalDocumentResponse>.Forbidden();
+            }
+
             if (originalDocument.Status != ClinicalDocumentStatus.Final)
             {
                 return Result<ClinicalDocumentResponse>.Conflict(
@@ -192,6 +199,11 @@ namespace backend.Services
                 return Result<ClinicalDocumentResponse>.NotFound();
             }
 
+            if (!IsEncounterDoctor(encounter))
+            {
+                return Result<ClinicalDocumentResponse>.Forbidden();
+            }
+
             Result<ClinicalDocumentResponse>? stateError =
                 await ValidateEncounterStateAsync(encounter, cancellationToken);
             if (stateError is not null)
@@ -257,6 +269,11 @@ namespace backend.Services
             if (encounter is null)
             {
                 return Result<ClinicalDocumentResponse>.NotFound();
+            }
+
+            if (!IsEncounterDoctor(encounter))
+            {
+                return Result<ClinicalDocumentResponse>.Forbidden();
             }
 
             Result<ClinicalDocumentResponse>? stateError =
@@ -609,6 +626,8 @@ namespace backend.Services
             return _httpContextAccessor.HttpContext?.User.GetUserId()
                 ?? throw new InvalidOperationException("An HTTP context is required to identify the user.");
         }
+
+        private bool IsEncounterDoctor(Encounter encounter) => encounter.DoctorId == GetUserId();
 
         private static string SerializeContent(SaveClinicalDocumentRequest request)
         {

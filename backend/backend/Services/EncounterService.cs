@@ -167,6 +167,11 @@ namespace backend.Services
                 return Result<EncounterResponse>.NotFound();
             }
 
+            if (encounter.DoctorId != GetUserId())
+            {
+                return Result<EncounterResponse>.Forbidden();
+            }
+
             if (encounter.Status != EncounterStatus.Arrived)
             {
                 return Result<EncounterResponse>.Conflict("Only arrived encounters can be started.");
@@ -256,6 +261,12 @@ namespace backend.Services
                 ?? throw new InvalidOperationException("An HTTP context is required to create an audit log.");
 
             _context.AddAuditLog(httpContext, action, resourceType, resourceId, patientId, detail);
+        }
+
+        private long GetUserId()
+        {
+            return _httpContextAccessor.HttpContext?.User.GetUserId()
+                ?? throw new InvalidOperationException("An HTTP context is required to identify the user.");
         }
 
         private static bool IsValidRange(DateTimeOffset from, DateTimeOffset to)
