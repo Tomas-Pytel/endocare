@@ -243,6 +243,7 @@ export const WaitingRoom = () => {
         patients={patients}
         doctors={doctors}
         role={sessionUser.role}
+        currentUserId={Number(sessionUser.id)}
         onStartEncounter={handleStartEncounter}
         onOpenCancelModal={(encId) => {
           setEncounterToCancel(encId);

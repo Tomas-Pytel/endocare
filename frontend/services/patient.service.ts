@@ -26,6 +26,10 @@ export async function getPatients(): Promise<Patient[]> {
   return apiGet<Patient[]>("/api/v1/patients");
 }
 
+export async function getPatient(id: number): Promise<Patient> {
+  return apiGet<Patient>(`/api/v1/patients/${id}`);
+}
+
 function translateWriteError(
   error: unknown,
   conflictMessage?: string,

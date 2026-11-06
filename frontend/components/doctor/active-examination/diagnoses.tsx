@@ -1,17 +1,16 @@
 "use client";
 
 import { Layers, Search, Trash2 } from "lucide-react";
-import type { ICD10, ExaminationDiagnosis } from "@/types/common";
+import type { ICD10 } from "@/types/common";
 
 interface DiagnosesProps {
   isLocked: boolean;
   icd10List: ICD10[];
-  diagnoses: ExaminationDiagnosis[];
+  diagnoses: number[];
   search: string;
   onSearchChange: (value: string) => void;
   onAdd: (icd10Id: number) => void;
   onRemove: (icd10Id: number) => void;
-  onRoleChange: (icd10Id: number, role: ExaminationDiagnosis["role"]) => void;
 }
 
 export const Diagnoses = ({
@@ -22,7 +21,6 @@ export const Diagnoses = ({
   onSearchChange,
   onAdd,
   onRemove,
-  onRoleChange,
 }: DiagnosesProps) => {
   const filteredIcd = icd10List.filter((item) => {
     if (!search.trim()) return false;
@@ -77,11 +75,11 @@ export const Diagnoses = ({
       )}
 
       <div className="space-y-2">
-        {diagnoses.map((diagnosis) => {
-          const icd = icd10List.find((item) => item.id === diagnosis.icd10Id);
+        {diagnoses.map((icd10Id) => {
+          const icd = icd10List.find((item) => item.id === icd10Id);
           return (
             <div
-              key={diagnosis.icd10Id}
+              key={icd10Id}
               className="p-3 rounded-lg border border-border bg-background flex items-center justify-between text-xs"
             >
               <div className="flex items-center gap-2.5">
@@ -94,25 +92,10 @@ export const Diagnoses = ({
               </div>
 
               <div className="flex items-center gap-3">
-                <select
-                  disabled={isLocked}
-                  value={diagnosis.role}
-                  onChange={(event) =>
-                    onRoleChange(
-                      diagnosis.icd10Id,
-                      event.target.value as "primary" | "secondary",
-                    )
-                  }
-                  className="text-xs rounded border border-border p-1 bg-white"
-                >
-                  <option value="primary">Hlavná diagnóza</option>
-                  <option value="secondary">Vedľajšia diagnóza</option>
-                </select>
-
                 {!isLocked && (
                   <button
                     type="button"
-                    onClick={() => onRemove(diagnosis.icd10Id)}
+                    onClick={() => onRemove(icd10Id)}
                     className="text-slate-400 hover:text-rose-600 p-1 cursor-pointer"
                     aria-label={`Odstrániť diagnózu ${icd?.code ?? ""}`}
                   >

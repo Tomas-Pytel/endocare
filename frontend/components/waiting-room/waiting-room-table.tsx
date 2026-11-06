@@ -17,6 +17,7 @@ interface WaitingRoomTableProps {
   patients: Patient[];
   doctors: Doctor[];
   role: RoleCode;
+  currentUserId: number;
   onStartEncounter: (id: number) => Promise<boolean>;
   onOpenCancelModal: (id: number) => void;
 }
@@ -26,6 +27,7 @@ export const WaitingRoomTable = ({
   patients,
   doctors,
   role,
+  currentUserId,
   onStartEncounter,
   onOpenCancelModal,
 }: WaitingRoomTableProps) => {
@@ -34,14 +36,8 @@ export const WaitingRoomTable = ({
   const isDoctor = role === "DOCTOR";
   const isNurse = role === "NURSE";
 
-  const navigateToPatient = (
-    patientId: number,
-    encounterId: number,
-    target: "karta",
-  ) => {
-    router.push(
-      `/pacienti/${patientId}/vysetrenie/${encounterId}?tab=${target}`,
-    );
+  const navigateToPatient = (encounterId: number) => {
+    router.push(`/vysetrenie?encounter_id=${encounterId}`);
   };
 
   const openVitals = (encounterId: number) => {
@@ -99,21 +95,7 @@ export const WaitingRoomTable = ({
                       {idx + 1}.
                     </td>
                     <td className="py-3 px-4 font-semibold text-foreground">
-                      {isDoctor ? (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            navigateToPatient(
-                              encounter.patient_id,
-                              encounter.id,
-                              "karta",
-                            )
-                          }
-                          className="hover:text-primary hover:underline text-left cursor-pointer"
-                        >
-                          {patient?.family_name} {patient?.given_name}
-                        </button>
-                      ) : isNurse ? (
+                      {isNurse ? (
                         <button
                           type="button"
                           onClick={() => openVitals(encounter.id)}
@@ -155,7 +137,7 @@ export const WaitingRoomTable = ({
                     <td className="py-3 px-4 text-right">
                       <div className="flex items-center justify-end gap-1.5">
                         {/* Doctor action */}
-                        {isDoctor && (
+                        {isDoctor && encounter.doctor_id === currentUserId && (
                           <button
                             type="button"
                             onClick={async () => {
@@ -171,11 +153,7 @@ export const WaitingRoomTable = ({
                                 }
                               }
 
-                              navigateToPatient(
-                                encounter.patient_id,
-                                encounter.id,
-                                "karta",
-                              );
+                              navigateToPatient(encounter.id);
                             }}
                             disabled={startingId === encounter.id}
                             className="px-2.5 py-1.5 bg-primary hover:bg-primary/90 text-white rounded text-xs font-medium flex items-center gap-1 shadow-xs transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"

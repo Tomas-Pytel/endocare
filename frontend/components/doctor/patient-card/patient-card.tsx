@@ -149,9 +149,7 @@ export const PatientCard = () => {
         onSelectPatient={setSelectedPatientId}
         onExport={() => setExportPdfOpen(true)}
         onStartEncounter={(encounter) => {
-          router.push(
-            `/pacienti/${encounter.patient_id}/vysetrenie/${encounter.id}?tab=karta`,
-          );
+          router.push(`/vysetrenie?encounter_id=${encounter.id}`);
         }}
       />
 
