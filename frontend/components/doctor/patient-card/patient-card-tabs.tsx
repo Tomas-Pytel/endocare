@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import {
+  FileDown,
   FileText,
   Pill,
   Activity,
@@ -11,6 +12,7 @@ import {
 } from "lucide-react";
 import type {
   ClinicalDocument,
+  Doctor,
   Drug,
   Encounter,
   ICD10,
@@ -21,6 +23,8 @@ import type {
   PatientMedicationRequest,
   VitalObservation,
 } from "@/types/common";
+import { downloadDocumentPdf } from "@/utils/pdf-export";
+import { toast } from "sonner";
 import {
   formatDate,
   formatReferenceRange,
@@ -65,6 +69,7 @@ interface PatientCardTabsProps {
   observationCodes: ObservationCode[];
   icd10List: ICD10[];
   drugs: Drug[];
+  doctors: Doctor[];
 }
 
 export const PatientCardTabs = ({
@@ -79,8 +84,10 @@ export const PatientCardTabs = ({
   observationCodes,
   icd10List,
   drugs,
+  doctors,
 }: PatientCardTabsProps) => {
   const [activeTab, setActiveTab] = useState<PatientCardTab>("visits");
+  const [exportingDocId, setExportingDocId] = useState<number | null>(null);
   const repeatedIds = new Set(
     patientPresc
       .map((prescription) => prescription.previous_request_id)
@@ -442,12 +449,52 @@ export const PatientCardTabs = ({
                     <div className="font-bold text-sm text-foreground">
                       {getDocumentTitle(doc)}
                     </div>
-                    <span className="text-[11px] font-mono font-medium px-2 py-0.5 rounded bg-slate-100 text-slate-700">
-                      {doc.status === "final"
-                        ? "Uzavretý nález"
-                        : "Koncept (Draft)"}{" "}
-                      · v{doc.version}
-                    </span>
+                    <div className="flex items-center gap-2">
+                      {doc.status === "final" && (
+                        <button
+                          type="button"
+                          disabled={exportingDocId === doc.id}
+                          onClick={async () => {
+                            setExportingDocId(doc.id);
+                            try {
+                              const author = doctors.find(
+                                (doctor) => doctor.id === doc.author_id,
+                              );
+                              await downloadDocumentPdf({
+                                patient,
+                                document: doc,
+                                authorName: author
+                                  ? `${author.given_name} ${author.family_name}`
+                                  : null,
+                                icd10List,
+                                drugs,
+                              });
+                              toast.success("PDF bolo stiahnuté.");
+                            } catch (error: unknown) {
+                              toast.error(
+                                error instanceof Error
+                                  ? error.message
+                                  : "PDF sa nepodarilo vytvoriť.",
+                              );
+                            } finally {
+                              setExportingDocId(null);
+                            }
+                          }}
+                          className="px-2 py-1 text-[11px] font-medium text-slate-700 bg-white border border-border rounded-md hover:bg-slate-50 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center gap-1"
+                        >
+                          <FileDown className="w-3.5 h-3.5" />
+                          {exportingDocId === doc.id
+                            ? "Generujem..."
+                            : "PDF"}
+                        </button>
+                      )}
+                      <span className="text-[11px] font-mono font-medium px-2 py-0.5 rounded bg-slate-100 text-slate-700">
+                        {doc.status === "final"
+                          ? "Uzavretý nález"
+                          : "Koncept (Draft)"}{" "}
+                        · v{doc.version}
+                      </span>
+                    </div>
                   </div>
                   <div className="text-[11px] text-muted font-mono">
                     Dátum: {formatDate(doc.created_at)}
