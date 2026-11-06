@@ -46,9 +46,9 @@ export const PatientsView = () => {
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingPatient, setEditingPatient] = useState<Patient | null>(null);
   const [detailPatient, setDetailPatient] = useState<Patient | null>(null);
-  const [revokeConsentKey, setRevokeConsentKey] = useState<
-    ConsentScope | null
-  >(null);
+  const [revokeConsentKey, setRevokeConsentKey] = useState<ConsentScope | null>(
+    null,
+  );
   const [revokeConsentPatientId, setRevokeConsentPatientId] = useState<
     number | null
   >(null);
@@ -132,6 +132,7 @@ export const PatientsView = () => {
     : null;
 
   const openCreateModal = () => {
+    setFormError(null);
     setEditingPatient(null);
     setIsFormOpen(true);
   };
@@ -155,7 +156,10 @@ export const PatientsView = () => {
     setDetailPatient(null);
   };
 
-  const savePatient = async ({ editingPatient, data }: PatientFormSubmission) => {
+  const savePatient = async ({
+    editingPatient,
+    data,
+  }: PatientFormSubmission) => {
     setFormError(null);
     try {
       const savedPatient = editingPatient
@@ -334,7 +338,6 @@ export const PatientsView = () => {
           setRevokeConsentPatientId(null);
         }}
       />
-
     </div>
   );
 };
