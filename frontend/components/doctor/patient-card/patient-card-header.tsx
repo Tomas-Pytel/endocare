@@ -1,14 +1,15 @@
 "use client";
 
 import React from "react";
-import { FileDown, Stethoscope } from "lucide-react";
-import {
-  Condition,
+import { Stethoscope } from "lucide-react";
+import type {
   Encounter,
-  Observation,
+  ICD10,
   ObservationCode,
   Patient,
+  PatientCondition,
   ReferenceRange,
+  VitalObservation,
 } from "@/types/common";
 import {
   formatDate,
@@ -20,29 +21,25 @@ import {
 
 interface PatientCardHeaderProps {
   patient: Patient;
-  patients: Patient[];
-  patientConditions: Condition[];
-  latestLabMap: Map<number, Observation>;
-  latestLabs: Observation[];
+  patientConditions: PatientCondition[];
+  latestLabMap: Map<number, VitalObservation>;
+  latestLabs: VitalObservation[];
   observationCodes: ObservationCode[];
   referenceRanges: ReferenceRange[];
+  icd10List: ICD10[];
   activeEncounter?: Encounter;
-  onSelectPatient: (patientId: number) => void;
-  onExport: () => void;
   onStartEncounter: (encounter: Encounter) => void;
 }
 
 export const PatientCardHeader = ({
   patient,
-  patients,
   patientConditions,
   latestLabMap,
   latestLabs,
   observationCodes,
   referenceRanges,
+  icd10List,
   activeEncounter,
-  onSelectPatient,
-  onExport,
   onStartEncounter,
 }: PatientCardHeaderProps) => {
   return (
@@ -75,44 +72,27 @@ export const PatientCardHeader = ({
                 Žiadne zaznamenané diagnózy
               </span>
             ) : (
-              patientConditions.map((condition) => (
-                <span
-                  key={condition.id}
-                  className="inline-flex items-center gap-1 bg-primary-light text-primary border border-primary/20 text-xs px-2 py-0.5 rounded font-medium"
-                >
-                  <span className="font-mono font-bold">
-                    {condition.icd10.code}
+              patientConditions.map((condition) => {
+                const diagnosis = icd10List.find(
+                  (item) => item.id === condition.icd10_id,
+                );
+                return (
+                  <span
+                    key={condition.id}
+                    className="inline-flex items-center gap-1 bg-primary-light text-primary border border-primary/20 text-xs px-2 py-0.5 rounded font-medium"
+                  >
+                    <span className="font-mono font-bold">
+                      {diagnosis?.code ?? "-"}
+                    </span>
+                    <span>{diagnosis?.display_sk ?? "-"}</span>
                   </span>
-                  <span>{condition.icd10.display_sk}</span>
-                </span>
-              ))
+                );
+              })
             )}
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <select
-            value={patient.id}
-            onChange={(event) => onSelectPatient(Number(event.target.value))}
-            className="text-xs rounded-md border border-border p-2 bg-white text-foreground focus:ring-2 focus:ring-[#0F766E]/40"
-          >
-            {patients.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.family_name} {item.given_name} ({maskRc(item.birth_number)})
-              </option>
-            ))}
-          </select>
-
-          <button
-            type="button"
-            onClick={onExport}
-            className="px-3 py-2 bg-white hover:bg-slate-50 text-primary border border-primary/30 rounded-md text-xs font-semibold flex items-center gap-1.5 shadow-2xs transition-colors cursor-pointer"
-            title="Exportovať anamnézu a vyšetrenia do PDF"
-          >
-            <FileDown className="w-4 h-4" />
-            <span>Export do PDF / Tlač</span>
-          </button>
-
           {activeEncounter && (
             <button
               type="button"
@@ -160,7 +140,8 @@ export const PatientCardHeader = ({
                   <span
                     className={`text-base font-bold tabular-nums ${badge?.isAbnormal ? "text-danger" : "text-foreground"}`}
                   >
-                    {observation
+                    {observation?.value_num !== null &&
+                    observation?.value_num !== undefined
                       ? observation.value_num.toFixed(code?.decimals ?? 1)
                       : "-"}
                   </span>

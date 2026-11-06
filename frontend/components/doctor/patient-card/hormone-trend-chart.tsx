@@ -1,7 +1,11 @@
 "use client";
 
 import React, { useState } from "react";
-import { Observation, ObservationCode, ReferenceRange } from "@/types/common";
+import type {
+  ObservationCode,
+  ReferenceRange,
+  VitalObservation,
+} from "@/types/common";
 import {
   formatDate,
   formatReferenceRange,
@@ -9,10 +13,10 @@ import {
 } from "@/utils/formatters";
 
 interface HormoneTrendChartProps {
-  observations: Observation[];
+  observations: VitalObservation[];
   codes: ObservationCode[];
   referenceRanges: ReferenceRange[];
-  onSelectPoint?: (obs: Observation) => void;
+  onSelectPoint?: (obs: VitalObservation) => void;
 }
 
 export const HormoneTrendChart = ({
@@ -23,7 +27,7 @@ export const HormoneTrendChart = ({
 }: HormoneTrendChartProps) => {
   const [selectedAnalytes, setSelectedAnalytes] = useState<number[]>([1, 2, 3]); // TSH, fT4, fT3
   const [hoveredPoint, setHoveredPoint] = useState<{
-    obs: Observation;
+    obs: VitalObservation;
     x: number;
     y: number;
     code: ObservationCode;
@@ -44,15 +48,15 @@ export const HormoneTrendChart = ({
   // Group by date
   const dateMap = new Map<
     string,
-    { date: string; [codeId: number]: Observation }
+    { date: string; [codeId: number]: VitalObservation }
   >();
   relevantObs.forEach((o) => {
     const dStr = o.effective_at.split("T")[0];
     if (!dateMap.has(dStr)) {
       dateMap.set(dStr, { date: o.effective_at });
     }
-    const entry = dateMap.get(dStr)!;
-    entry[o.code_id] = o;
+    const entry = dateMap.get(dStr);
+    if (entry) entry[o.code_id] = o;
   });
 
   const timeline = Array.from(dateMap.values());
@@ -90,9 +94,12 @@ export const HormoneTrendChart = ({
   );
 
   // Determine Y scale based on active values
-  const primaryObsValues = relevantObs
-    .filter((o) => o.code_id === primaryAnalyteId)
-    .map((o) => o.value_num);
+  const primaryObsValues = relevantObs.flatMap((observation) =>
+    observation.code_id === primaryAnalyteId &&
+    observation.value_num !== null
+      ? [observation.value_num]
+      : [],
+  );
 
   const minY = 0;
   const maxY = Math.max(
@@ -316,21 +323,17 @@ export const HormoneTrendChart = ({
                   const code = codes.find((c) => c.id === codeId);
                   const ref = referenceRanges.find((r) => r.code_id === codeId);
 
-                  const points = timeline
-                    .map((t, idx) => {
-                      const obs = t[codeId];
-                      if (!obs) return null;
-                      return {
+                  const points = timeline.flatMap((t, idx) => {
+                    const obs = t[codeId];
+                    if (!obs || obs.value_num === null) return [];
+                    return [
+                      {
                         x: getX(idx),
                         y: getY(obs.value_num),
                         obs,
-                      };
-                    })
-                    .filter(Boolean) as {
-                    x: number;
-                    y: number;
-                    obs: Observation;
-                  }[];
+                      },
+                    ];
+                  });
 
                   if (points.length === 0) return null;
 
@@ -422,9 +425,11 @@ export const HormoneTrendChart = ({
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="font-mono text-sm font-bold tabular-nums">
-                      {hoveredPoint.obs.value_num.toFixed(
-                        hoveredPoint.code.decimals ?? 2,
-                      )}{" "}
+                      {hoveredPoint.obs.value_num !== null
+                        ? hoveredPoint.obs.value_num.toFixed(
+                            hoveredPoint.code.decimals ?? 2,
+                          )
+                        : "-"}{" "}
                       {hoveredPoint.code.unit}
                     </span>
                     {hoveredPoint.obs.interpretation &&
@@ -520,7 +525,7 @@ export const HormoneTrendChart = ({
                         {formatDate(entry.date)}
                       </td>
                       <td className="py-2.5 px-3 font-mono tabular-nums">
-                        {tsh ? (
+                        {tsh && tsh.value_num !== null ? (
                           <span
                             className={
                               getInterpretationBadge(tsh.interpretation)
@@ -537,7 +542,7 @@ export const HormoneTrendChart = ({
                         )}
                       </td>
                       <td className="py-2.5 px-3 font-mono tabular-nums">
-                        {ft4 ? (
+                        {ft4 && ft4.value_num !== null ? (
                           <span
                             className={
                               getInterpretationBadge(ft4.interpretation)
@@ -554,7 +559,7 @@ export const HormoneTrendChart = ({
                         )}
                       </td>
                       <td className="py-2.5 px-3 font-mono tabular-nums">
-                        {ft3 ? (
+                        {ft3 && ft3.value_num !== null ? (
                           <span
                             className={
                               getInterpretationBadge(ft3.interpretation)
@@ -571,7 +576,7 @@ export const HormoneTrendChart = ({
                         )}
                       </td>
                       <td className="py-2.5 px-3 font-mono tabular-nums">
-                        {antiTpo ? (
+                        {antiTpo && antiTpo.value_num !== null ? (
                           <span
                             className={
                               getInterpretationBadge(antiTpo.interpretation)

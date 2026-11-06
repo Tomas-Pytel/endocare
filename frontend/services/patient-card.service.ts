@@ -1,153 +1,84 @@
-import { addAuditLog } from "@/services/audit-log.service";
 import {
-  addPrescription,
-  getClinicalDocuments,
-  getConditions,
-  getPrescriptions,
+  getPatientDocuments,
+  getPatientMedicationRequests,
+  getPatientConditions,
 } from "@/services/clinical-document.service";
-import { getEncounters } from "@/services/encounter.service";
-import { getLabOrders, getObservationCodes } from "@/services/lab-order.service";
+import { getPatientEncounters } from "@/services/encounter.service";
 import {
-  getLabObservations,
+  getObservationCodes,
+  getPatientLabOrders,
+} from "@/services/lab-order.service";
+import {
+  getPatientLabObservations,
   getReferenceRanges,
 } from "@/services/lab-result.service";
-import { getPatients } from "@/services/patient.service";
-import { getVitalObservations } from "@/services/vitals.service";
-import { getCurrentUser } from "@/services/user.service";
+import { getDrugs, getICD10List } from "@/services/reference-data.service";
+import { getPatientVitals } from "@/services/vitals.service";
 import type {
-  AppUser,
   ClinicalDocument,
-  Condition,
+  Drug,
   Encounter,
+  ICD10,
   LabOrder,
-  MedicationRequest,
-  Observation,
   ObservationCode,
-  Patient,
+  PatientCondition,
+  PatientMedicationRequest,
   ReferenceRange,
+  VitalObservation,
 } from "@/types/common";
 
 export interface PatientCardData {
-  currentUser: AppUser;
-  patients: Patient[];
   encounters: Encounter[];
-  observations: Observation[];
+  conditions: PatientCondition[];
+  prescriptions: PatientMedicationRequest[];
+  documents: ClinicalDocument[];
+  observations: VitalObservation[];
   labOrders: LabOrder[];
-  conditions: Condition[];
-  prescriptions: MedicationRequest[];
-  clinicalDocuments: ClinicalDocument[];
   observationCodes: ObservationCode[];
   referenceRanges: ReferenceRange[];
+  icd10List: ICD10[];
+  drugs: Drug[];
 }
 
-export async function getPatientCardData(): Promise<PatientCardData> {
+export async function getPatientCardData(
+  patientId: number,
+): Promise<PatientCardData> {
   const [
-    currentUser,
-    patients,
     encounters,
-    vitalObservations,
-    labObservations,
-    labOrders,
     conditions,
     prescriptions,
-    clinicalDocuments,
+    documents,
+    vitals,
+    labs,
+    labOrders,
     observationCodes,
     referenceRanges,
+    icd10List,
+    drugs,
   ] = await Promise.all([
-    getCurrentUser(),
-    getPatients(),
-    getEncounters(),
-    getVitalObservations(),
-    getLabObservations(),
-    getLabOrders(),
-    getConditions(),
-    getPrescriptions(),
-    getClinicalDocuments(),
+    getPatientEncounters(patientId),
+    getPatientConditions(patientId),
+    getPatientMedicationRequests(patientId),
+    getPatientDocuments(patientId),
+    getPatientVitals(patientId),
+    getPatientLabObservations(patientId),
+    getPatientLabOrders(patientId),
     getObservationCodes(),
     getReferenceRanges(),
+    getICD10List(),
+    getDrugs(),
   ]);
 
   return {
-    currentUser,
-    patients,
     encounters,
-    observations: [...vitalObservations, ...labObservations],
-    labOrders,
     conditions,
     prescriptions,
-    clinicalDocuments,
+    documents,
+    observations: [...vitals, ...labs],
+    labOrders,
     observationCodes,
     referenceRanges,
+    icd10List,
+    drugs,
   };
-}
-
-export async function repeatPatientPrescription(
-  patientId: number,
-  encounterId: number,
-): Promise<MedicationRequest> {
-  const [patients, encounters, prescriptions, currentUser] = await Promise.all([
-    getPatients(),
-    getEncounters(),
-    getPrescriptions(),
-    getCurrentUser(),
-  ]);
-  const patient = patients.find((item) => item.id === patientId);
-  if (!patient) {
-    throw new Error("Pacient sa nenašiel.");
-  }
-
-  const encounter = encounters.find(
-    (item) => item.id === encounterId && item.patient_id === patientId,
-  );
-  if (!encounter) {
-    throw new Error("Návšteva pacienta sa nenašla.");
-  }
-
-  const patientPrescriptions = prescriptions.filter(
-    (item) => item.patient_id === patientId,
-  );
-  const sourcePrescription =
-    patientPrescriptions.find(
-      (item) => item.status === "active" && item.is_chronic,
-    ) ??
-    patientPrescriptions.find((item) => item.status === "active") ??
-    patientPrescriptions[0] ??
-    prescriptions[0];
-
-  if (!sourcePrescription) {
-    throw new Error("Pacient nemá predpis, ktorý možno zopakovať.");
-  }
-
-  const now = new Date().toISOString();
-  const repeatedPrescription: MedicationRequest = {
-    id: Math.max(...prescriptions.map((item) => item.id), 0) + 1,
-    patient_id: patientId,
-    encounter_id: encounter.id,
-    prescriber_id: currentUser.id,
-    drug_id: sourcePrescription.drug_id,
-    drug: sourcePrescription.drug,
-    previous_request_id: sourcePrescription.id,
-    status: "active",
-    is_chronic: true,
-    dosage_text: sourcePrescription.dosage_text,
-    packs: sourcePrescription.packs || 2,
-    created_at: now,
-  };
-
-  await addAuditLog({
-    actor_user_id: currentUser.id,
-    actor_name: `${currentUser.given_name} ${currentUser.family_name}`,
-    actor_role: currentUser.role,
-    action: "CREATE",
-    outcome: "SUCCESS",
-    resource_type: "MedicationRequest",
-    patient_id: patientId,
-    patient_name: `${patient.given_name} ${patient.family_name}`,
-    detail: {
-      repeatedFrom: sourcePrescription.id,
-      drugName: sourcePrescription.drug.name,
-    },
-  });
-
-  return addPrescription(repeatedPrescription);
 }

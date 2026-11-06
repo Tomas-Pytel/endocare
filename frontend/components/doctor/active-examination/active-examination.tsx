@@ -619,7 +619,9 @@ export const ActiveExamination = () => {
       labs={data.labs}
       observationCodes={data.observationCodes}
       onRefresh={refreshAfterMutation}
-      onOpenPatientCard={() => router.push("/pacient-karta")}
+      onOpenPatientCard={() =>
+        router.push(`/pacient-karta?patientId=${data.patient.id}`)
+      }
     />
   );
 };

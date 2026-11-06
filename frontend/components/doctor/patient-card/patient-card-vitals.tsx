@@ -1,15 +1,15 @@
 "use client";
 
 import React from "react";
-import { Observation } from "@/types/common";
+import type { VitalObservation } from "@/types/common";
 import { formatDate, formatTime } from "../../../utils/formatters";
 
 interface PatientCardVitalsProps {
-  observations: Observation[];
+  observations: VitalObservation[];
 }
 
 export const PatientCardVitals = ({ observations }: PatientCardVitalsProps) => {
-  const latestVitals = new Map<number, Observation>();
+  const latestVitals = new Map<number, VitalObservation>();
   const sortedObservations = [...observations].sort(
     (first, second) =>
       new Date(first.effective_at).getTime() -
@@ -25,7 +25,11 @@ export const PatientCardVitals = ({ observations }: PatientCardVitalsProps) => {
   const diastolic = latestVitals.get(8);
   const pulse = latestVitals.get(9);
   const bmi =
-    weight && height && height.value_num > 0
+    weight?.value_num !== null &&
+    weight?.value_num !== undefined &&
+    height?.value_num !== null &&
+    height?.value_num !== undefined &&
+    height.value_num > 0
       ? (weight.value_num / Math.pow(height.value_num / 100, 2)).toFixed(1)
       : null;
 
@@ -44,7 +48,8 @@ export const PatientCardVitals = ({ observations }: PatientCardVitalsProps) => {
     const timeKey = observation.effective_at.substring(0, 16);
     if (!groupedVitals.has(timeKey))
       groupedVitals.set(timeKey, { time: observation.effective_at });
-    const group = groupedVitals.get(timeKey)!;
+    const group = groupedVitals.get(timeKey);
+    if (!group || observation.value_num === null) return;
     if (observation.code_id === 5) group.weight = observation.value_num;
     if (observation.code_id === 6) group.height = observation.value_num;
     if (observation.code_id === 7) group.systolic = observation.value_num;
@@ -66,7 +71,10 @@ export const PatientCardVitals = ({ observations }: PatientCardVitalsProps) => {
         <div className="p-3 bg-background rounded-lg border border-border">
           <div className="text-xs text-muted">Krvný tlak</div>
           <div className="text-lg font-bold font-mono text-foreground mt-1 tabular-nums">
-            {systolic && diastolic
+            {systolic?.value_num !== null &&
+            systolic?.value_num !== undefined &&
+            diastolic?.value_num !== null &&
+            diastolic?.value_num !== undefined
               ? `${systolic.value_num}/${diastolic.value_num} mm Hg`
               : "-"}
           </div>
@@ -77,7 +85,9 @@ export const PatientCardVitals = ({ observations }: PatientCardVitalsProps) => {
         <div className="p-3 bg-background rounded-lg border border-border">
           <div className="text-xs text-muted">Tepová frekvencia</div>
           <div className="text-lg font-bold font-mono text-foreground mt-1 tabular-nums">
-            {pulse ? `${pulse.value_num} /min` : "-"}
+            {pulse?.value_num !== null && pulse?.value_num !== undefined
+              ? `${pulse.value_num} /min`
+              : "-"}
           </div>
           <div className="text-[10px] text-slate-500 font-mono mt-0.5">
             Norma: 60–90 /min
@@ -86,10 +96,16 @@ export const PatientCardVitals = ({ observations }: PatientCardVitalsProps) => {
         <div className="p-3 bg-background rounded-lg border border-border">
           <div className="text-xs text-muted">Telesná hmotnosť</div>
           <div className="text-lg font-bold font-mono text-foreground mt-1 tabular-nums">
-            {weight ? `${weight.value_num.toFixed(1)} kg` : "-"}
+            {weight?.value_num !== null && weight?.value_num !== undefined
+              ? `${weight.value_num.toFixed(1)} kg`
+              : "-"}
           </div>
           <div className="text-[10px] text-slate-500 font-mono mt-0.5">
-            Výška: {height?.value_num ?? "-"} cm
+            Výška:{" "}
+            {height?.value_num !== null && height?.value_num !== undefined
+              ? height.value_num
+              : "-"}{" "}
+            cm
           </div>
         </div>
         <div className="p-3 bg-background rounded-lg border border-border">
@@ -128,7 +144,9 @@ export const PatientCardVitals = ({ observations }: PatientCardVitalsProps) => {
             ) : (
               history.map((group, index) => {
                 const rowBmi =
-                  group.weight && group.height && group.height > 0
+                  group.weight !== undefined &&
+                  group.height !== undefined &&
+                  group.height > 0
                     ? (group.weight / Math.pow(group.height / 100, 2)).toFixed(
                         1,
                       )
@@ -142,7 +160,8 @@ export const PatientCardVitals = ({ observations }: PatientCardVitalsProps) => {
                       </span>
                     </td>
                     <td className="py-2 px-3 font-mono font-bold tabular-nums">
-                      {group.systolic && group.diastolic
+                      {group.systolic !== undefined &&
+                      group.diastolic !== undefined
                         ? `${group.systolic}/${group.diastolic}`
                         : "-"}
                     </td>
@@ -150,10 +169,12 @@ export const PatientCardVitals = ({ observations }: PatientCardVitalsProps) => {
                       {group.pulse ?? "-"}
                     </td>
                     <td className="py-2 px-3 font-mono tabular-nums">
-                      {group.weight ? `${group.weight.toFixed(1)} kg` : "-"}
+                      {group.weight !== undefined
+                        ? `${group.weight.toFixed(1)} kg`
+                        : "-"}
                     </td>
                     <td className="py-2 px-3 font-mono tabular-nums">
-                      {group.height ? `${group.height} cm` : "-"}
+                      {group.height !== undefined ? `${group.height} cm` : "-"}
                     </td>
                     <td className="py-2 px-3 font-mono tabular-nums font-semibold text-primary">
                       {rowBmi}

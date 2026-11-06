@@ -8,20 +8,20 @@ import {
   Calendar,
   Layers,
   Scan,
-  RotateCcw,
-  FileDown,
   FlaskConical,
 } from "lucide-react";
 import type {
   ClinicalDocument,
-  Condition,
+  Drug,
   Encounter,
+  ICD10,
   LabOrder,
-  MedicationRequest,
-  Observation,
   ObservationCode,
   Patient,
+  PatientCondition,
+  PatientMedicationRequest,
   ReferenceRange,
+  VitalObservation,
 } from "@/types/common";
 import {
   formatDate,
@@ -61,16 +61,16 @@ interface PatientCardTabsProps {
   patient: Patient;
   patientEncounters: Encounter[];
   patientLabOrders: LabOrder[];
-  patientConditions: Condition[];
-  patientPresc: MedicationRequest[];
+  patientConditions: PatientCondition[];
+  patientPresc: PatientMedicationRequest[];
   patientDocs: ClinicalDocument[];
-  patientObs: Observation[];
-  vitalsObs: Observation[];
-  latestLabMap: Map<number, Observation>;
+  patientObs: VitalObservation[];
+  vitalsObs: VitalObservation[];
+  latestLabMap: Map<number, VitalObservation>;
   observationCodes: ObservationCode[];
   referenceRanges: ReferenceRange[];
-  onRepeatPrescription: () => void;
-  onExportDocument: () => void;
+  icd10List: ICD10[];
+  drugs: Drug[];
 }
 
 export const PatientCardTabs = ({
@@ -85,10 +85,15 @@ export const PatientCardTabs = ({
   latestLabMap,
   observationCodes,
   referenceRanges,
-  onRepeatPrescription,
-  onExportDocument,
+  icd10List,
+  drugs,
 }: PatientCardTabsProps) => {
   const [activeTab, setActiveTab] = useState<PatientCardTab>("visits");
+  const repeatedIds = new Set(
+    patientPresc
+      .map((prescription) => prescription.previous_request_id)
+      .filter((id) => id !== null),
+  );
 
   return (
     <div className="bg-white rounded-lg border border-border overflow-hidden shadow-xs">
@@ -272,10 +277,9 @@ export const PatientCardTabs = ({
                                             : "text-foreground"
                                         }
                                       >
-                                        {obs.value_num.toFixed(
-                                          codeObj?.decimals ?? 1,
-                                        )}{" "}
-                                        {codeObj?.unit}
+                                        {obs.value_num !== null
+                                          ? `${obs.value_num.toFixed(codeObj?.decimals ?? 1)} ${codeObj?.unit ?? ""}`
+                                          : "-"}
                                       </span>
                                     ) : (
                                       <span className="text-slate-400 italic font-normal">
@@ -321,33 +325,44 @@ export const PatientCardTabs = ({
         {/* Tab 2: Diagnoses */}
         {activeTab === "diagnoses" && (
           <div className="space-y-3">
-            {patientConditions.map((c) => (
-              <div
-                key={c.id}
-                className="p-3.5 rounded-lg border border-border bg-white flex items-start justify-between text-xs"
-              >
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono font-bold text-xs bg-primary-light text-primary px-2 py-0.5 rounded">
-                      {c.icd10.code}
-                    </span>
-                    <span className="font-bold text-foreground">
-                      {c.icd10.display_sk}
-                    </span>
-                  </div>
-                  {c.note && (
-                    <p className="text-muted text-xs mt-1.5">{c.note}</p>
-                  )}
-                  <div className="text-[11px] text-slate-400 mt-1 font-mono">
-                    Začiatok: {formatDate(c.onset_date)} · Zaznamenané:{" "}
-                    {formatDate(c.recorded_at)}
-                  </div>
-                </div>
-                <span className="text-[11px] font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                  Aktívna chronická
-                </span>
+            {patientConditions.length === 0 ? (
+              <div className="text-xs text-slate-400 italic">
+                Pacient nemá aktívne diagnózy.
               </div>
-            ))}
+            ) : (
+              patientConditions.map((c) => {
+                const diagnosis = icd10List.find(
+                  (item) => item.id === c.icd10_id,
+                );
+                return (
+                  <div
+                    key={c.id}
+                    className="p-3.5 rounded-lg border border-border bg-white flex items-start justify-between text-xs"
+                  >
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono font-bold text-xs bg-primary-light text-primary px-2 py-0.5 rounded">
+                          {diagnosis?.code ?? "-"}
+                        </span>
+                        <span className="font-bold text-foreground">
+                          {diagnosis?.display_sk ?? "-"}
+                        </span>
+                      </div>
+                      {c.note && (
+                        <p className="text-muted text-xs mt-1.5">{c.note}</p>
+                      )}
+                      <div className="text-[11px] text-slate-400 mt-1 font-mono">
+                        Začiatok: {formatDate(c.onset_date)} · Zaznamenané:{" "}
+                        {formatDate(c.recorded_at)}
+                      </div>
+                    </div>
+                    <span className="text-[11px] font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                      Aktívna chronická
+                    </span>
+                  </div>
+                );
+              })
+            )}
           </div>
         )}
 
@@ -359,52 +374,56 @@ export const PatientCardTabs = ({
                 Evidencia elektronických receptov ŠÚKL a chronickej liečby
                 pacienta
               </span>
-              <button
-                type="button"
-                onClick={onRepeatPrescription}
-                className="px-2.5 py-1 text-xs text-primary bg-primary-light hover:bg-primary-light/80 rounded border border-primary/30 font-medium flex items-center gap-1 cursor-pointer transition-colors self-start sm:self-auto shadow-2xs"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-                <span>Zopakovať posledný predpis</span>
-              </button>
             </div>
-            {patientPresc.map((pr) => {
-              const statusBadge = getMedicationStatusBadge(pr.status);
-              return (
-                <div
-                  key={pr.id}
-                  className="p-3.5 rounded-lg border border-border bg-white flex items-start justify-between text-xs"
-                >
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="font-bold text-sm text-foreground">
-                        {pr.drug.name}
-                      </span>
-                      <span className="text-[10px] font-mono bg-slate-100 px-1.5 py-0.5 rounded text-slate-600">
-                        ATC: {pr.drug.atc_code}
-                      </span>
-                      {pr.is_chronic && (
-                        <span className="text-[10px] text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded font-medium border border-emerald-200">
-                          Chronická liečba
+            {patientPresc.length === 0 ? (
+              <div className="text-xs text-slate-400 italic">
+                Pacient nemá žiadne predpisy.
+              </div>
+            ) : (
+              patientPresc.map((pr) => {
+                const statusBadge = getMedicationStatusBadge(pr.status);
+                const drug = drugs.find((item) => item.id === pr.drug_id);
+                return (
+                  <div
+                    key={pr.id}
+                    className="p-3.5 rounded-lg border border-border bg-white flex items-start justify-between text-xs"
+                  >
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="font-bold text-sm text-foreground">
+                          {drug?.name ?? "-"}
                         </span>
+                        <span className="text-[10px] font-mono bg-slate-100 px-1.5 py-0.5 rounded text-slate-600">
+                          ATC: {drug?.atc_code ?? "-"}
+                        </span>
+                        {pr.is_chronic && (
+                          <span className="text-[10px] text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded font-medium border border-emerald-200">
+                            Chronická liečba
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-xs text-primary font-medium mt-1">
+                        Dávkovanie: {pr.dosage_text}
+                      </div>
+                      <div className="text-[11px] text-muted font-mono mt-0.5">
+                        Počet balení: {pr.packs} · Vystavené:{" "}
+                        {formatDate(pr.created_at)}
+                      </div>
+                      {repeatedIds.has(pr.id) && (
+                        <div className="text-[11px] text-slate-400 mt-1">
+                          Zopakované neskorším predpisom
+                        </div>
                       )}
                     </div>
-                    <div className="text-xs text-primary font-medium mt-1">
-                      Dávkovanie: {pr.dosage_text}
-                    </div>
-                    <div className="text-[11px] text-muted font-mono mt-0.5">
-                      Počet balení: {pr.packs} · Vystavené:{" "}
-                      {formatDate(pr.created_at)}
-                    </div>
+                    <span
+                      className={`text-[11px] font-medium px-2 py-0.5 rounded ${statusBadge.className}`}
+                    >
+                      {statusBadge.label}
+                    </span>
                   </div>
-                  <span
-                    className={`text-[11px] font-medium px-2 py-0.5 rounded ${statusBadge.className}`}
-                  >
-                    {statusBadge.label}
-                  </span>
-                </div>
-              );
-            })}
+                );
+              })
+            )}
           </div>
         )}
 
@@ -438,51 +457,47 @@ export const PatientCardTabs = ({
         {/* Tab 5: Clinical Documents */}
         {activeTab === "docs" && (
           <div className="space-y-3">
-            {patientDocs.map((doc) => (
-              <div
-                key={doc.id}
-                className="p-4 rounded-lg border border-border bg-white text-xs space-y-2"
-              >
-                <div className="flex items-center justify-between">
-                  <div className="font-bold text-sm text-foreground">
-                    {getDocumentTitle(doc)}
-                  </div>
-                  <span className="text-[11px] font-mono font-medium px-2 py-0.5 rounded bg-slate-100 text-slate-700">
-                    {doc.status === "final"
-                      ? "Uzavretý nález"
-                      : "Koncept (Draft)"}{" "}
-                    · v{doc.version}
-                  </span>
-                </div>
-                <div className="text-[11px] text-muted font-mono">
-                  Dátum: {formatDate(doc.created_at)}
-                </div>
-                <div className="p-3 bg-background rounded border border-border text-foreground space-y-1.5 leading-relaxed">
-                  <div>
-                    <strong>Anamnéza:</strong> {doc.content.anamnesis}
-                  </div>
-                  <div>
-                    <strong>Objektívny nález:</strong> {doc.content.objective}
-                  </div>
-                  <div>
-                    <strong>Zhodnotenie:</strong> {doc.content.evaluation}
-                  </div>
-                  <div>
-                    <strong>Odporúčania:</strong> {doc.content.recommendations}
-                  </div>
-                </div>
-                <div className="pt-1 flex justify-end">
-                  <button
-                    type="button"
-                    onClick={onExportDocument}
-                    className="px-2.5 py-1 text-xs text-primary bg-primary-light hover:bg-primary-light/80 rounded border border-primary/30 font-medium flex items-center gap-1 cursor-pointer transition-colors"
-                  >
-                    <FileDown className="w-3.5 h-3.5" />
-                    <span>Exportovať nález do PDF / Tlač</span>
-                  </button>
-                </div>
+            {patientDocs.length === 0 ? (
+              <div className="text-xs text-slate-400 italic">
+                Pacient nemá žiadne lekárske správy.
               </div>
-            ))}
+            ) : (
+              patientDocs.map((doc) => (
+                <div
+                  key={doc.id}
+                  className="p-4 rounded-lg border border-border bg-white text-xs space-y-2"
+                >
+                  <div className="flex items-center justify-between">
+                    <div className="font-bold text-sm text-foreground">
+                      {getDocumentTitle(doc)}
+                    </div>
+                    <span className="text-[11px] font-mono font-medium px-2 py-0.5 rounded bg-slate-100 text-slate-700">
+                      {doc.status === "final"
+                        ? "Uzavretý nález"
+                        : "Koncept (Draft)"}{" "}
+                      · v{doc.version}
+                    </span>
+                  </div>
+                  <div className="text-[11px] text-muted font-mono">
+                    Dátum: {formatDate(doc.created_at)}
+                  </div>
+                  <div className="p-3 bg-background rounded border border-border text-foreground space-y-1.5 leading-relaxed">
+                    <div>
+                      <strong>Anamnéza:</strong> {doc.content.anamnesis}
+                    </div>
+                    <div>
+                      <strong>Objektívny nález:</strong> {doc.content.objective}
+                    </div>
+                    <div>
+                      <strong>Zhodnotenie:</strong> {doc.content.evaluation}
+                    </div>
+                    <div>
+                      <strong>Odporúčania:</strong> {doc.content.recommendations}
+                    </div>
+                  </div>
+                </div>
+              ))
+            )}
           </div>
         )}
       </div>

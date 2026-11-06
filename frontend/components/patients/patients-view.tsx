@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ConsentScope, Doctor, Patient } from "@/types/common";
-import { formatDate } from "@/utils/formatters";
+import { matchesPatientSearch } from "@/utils/formatters";
 import { ConfirmModal } from "@/components/common/confirm-modal";
 import { useSessionUser } from "@/components/common/auth-gate";
 import { PatientDetailModal } from "@/components/patients/patient-detail-modal";
@@ -93,20 +93,7 @@ export const PatientsView = () => {
           return false;
         if (!debouncedSearch) return true;
 
-        const query = debouncedSearch.toLowerCase();
-        const fullName =
-          `${patient.family_name} ${patient.given_name}`.toLowerCase();
-        const cleanedRc = (patient.birth_number ?? "").replace(/[/ ]/g, "");
-        const cleanedQuery = query.replace(/[/ ]/g, "");
-        const matchesName =
-          fullName.includes(query) ||
-          patient.given_name.toLowerCase().includes(query);
-        const matchesRc = cleanedRc.includes(cleanedQuery);
-        const matchesPhone = patient.phone?.includes(query);
-        const matchesBirthDate = formatDate(patient.birth_date)
-          .toLowerCase()
-          .includes(query);
-        return matchesName || matchesRc || matchesPhone || matchesBirthDate;
+        return matchesPatientSearch(patient, debouncedSearch);
       }),
     [patients, debouncedSearch, insurerFilter, onlyActive],
   );

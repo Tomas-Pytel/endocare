@@ -8,6 +8,7 @@ import {
   ClinicalDocument,
   PatientAddress,
   AppointmentStatus,
+  Patient,
 } from "@/types/common";
 
 export function getAppointmentStatusLabel(
@@ -83,6 +84,24 @@ export function formatDate(dateString?: string | null): string {
   } catch {
     return dateString;
   }
+}
+
+export function matchesPatientSearch(patient: Patient, query: string): boolean {
+  const normalizedQuery = query.toLowerCase();
+  const fullName = `${patient.family_name} ${patient.given_name}`.toLowerCase();
+  const cleanedRc = (patient.birth_number ?? "").replace(/[/ ]/g, "");
+  const cleanedQuery = normalizedQuery.replace(/[/ ]/g, "");
+  const matchesName =
+    fullName.includes(normalizedQuery) ||
+    patient.given_name.toLowerCase().includes(normalizedQuery);
+  const matchesRc =
+    cleanedQuery.length > 0 && cleanedRc.includes(cleanedQuery);
+  const matchesPhone = patient.phone?.includes(normalizedQuery) ?? false;
+  const matchesBirthDate = formatDate(patient.birth_date)
+    .toLowerCase()
+    .includes(normalizedQuery);
+
+  return matchesName || matchesRc || matchesPhone || matchesBirthDate;
 }
 
 export function formatTime(dateString?: string | null): string {

@@ -15,7 +15,7 @@ import {
 
 const clinicalDocuments = [...initialClinicalDocuments];
 const conditions = [...initialConditions];
-let prescriptions = [...initialPrescriptions];
+const prescriptions = [...initialPrescriptions];
 
 export async function getClinicalDocuments(): Promise<ClinicalDocument[]> {
   return [...clinicalDocuments];
@@ -124,11 +124,4 @@ export function getPatientMedicationRequests(
   return apiGet<PatientMedicationRequest[]>(
     `/api/v1/patients/${patientId}/medication-requests`,
   );
-}
-
-export function addPrescription(
-  prescription: MedicationRequest,
-): MedicationRequest {
-  prescriptions = [prescription, ...prescriptions];
-  return prescription;
 }
