@@ -8,10 +8,7 @@ import {
   getObservationCodes,
   getPatientLabOrders,
 } from "@/services/lab-order.service";
-import {
-  getPatientLabObservations,
-  getReferenceRanges,
-} from "@/services/lab-result.service";
+import { getPatientLabObservations } from "@/services/lab-result.service";
 import { getDrugs, getICD10List } from "@/services/reference-data.service";
 import { getPatientVitals } from "@/services/vitals.service";
 import type {
@@ -23,7 +20,6 @@ import type {
   ObservationCode,
   PatientCondition,
   PatientMedicationRequest,
-  ReferenceRange,
   VitalObservation,
 } from "@/types/common";
 
@@ -35,7 +31,6 @@ export interface PatientCardData {
   observations: VitalObservation[];
   labOrders: LabOrder[];
   observationCodes: ObservationCode[];
-  referenceRanges: ReferenceRange[];
   icd10List: ICD10[];
   drugs: Drug[];
 }
@@ -52,7 +47,6 @@ export async function getPatientCardData(
     labs,
     labOrders,
     observationCodes,
-    referenceRanges,
     icd10List,
     drugs,
   ] = await Promise.all([
@@ -64,7 +58,6 @@ export async function getPatientCardData(
     getPatientLabObservations(patientId),
     getPatientLabOrders(patientId),
     getObservationCodes(),
-    getReferenceRanges(),
     getICD10List(),
     getDrugs(),
   ]);
@@ -77,7 +70,6 @@ export async function getPatientCardData(
     observations: [...vitals, ...labs],
     labOrders,
     observationCodes,
-    referenceRanges,
     icd10List,
     drugs,
   };

@@ -177,8 +177,12 @@ export const PatientCard = () => {
       );
     return latestObservations;
   }, [data?.observationCodes, patientObs]);
-  const vitalsObs = patientObs.filter((item) =>
-    [5, 6, 7, 8, 9].includes(item.code_id),
+  const vitalsObs = patientObs.filter(
+    (observation) =>
+      data?.observationCodes.find(
+        (code) => code.id === observation.code_id,
+      )?.category === "vital-signs" &&
+      observation.status !== "entered_in_error",
   );
   const doctorId = Number(sessionUser.id);
   const activeEncounter = data?.encounters.find(

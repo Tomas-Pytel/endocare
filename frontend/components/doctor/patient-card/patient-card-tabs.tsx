@@ -7,7 +7,6 @@ import {
   Activity,
   Calendar,
   Layers,
-  Scan,
   FlaskConical,
 } from "lucide-react";
 import type {
@@ -39,7 +38,6 @@ type PatientCardTab =
   | "vitals"
   | "diagnoses"
   | "prescriptions"
-  | "usg"
   | "docs";
 
 const patientCardTabs: {
@@ -52,7 +50,6 @@ const patientCardTabs: {
   { id: "vitals", label: "Vitálne funkcie", icon: Activity },
   { id: "diagnoses", label: "Diagnózy (MKCH-10)", icon: Layers },
   { id: "prescriptions", label: "Predpisy liekov (ŠÚKL)", icon: Pill },
-  { id: "usg", label: "USG nálezy", icon: Scan },
   { id: "docs", label: "Lekárske správy", icon: FileText },
 ];
 
@@ -100,7 +97,6 @@ export const PatientCardTabs = ({
             vitals: vitalsObs.length > 0 ? 1 : 0,
             diagnoses: patientConditions.length,
             prescriptions: patientPresc.length,
-            usg: undefined,
             docs: patientDocs.length,
           }[tab.id];
           const Icon = tab.icon;
@@ -318,7 +314,10 @@ export const PatientCardTabs = ({
 
         {/* Tab 3: Vitals */}
         {activeTab === "vitals" && (
-          <PatientCardVitals observations={vitalsObs} />
+          <PatientCardVitals
+            observations={vitalsObs}
+            observationCodes={observationCodes}
+          />
         )}
 
         {/* Tab 2: Diagnoses */}
@@ -423,33 +422,6 @@ export const PatientCardTabs = ({
                 );
               })
             )}
-          </div>
-        )}
-
-        {/* Tab 4: USG Findings */}
-        {activeTab === "usg" && (
-          <div className="space-y-4 text-xs">
-            <div className="p-4 rounded-lg border border-border bg-background">
-              <div className="font-bold text-sm text-foreground mb-2 flex items-center justify-between">
-                <span>Ultrazvukové vyšetrenie štítnej žľazy (USG)</span>
-                <span className="text-xs font-mono text-primary">
-                  EU-TIRADS 1
-                </span>
-              </div>
-              <div className="grid grid-cols-2 gap-4 my-2 text-xs font-mono">
-                <div className="p-2 bg-white rounded border border-border">
-                  Pravý lalok: <span className="font-bold">5,2 mL</span>
-                </div>
-                <div className="p-2 bg-white rounded border border-border">
-                  Ľavý lalok: <span className="font-bold">4,8 mL</span>
-                </div>
-              </div>
-              <p className="text-muted leading-relaxed mt-2">
-                Celkový objem štítnej žľazy: 10,0 mL (v norme). Difúzne
-                nehomogénny hypoechogénny terén bez ložiskových uzlových zmien.
-                Obraz Hashimotovej tyreoiditídy.
-              </p>
-            </div>
           </div>
         )}
 
