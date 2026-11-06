@@ -20,7 +20,6 @@ import type {
   Patient,
   PatientCondition,
   PatientMedicationRequest,
-  ReferenceRange,
   VitalObservation,
 } from "@/types/common";
 import {
@@ -66,9 +65,7 @@ interface PatientCardTabsProps {
   patientDocs: ClinicalDocument[];
   patientObs: VitalObservation[];
   vitalsObs: VitalObservation[];
-  latestLabMap: Map<number, VitalObservation>;
   observationCodes: ObservationCode[];
-  referenceRanges: ReferenceRange[];
   icd10List: ICD10[];
   drugs: Drug[];
 }
@@ -82,9 +79,7 @@ export const PatientCardTabs = ({
   patientDocs,
   patientObs,
   vitalsObs,
-  latestLabMap,
   observationCodes,
-  referenceRanges,
   icd10List,
   drugs,
 }: PatientCardTabsProps) => {
@@ -251,17 +246,21 @@ export const PatientCardTabs = ({
                               const codeObj = observationCodes.find(
                                 (c) => c.id === codeId,
                               );
-                              const obs =
-                                orderObs.find((o) => o.code_id === codeId) ||
-                                latestLabMap.get(codeId);
-                              const ref = referenceRanges.find(
-                                (r) => r.code_id === codeId,
+                              const obs = orderObs.find(
+                                (o) => o.code_id === codeId,
                               );
                               const badge = obs
                                 ? getInterpretationBadge(obs.interpretation)
                                 : null;
                               const referenceRangeText =
-                                formatReferenceRange(ref);
+                                formatReferenceRange(
+                                  obs
+                                    ? {
+                                        low: obs.ref_low,
+                                        high: obs.ref_high,
+                                      }
+                                    : undefined,
+                                );
 
                               return (
                                 <tr key={codeId}>

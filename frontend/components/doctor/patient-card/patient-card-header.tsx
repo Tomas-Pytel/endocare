@@ -8,7 +8,6 @@ import type {
   ObservationCode,
   Patient,
   PatientCondition,
-  ReferenceRange,
   VitalObservation,
 } from "@/types/common";
 import {
@@ -23,9 +22,7 @@ interface PatientCardHeaderProps {
   patient: Patient;
   patientConditions: PatientCondition[];
   latestLabMap: Map<number, VitalObservation>;
-  latestLabs: VitalObservation[];
   observationCodes: ObservationCode[];
-  referenceRanges: ReferenceRange[];
   icd10List: ICD10[];
   activeEncounter?: Encounter;
   onStartEncounter: (encounter: Encounter) => void;
@@ -35,9 +32,7 @@ export const PatientCardHeader = ({
   patient,
   patientConditions,
   latestLabMap,
-  latestLabs,
   observationCodes,
-  referenceRanges,
   icd10List,
   activeEncounter,
   onStartEncounter,
@@ -108,57 +103,61 @@ export const PatientCardHeader = ({
 
       <div className="mt-4">
         <div className="text-[11px] font-bold text-muted uppercase tracking-wider mb-2">
-          Posledné laboratórne výsledky (odber{" "}
-          {latestLabs[0] ? formatDate(latestLabs[0].effective_at) : "-"}):
+          Posledné laboratórne výsledky
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          {[1, 2, 3, 4].map((codeId) => {
-            const observation = latestLabMap.get(codeId);
-            const code = observationCodes.find((item) => item.id === codeId);
-            const reference = referenceRanges.find(
-              (item) => item.code_id === codeId,
-            );
-            const badge = observation
-              ? getInterpretationBadge(observation.interpretation)
-              : null;
-            const referenceRangeText = formatReferenceRange(reference);
+        {latestLabMap.size === 0 ? (
+          <div className="text-xs text-slate-400 italic">
+            Žiadne laboratórne výsledky.
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            {Array.from(latestLabMap, ([codeId, observation]) => {
+              const code = observationCodes.find((item) => item.id === codeId);
+              const badge = getInterpretationBadge(observation.interpretation);
+              const referenceRangeText = formatReferenceRange({
+                low: observation.ref_low,
+                high: observation.ref_high,
+              });
 
-            return (
-              <div
-                key={codeId}
-                className={`p-3 rounded-lg border transition-all ${
-                  badge?.isAbnormal
-                    ? "bg-rose-50/50 border-rose-200"
-                    : "bg-background border-border"
-                }`}
-              >
-                <div className="text-xs font-medium text-muted">
-                  {code?.display_sk.split(" ")[0]}
-                </div>
-                <div className="flex items-baseline gap-1.5 mt-1 font-mono">
-                  <span
-                    className={`text-base font-bold tabular-nums ${badge?.isAbnormal ? "text-danger" : "text-foreground"}`}
-                  >
-                    {observation?.value_num !== null &&
-                    observation?.value_num !== undefined
-                      ? observation.value_num.toFixed(code?.decimals ?? 1)
-                      : "-"}
-                  </span>
-                  <span className="text-[11px] text-muted">{code?.unit}</span>
-                  {badge?.icon && (
-                    <span className="text-xs font-bold text-danger ml-0.5">
-                      {badge.icon}
+              return (
+                <div
+                  key={codeId}
+                  className={`p-3 rounded-lg border transition-all ${
+                    badge.isAbnormal
+                      ? "bg-rose-50/50 border-rose-200"
+                      : "bg-background border-border"
+                  }`}
+                >
+                  <div className="text-xs font-medium text-muted">
+                    {code?.display_sk}
+                  </div>
+                  <div className="flex items-baseline gap-1.5 mt-1 font-mono">
+                    <span
+                      className={`text-base font-bold tabular-nums ${badge.isAbnormal ? "text-danger" : "text-foreground"}`}
+                    >
+                      {observation.value_num !== null
+                        ? observation.value_num.toFixed(code?.decimals ?? 1)
+                        : "-"}
                     </span>
-                  )}
+                    <span className="text-[11px] text-muted">{code?.unit}</span>
+                    {badge.icon && (
+                      <span className="text-xs font-bold text-danger ml-0.5">
+                        {badge.icon}
+                      </span>
+                    )}
+                  </div>
+                  <div className="text-[10px] text-slate-500 font-mono mt-0.5">
+                    Norma: ({referenceRangeText ?? "-"})
+                  </div>
+                  <div className="text-[10px] text-muted font-mono mt-0.5">
+                    Odber: {formatDate(observation.effective_at)}
+                  </div>
                 </div>
-                <div className="text-[10px] text-slate-500 font-mono mt-0.5">
-                  Norma: ({referenceRangeText ?? "-"})
-                </div>
-              </div>
-            );
-          })}
-        </div>
+              );
+            })}
+          </div>
+        )}
       </div>
     </div>
   );

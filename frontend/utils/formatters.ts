@@ -4,7 +4,6 @@ import {
   InsurerCode,
   MedicationRequest,
   ObservationInterpretation,
-  ReferenceRange,
   ClinicalDocument,
   PatientAddress,
   AppointmentStatus,
@@ -63,7 +62,7 @@ export function getDocumentTitle(
 }
 
 export function formatReferenceRange(
-  range: ReferenceRange | undefined,
+  range: { low: number | null; high: number | null } | undefined,
   separator = " – ",
 ): string | null {
   if (!range || (range.low === null && range.high === null)) return null;

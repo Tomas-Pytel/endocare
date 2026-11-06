@@ -1,11 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import type {
-  ObservationCode,
-  ReferenceRange,
-  VitalObservation,
-} from "@/types/common";
+import type { ObservationCode, VitalObservation } from "@/types/common";
 import {
   formatDate,
   formatReferenceRange,
@@ -15,69 +11,93 @@ import {
 interface HormoneTrendChartProps {
   observations: VitalObservation[];
   codes: ObservationCode[];
-  referenceRanges: ReferenceRange[];
   onSelectPoint?: (obs: VitalObservation) => void;
 }
+
+const ANALYTE_COLORS = [
+  "#0F766E",
+  "#2563EB",
+  "#64748B",
+  "#9333EA",
+  "#CA8A04",
+  "#DC2626",
+];
 
 export const HormoneTrendChart = ({
   observations,
   codes,
-  referenceRanges,
   onSelectPoint,
 }: HormoneTrendChartProps) => {
-  const [selectedAnalytes, setSelectedAnalytes] = useState<number[]>([1, 2, 3]); // TSH, fT4, fT3
+  const [selectedAnalytes, setSelectedAnalytes] = useState<number[]>([]);
   const [hoveredPoint, setHoveredPoint] = useState<{
     obs: VitalObservation;
     x: number;
     y: number;
     code: ObservationCode;
-    ref?: ReferenceRange;
   } | null>(null);
   const [activeTab, setActiveTab] = useState<"chart" | "table">("chart");
 
-  // Filter thyroid lab observations (codes 1: TSH, 2: fT4, 3: fT3)
+  const laboratoryCodes = codes.filter(
+    (code) => code.category === "laboratory",
+  );
   const relevantObs = observations
     .filter(
-      (o) => [1, 2, 3].includes(o.code_id) && o.status !== "entered_in_error",
+      (observation) =>
+        observation.status !== "entered_in_error" &&
+        laboratoryCodes.some((code) => code.id === observation.code_id),
     )
     .sort(
       (a, b) =>
         new Date(a.effective_at).getTime() - new Date(b.effective_at).getTime(),
     );
 
-  // Group by date
+  const analytes = laboratoryCodes
+    .filter((code) =>
+      relevantObs.some(
+        (observation) =>
+          observation.code_id === code.id && observation.value_num !== null,
+      ),
+    )
+    .map((code, index) => ({
+      code,
+      color: ANALYTE_COLORS[index % ANALYTE_COLORS.length],
+    }));
+  const analyteIds = analytes.map(({ code }) => code.id);
+  const validSelectedAnalytes = selectedAnalytes.filter((codeId) =>
+    analyteIds.includes(codeId),
+  );
+  const activeAnalytes =
+    validSelectedAnalytes.length > 0
+      ? validSelectedAnalytes
+      : analyteIds.slice(0, 1);
+
   const dateMap = new Map<
     string,
-    { date: string; [codeId: number]: VitalObservation }
+    { date: string; observations: Map<number, VitalObservation> }
   >();
   relevantObs.forEach((o) => {
-    const dStr = o.effective_at.split("T")[0];
-    if (!dateMap.has(dStr)) {
-      dateMap.set(dStr, { date: o.effective_at });
+    if (!dateMap.has(o.effective_at)) {
+      dateMap.set(o.effective_at, {
+        date: o.effective_at,
+        observations: new Map<number, VitalObservation>(),
+      });
     }
-    const entry = dateMap.get(dStr);
-    if (entry) entry[o.code_id] = o;
+    const entry = dateMap.get(o.effective_at);
+    entry?.observations.set(o.code_id, o);
   });
 
   const timeline = Array.from(dateMap.values());
-
-  const analyteConfig: Record<
-    number,
-    { name: string; color: string; unit: string }
-  > = {
-    1: { name: "TSH", color: "#0F766E", unit: "mIU/L" },
-    2: { name: "fT4", color: "#2563EB", unit: "pmol/L" },
-    3: { name: "fT3", color: "#64748B", unit: "pmol/L" },
-  };
-
   const toggleAnalyte = (codeId: number) => {
-    setSelectedAnalytes((prev) =>
-      prev.includes(codeId)
-        ? prev.length > 1
-          ? prev.filter((id) => id !== codeId)
-          : prev
-        : [...prev, codeId],
-    );
+    setSelectedAnalytes((previous) => {
+      const current = previous.filter((id) => analyteIds.includes(id));
+      const active = current.length > 0 ? current : analyteIds.slice(0, 1);
+      if (active.includes(codeId)) {
+        return active.length > 1
+          ? active.filter((id) => id !== codeId)
+          : active;
+      }
+      return [...active, codeId];
+    });
   };
 
   // Dimensions for SVG
@@ -87,13 +107,20 @@ export const HormoneTrendChart = ({
   const innerWidth = width - padding.left - padding.right;
   const innerHeight = height - padding.top - padding.bottom;
 
-  // Primary selected analyte for Y-axis scale and reference band (first in selected list)
-  const primaryAnalyteId = selectedAnalytes[0] || 1;
-  const primaryRef = referenceRanges.find(
-    (r) => r.code_id === primaryAnalyteId,
+  const primaryAnalyteId = activeAnalytes[0];
+  const primaryAnalyte = analytes.find(
+    ({ code }) => code.id === primaryAnalyteId,
   );
+  const primaryLatestObservation = relevantObs
+    .filter((observation) => observation.code_id === primaryAnalyteId)
+    .pop();
+  const primaryRef = primaryLatestObservation
+    ? {
+        low: primaryLatestObservation.ref_low,
+        high: primaryLatestObservation.ref_high,
+      }
+    : undefined;
 
-  // Determine Y scale based on active values
   const primaryObsValues = relevantObs.flatMap((observation) =>
     observation.code_id === primaryAnalyteId &&
     observation.value_num !== null
@@ -105,6 +132,9 @@ export const HormoneTrendChart = ({
   const maxY = Math.max(
     primaryRef?.high !== null && primaryRef?.high !== undefined
       ? primaryRef.high * 1.5
+      : 10,
+    primaryRef?.low !== null && primaryRef?.low !== undefined
+      ? primaryRef.low * 1.5
       : 10,
     ...primaryObsValues.map((v) => v * 1.2),
     10,
@@ -125,7 +155,7 @@ export const HormoneTrendChart = ({
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4 border-b border-border pb-3">
         <div className="flex items-center gap-2">
           <h3 className="text-sm font-semibold text-foreground">
-            Vývoj hormónov štítnej žľazy v čase
+            Vývoj laboratórnych hodnôt v čase
           </h3>
           <span className="text-xs text-muted">({timeline.length} meraní)</span>
         </div>
@@ -133,14 +163,13 @@ export const HormoneTrendChart = ({
         <div className="flex items-center gap-3">
           {/* Analyte Selector Chips */}
           <div className="flex items-center gap-1.5 bg-background p-1 rounded-md border border-border">
-            {[1, 2, 3].map((codeId) => {
-              const cfg = analyteConfig[codeId];
-              const isSelected = selectedAnalytes.includes(codeId);
+            {analytes.map(({ code, color }) => {
+              const isSelected = activeAnalytes.includes(code.id);
               return (
                 <button
-                  key={codeId}
+                  key={code.id}
                   type="button"
-                  onClick={() => toggleAnalyte(codeId)}
+                  onClick={() => toggleAnalyte(code.id)}
                   className={`px-2.5 py-1 text-xs font-medium rounded transition-colors flex items-center gap-1.5 cursor-pointer ${
                     isSelected
                       ? "bg-white text-foreground shadow-xs border border-border"
@@ -149,9 +178,9 @@ export const HormoneTrendChart = ({
                 >
                   <span
                     className="w-2 h-2 rounded-full shrink-0"
-                    style={{ backgroundColor: cfg.color }}
+                    style={{ backgroundColor: color }}
                   />
-                  <span>{cfg.name}</span>
+                  <span>{code.display_sk}</span>
                 </button>
               );
             })}
@@ -187,7 +216,7 @@ export const HormoneTrendChart = ({
 
       {activeTab === "chart" ? (
         <div className="relative">
-          {timeline.length === 0 ? (
+          {analytes.length === 0 ? (
             <div className="h-56 flex items-center justify-center text-sm text-muted">
               Zatiaľ nie sú zaznamenané žiadne laboratórne merania.
             </div>
@@ -254,9 +283,9 @@ export const HormoneTrendChart = ({
                         fontSize={9}
                         className="font-mono"
                       >
-                        Norma {analyteConfig[primaryAnalyteId].name}:{" "}
+                        Norma {primaryAnalyte?.code.display_sk}:{" "}
                         {formatReferenceRange(primaryRef, "–")}{" "}
-                        {analyteConfig[primaryAnalyteId].unit}
+                        {primaryAnalyte?.code.unit}
                       </text>
                     </g>
                   )}
@@ -318,13 +347,15 @@ export const HormoneTrendChart = ({
                 })}
 
                 {/* Series lines and points */}
-                {selectedAnalytes.map((codeId) => {
-                  const cfg = analyteConfig[codeId];
-                  const code = codes.find((c) => c.id === codeId);
-                  const ref = referenceRanges.find((r) => r.code_id === codeId);
+                {activeAnalytes.map((codeId) => {
+                  const analyte = analytes.find(
+                    ({ code }) => code.id === codeId,
+                  );
+                  if (!analyte) return null;
+                  const { code, color } = analyte;
 
                   const points = timeline.flatMap((t, idx) => {
-                    const obs = t[codeId];
+                    const obs = t.observations.get(codeId);
                     if (!obs || obs.value_num === null) return [];
                     return [
                       {
@@ -348,7 +379,7 @@ export const HormoneTrendChart = ({
                       <path
                         d={pathD}
                         fill="none"
-                        stroke={cfg.color}
+                        stroke={color}
                         strokeWidth={2}
                         strokeLinecap="round"
                         strokeLinejoin="round"
@@ -368,15 +399,7 @@ export const HormoneTrendChart = ({
                                 obs: pt.obs,
                                 x: pt.x,
                                 y: pt.y,
-                                code: code || {
-                                  id: codeId,
-                                  code: "",
-                                  display_sk: cfg.name,
-                                  category: "laboratory",
-                                  unit: null,
-                                  decimals: null,
-                                },
-                                ref,
+                                code,
                               })
                             }
                             onMouseLeave={() => setHoveredPoint(null)}
@@ -385,7 +408,7 @@ export const HormoneTrendChart = ({
                               cx={pt.x}
                               cy={pt.y}
                               r={isAbnormal ? 5 : 4}
-                              fill={isAbnormal ? "#EA580C" : cfg.color}
+                              fill={isAbnormal ? "#EA580C" : color}
                               stroke="#FFFFFF"
                               strokeWidth={2}
                             />
@@ -445,159 +468,108 @@ export const HormoneTrendChart = ({
                         </span>
                       )}
                   </div>
-                  {hoveredPoint.ref &&
-                    (hoveredPoint.ref.low !== null ||
-                      hoveredPoint.ref.high !== null) && (
-                      <div className="text-[11px] text-slate-300 mt-1 font-mono">
-                        Norma: {formatReferenceRange(hoveredPoint.ref)}{" "}
-                        {hoveredPoint.code.unit}
-                      </div>
-                    )}
+                  <div className="text-[11px] text-slate-300 mt-1 font-mono">
+                    Norma:{" "}
+                    {formatReferenceRange({
+                      low: hoveredPoint.obs.ref_low,
+                      high: hoveredPoint.obs.ref_high,
+                    }) ?? "-"}{" "}
+                    {hoveredPoint.code.unit}
+                  </div>
                 </div>
               )}
             </div>
           )}
 
-          {/* Chart Legend */}
-          <div className="mt-3 flex flex-wrap items-center justify-between text-xs text-muted pt-2 border-t border-border">
-            <div className="flex items-center gap-4">
-              <span className="flex items-center gap-1.5">
-                <span className="w-3 h-0.5 bg-primary inline-block" /> TSH
-                (mIU/L)
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="w-3 h-0.5 bg-secondary inline-block" /> fT4
-                (pmol/L)
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="w-3 h-0.5 bg-muted inline-block" /> fT3
-                (pmol/L)
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-danger inline-block" />{" "}
-                Abnormálna hodnota
+          {analytes.length > 0 && (
+            <div className="mt-3 flex flex-wrap items-center justify-between text-xs text-muted pt-2 border-t border-border">
+              <div className="flex items-center gap-4">
+                {analytes.map(({ code, color }) => (
+                  <span key={code.id} className="flex items-center gap-1.5">
+                    <span
+                      className="w-3 h-0.5 inline-block"
+                      style={{ backgroundColor: color }}
+                    />
+                    {code.display_sk} ({code.unit ?? "-"})
+                  </span>
+                ))}
+                <span className="flex items-center gap-1.5">
+                  <span className="w-2.5 h-2.5 rounded-full bg-danger inline-block" />{" "}
+                  Abnormálna hodnota
+                </span>
+              </div>
+              <span className="text-[11px]">
+                Pásmo normy pre {primaryAnalyte?.code.display_sk ?? "-"}: svetlé
+                podfarbenie
               </span>
             </div>
-            <span className="text-[11px]">
-              Pásmo normy pre {analyteConfig[primaryAnalyteId].name}: svetlé
-              podfarbenie
-            </span>
-          </div>
+          )}
         </div>
       ) : (
-        /* Table View of Last 5 Thyroid Lab Results */
-        <div className="overflow-x-auto">
-          <table className="w-full text-xs text-left border-collapse">
-            <thead>
-              <tr className="bg-background text-muted border-b border-border">
-                <th className="py-2 px-3 font-semibold">Dátum odberu</th>
-                <th className="py-2 px-3 font-semibold">
-                  TSH (0,270–4,200 mIU/L)
-                </th>
-                <th className="py-2 px-3 font-semibold">
-                  fT4 (12,0–22,0 pmol/L)
-                </th>
-                <th className="py-2 px-3 font-semibold">
-                  fT3 (3,1–6,8 pmol/L)
-                </th>
-                <th className="py-2 px-3 font-semibold">
-                  Anti-TPO (0–34 IU/mL)
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {timeline
-                .slice(-5)
-                .reverse()
-                .map((entry, idx) => {
-                  const tsh = entry[1];
-                  const ft4 = entry[2];
-                  const ft3 = entry[3];
-                  const antiTpo = relevantObs.find(
-                    (o) =>
-                      o.code_id === 4 &&
-                      o.effective_at.split("T")[0] === entry.date.split("T")[0],
-                  );
-
-                  return (
-                    <tr key={idx} className="hover:bg-background">
-                      <td className="py-2.5 px-3 font-mono font-medium text-foreground">
-                        {formatDate(entry.date)}
-                      </td>
-                      <td className="py-2.5 px-3 font-mono tabular-nums">
-                        {tsh && tsh.value_num !== null ? (
-                          <span
-                            className={
-                              getInterpretationBadge(tsh.interpretation)
-                                .className
-                            }
-                          >
-                            {tsh.value_num.toFixed(3)}{" "}
-                            {tsh.interpretation &&
-                              tsh.interpretation !== "N" &&
-                              `(${tsh.interpretation})`}
-                          </span>
-                        ) : (
-                          "-"
-                        )}
-                      </td>
-                      <td className="py-2.5 px-3 font-mono tabular-nums">
-                        {ft4 && ft4.value_num !== null ? (
-                          <span
-                            className={
-                              getInterpretationBadge(ft4.interpretation)
-                                .className
-                            }
-                          >
-                            {ft4.value_num.toFixed(1)}{" "}
-                            {ft4.interpretation &&
-                              ft4.interpretation !== "N" &&
-                              `(${ft4.interpretation})`}
-                          </span>
-                        ) : (
-                          "-"
-                        )}
-                      </td>
-                      <td className="py-2.5 px-3 font-mono tabular-nums">
-                        {ft3 && ft3.value_num !== null ? (
-                          <span
-                            className={
-                              getInterpretationBadge(ft3.interpretation)
-                                .className
-                            }
-                          >
-                            {ft3.value_num.toFixed(1)}{" "}
-                            {ft3.interpretation &&
-                              ft3.interpretation !== "N" &&
-                              `(${ft3.interpretation})`}
-                          </span>
-                        ) : (
-                          "-"
-                        )}
-                      </td>
-                      <td className="py-2.5 px-3 font-mono tabular-nums">
-                        {antiTpo && antiTpo.value_num !== null ? (
-                          <span
-                            className={
-                              getInterpretationBadge(antiTpo.interpretation)
-                                .className
-                            }
-                          >
-                            {antiTpo.value_num.toFixed(1)}{" "}
-                            {antiTpo.interpretation &&
-                              antiTpo.interpretation !== "N" &&
-                              `(${antiTpo.interpretation})`}
-                          </span>
-                        ) : (
-                          "-"
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-            </tbody>
-          </table>
-        </div>
+        /* Table View of Last 5 Lab Results */
+        analytes.length === 0 ? (
+          <div className="h-56 flex items-center justify-center text-sm text-muted">
+            Zatiaľ nie sú zaznamenané žiadne laboratórne merania.
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs text-left border-collapse">
+              <thead>
+                <tr className="bg-background text-muted border-b border-border">
+                  <th className="py-2 px-3 font-semibold">Dátum odberu</th>
+                  {analytes.map(({ code }) => (
+                    <th key={code.id} className="py-2 px-3 font-semibold">
+                      {code.display_sk} ({code.unit ?? "-"})
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {timeline
+                  .slice(-5)
+                  .reverse()
+                  .map((entry, idx) => {
+                    return (
+                      <tr key={idx} className="hover:bg-background">
+                        <td className="py-2.5 px-3 font-mono font-medium text-foreground">
+                          {formatDate(entry.date)}
+                        </td>
+                        {analytes.map(({ code }) => {
+                          const observation = entry.observations.get(code.id);
+                          return (
+                            <td
+                              key={code.id}
+                              className="py-2.5 px-3 font-mono tabular-nums"
+                            >
+                              {observation?.value_num !== null &&
+                              observation?.value_num !== undefined ? (
+                                <span
+                                  className={
+                                    getInterpretationBadge(
+                                      observation.interpretation,
+                                    ).className
+                                  }
+                                >
+                                  {observation.value_num.toFixed(
+                                    code.decimals ?? 1,
+                                  )}{" "}
+                                  {observation.interpretation &&
+                                    observation.interpretation !== "N" &&
+                                    `(${observation.interpretation})`}
+                                </span>
+                              ) : (
+                                "-"
+                              )}
+                            </td>
+                          );
+                        })}
+                      </tr>
+                    );
+                  })}
+              </tbody>
+            </table>
+          </div>
+        )
       )}
     </div>
   );

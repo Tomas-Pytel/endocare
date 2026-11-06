@@ -156,7 +156,9 @@ export const PatientCard = () => {
     [...patientObs]
       .filter(
         (observation) =>
-          [1, 2, 3, 4].includes(observation.code_id) &&
+          data?.observationCodes.find(
+            (code) => code.id === observation.code_id,
+          )?.category === "laboratory" &&
           observation.status !== "entered_in_error",
       )
       .sort((first, second) => {
@@ -174,8 +176,7 @@ export const PatientCard = () => {
         latestObservations.set(observation.code_id, observation),
       );
     return latestObservations;
-  }, [patientObs]);
-  const latestLabs = Array.from(latestLabMap.values());
+  }, [data?.observationCodes, patientObs]);
   const vitalsObs = patientObs.filter((item) =>
     [5, 6, 7, 8, 9].includes(item.code_id),
   );
@@ -272,9 +273,7 @@ export const PatientCard = () => {
             patient={patient}
             patientConditions={patientConditions}
             latestLabMap={latestLabMap}
-            latestLabs={latestLabs}
             observationCodes={data.observationCodes}
-            referenceRanges={data.referenceRanges}
             icd10List={data.icd10List}
             activeEncounter={activeEncounter}
             onStartEncounter={(encounter) => {
@@ -285,7 +284,6 @@ export const PatientCard = () => {
           <HormoneTrendChart
             observations={data.observations}
             codes={data.observationCodes}
-            referenceRanges={data.referenceRanges}
           />
 
           <PatientCardTabs
@@ -297,9 +295,7 @@ export const PatientCard = () => {
             patientDocs={data.documents}
             patientObs={data.observations}
             vitalsObs={vitalsObs}
-            latestLabMap={latestLabMap}
             observationCodes={data.observationCodes}
-            referenceRanges={data.referenceRanges}
             icd10List={data.icd10List}
             drugs={data.drugs}
           />
