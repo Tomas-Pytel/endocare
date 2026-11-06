@@ -9,7 +9,7 @@ import {
   getInsurerName,
   maskRc,
 } from "@/utils/formatters";
-import { Calendar, FileDown, X } from "lucide-react";
+import { Calendar, X } from "lucide-react";
 import { PatientConsentList } from "@/components/patients/patient-consent-list";
 
 interface PatientDetailModalProps {
@@ -20,7 +20,6 @@ interface PatientDetailModalProps {
   isDoctor: boolean;
   error?: string | null;
   onClose: () => void;
-  onExportPdf: () => void;
   onRevokeConsent: (consentKey: ConsentScope) => void;
   onGrantConsent: (consentKey: ConsentScope) => void;
 }
@@ -32,7 +31,6 @@ export const PatientDetailModal = ({
   isDoctor,
   error,
   onClose,
-  onExportPdf,
   onRevokeConsent,
   onGrantConsent,
 }: PatientDetailModalProps) => {
@@ -152,14 +150,6 @@ export const PatientDetailModal = ({
 
       {/** Modal Actions */}
       <div className="flex items-center justify-end gap-2.5 pt-4 border-t border-border mt-4">
-        <button
-          type="button"
-          onClick={onExportPdf}
-          className="px-3.5 py-2 text-xs font-semibold text-white bg-primary hover:bg-primary/90 rounded-md shadow-xs transition-colors cursor-pointer flex items-center gap-1.5"
-        >
-          <FileDown className="w-3.5 h-3.5" />
-          <span>Exportovať do PDF / Tlač</span>
-        </button>
         <button
           type="button"
           onClick={onClose}

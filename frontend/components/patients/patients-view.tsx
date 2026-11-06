@@ -51,7 +51,6 @@ export const PatientsView = () => {
   const [revokeConsentPatientId, setRevokeConsentPatientId] = useState<
     number | null
   >(null);
-  const [pdfPatient, setPdfPatient] = useState<Patient | null>(null);
   const pageSize = 10;
 
   useEffect(() => {
@@ -116,14 +115,6 @@ export const PatientsView = () => {
   const openEditModal = (patient: Patient) => {
     setEditingPatient(patient);
     setIsFormOpen(true);
-  };
-
-  const openPdfExport = (patient: Patient) => {
-    setPdfPatient(patient);
-  };
-
-  const closePdfExport = () => {
-    setPdfPatient(null);
   };
 
   const savePatient = async ({ editingPatient, data }: PatientFormSubmission) => {
@@ -252,7 +243,6 @@ export const PatientsView = () => {
         onPageChange={setCurrentPage}
         onOpenDetail={setDetailPatient}
         onEdit={openEditModal}
-        onExportPdf={openPdfExport}
         onOpenPatientCard={(patientId) => {
           router.push(`/pacient-karta?patientId=${patientId}`);
         }}
@@ -280,7 +270,6 @@ export const PatientsView = () => {
           isDoctor={isDoctor}
           error={actionError}
           onClose={() => setDetailPatient(null)}
-          onExportPdf={() => openPdfExport(displayedDetailPatient)}
           onRevokeConsent={(consentKey) =>
             handleRequestConsentRevoke(displayedDetailPatient, consentKey)
           }
@@ -308,7 +297,6 @@ export const PatientsView = () => {
         }}
       />
 
-      {/** Pdf export */}
     </div>
   );
 };
