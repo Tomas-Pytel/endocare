@@ -5,6 +5,7 @@ interface ConfirmModalProps {
   isOpen: boolean;
   title: string;
   message: string;
+  children?: React.ReactNode;
   confirmLabel?: string;
   cancelLabel?: string;
   isDestructive?: boolean;
@@ -19,6 +20,7 @@ export const ConfirmModal = ({
   isOpen,
   title,
   message,
+  children,
   confirmLabel = "Potvrdiť",
   cancelLabel = "Zrušiť",
   isDestructive = false,
@@ -74,6 +76,8 @@ export const ConfirmModal = ({
         </div>
 
         <p className="text-xs text-muted leading-relaxed mb-4">{message}</p>
+
+        {children}
 
         {reasonRequired && (
           <div className="mb-4">

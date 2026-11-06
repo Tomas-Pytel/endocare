@@ -1,32 +1,38 @@
 "use client";
 
 import { Pill, RotateCcw, Search, Trash2 } from "lucide-react";
-import type { ClinicalDocumentPrescription, Drug } from "@/types/common";
+import type {
+  FieldArrayWithId,
+  FieldErrors,
+  UseFormRegister,
+} from "react-hook-form";
+import type { ExaminationFormInput } from "@/schemas/clinical-document.schema";
+import type { Drug } from "@/types/common";
 
 interface DrugPrescriptionProps {
   isLocked: boolean;
   drugs: Drug[];
-  prescriptions: ClinicalDocumentPrescription[];
+  fields: FieldArrayWithId<ExaminationFormInput, "prescriptions">[];
+  register: UseFormRegister<ExaminationFormInput>;
+  errors: FieldErrors<ExaminationFormInput>;
   search: string;
   onSearchChange: (value: string) => void;
   onAdd: (drugId: number) => void;
   onRepeatLast?: () => void;
   onRemove: (index: number) => void;
-  onDosageChange: (index: number, value: string) => void;
-  onPacksChange: (index: number, value: number) => void;
 }
 
 export const DrugPrescription = ({
   isLocked,
   drugs,
-  prescriptions,
+  fields,
+  register,
+  errors,
   search,
   onSearchChange,
   onAdd,
   onRepeatLast,
   onRemove,
-  onDosageChange,
-  onPacksChange,
 }: DrugPrescriptionProps) => {
   const filteredDrugs = drugs.filter((drug) => {
     if (!search.trim()) return false;
@@ -45,7 +51,6 @@ export const DrugPrescription = ({
           <Pill className="w-4 h-4" />
           4. Predpis liekov (Elektronický recept ŠÚKL)
         </h3>
-
         {!isLocked && onRepeatLast && (
           <button
             type="button"
@@ -97,11 +102,12 @@ export const DrugPrescription = ({
       )}
 
       <div className="space-y-3">
-        {prescriptions.map((prescription, index) => {
-          const drug = drugs.find((item) => item.id === prescription.drug_id);
+        {fields.map((field, index) => {
+          const prescriptionErrors = errors.prescriptions?.[index];
+          const drug = drugs.find((item) => item.id === field.drug_id);
           return (
             <div
-              key={index}
+              key={field.id}
               className="p-3.5 rounded-lg border border-border bg-background space-y-2 text-xs"
             >
               <div className="flex items-center justify-between">
@@ -128,12 +134,14 @@ export const DrugPrescription = ({
                   <input
                     type="text"
                     disabled={isLocked}
-                    value={prescription.dosage_text}
-                    onChange={(event) =>
-                      onDosageChange(index, event.target.value)
-                    }
+                    {...register(`prescriptions.${index}.dosage_text`)}
                     className="w-full text-xs rounded border border-border p-1.5 bg-white disabled:bg-slate-50"
                   />
+                  {prescriptionErrors?.dosage_text?.message && (
+                    <p className="text-[11px] text-danger mt-1">
+                      {prescriptionErrors.dosage_text.message}
+                    </p>
+                  )}
                 </div>
 
                 <div>
@@ -143,19 +151,28 @@ export const DrugPrescription = ({
                   <input
                     type="number"
                     min="1"
-                    max="10"
+                    max="99"
+                    step="1"
                     disabled={isLocked}
-                    value={prescription.packs}
-                    onChange={(event) =>
-                      onPacksChange(
-                        index,
-                        parseInt(event.target.value, 10) || 1,
-                      )
-                    }
+                    {...register(`prescriptions.${index}.packs`)}
                     className="w-full text-xs rounded border border-border p-1.5 bg-white font-mono tabular-nums disabled:bg-slate-50"
                   />
+                  {prescriptionErrors?.packs?.message && (
+                    <p className="text-[11px] text-danger mt-1">
+                      {prescriptionErrors.packs.message}
+                    </p>
+                  )}
                 </div>
               </div>
+              <label className="flex items-center gap-2 text-xs text-foreground">
+                <input
+                  type="checkbox"
+                  disabled={isLocked}
+                  {...register(`prescriptions.${index}.is_chronic`)}
+                  className="accent-primary"
+                />
+                Chronická liečba
+              </label>
             </div>
           );
         })}

@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useFieldArray, useForm, useWatch } from "react-hook-form";
 import { ConfirmModal } from "@/components/common/confirm-modal";
 import { ClinicalNotes } from "./clinical-notes";
 import { Diagnoses } from "./diagnoses";
@@ -24,10 +26,14 @@ import { getObservationCodes } from "@/services/lab-order.service";
 import { getDrugs, getICD10List } from "@/services/reference-data.service";
 import { getEncountersForDay } from "@/services/encounter.service";
 import { useSessionUser } from "@/components/common/auth-gate";
+import {
+  examinationSchema,
+  type ExaminationFormInput,
+  type ExaminationFormValues,
+} from "@/schemas/clinical-document.schema";
 import { getLocalDateKey } from "@/utils/formatters";
 import type {
   ClinicalDocument,
-  ClinicalDocumentPrescription,
   Drug,
   Encounter,
   ICD10,
@@ -35,7 +41,6 @@ import type {
   Patient,
   PatientCondition,
   PatientMedicationRequest,
-  SaveClinicalDocumentRequest,
   VitalObservation,
 } from "@/types/common";
 
@@ -63,6 +68,8 @@ type ActiveExaminationLoadState =
       result: ActiveExaminationLoadResult;
     }
   | { key: string; status: "error"; message: string };
+
+const tiradsOptions = ["", "1", "2", "3", "4", "5"] as const;
 
 async function getActiveExaminationData(
   requestedEncounterId: number | null,
@@ -166,114 +173,96 @@ const ActiveExaminationForm = ({
   onRefresh,
   onOpenPatientCard,
 }: ActiveExaminationFormProps) => {
-  const [closeModalOpen, setCloseModalOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
-
-  const [anamnesis, setAnamnesis] = useState(
-    () => existingDoc?.content.anamnesis ?? "",
-  );
-  const [objective, setObjective] = useState(
-    () => existingDoc?.content.objective ?? "",
-  );
-  const [evaluation, setEvaluation] = useState(
-    () => existingDoc?.content.evaluation ?? "",
-  );
-  const [recommendations, setRecommendations] = useState(
-    () => existingDoc?.content.recommendations ?? "",
-  );
-  const [activeDiagnoses, setActiveDiagnoses] = useState<number[]>(() => {
-    if (existingDoc) {
-      return existingDoc.icd10_ids;
-    }
-
-    return conditions
-      .filter(
-        (condition) =>
-          condition.clinical_status === "active",
-      )
-      .map((condition) => condition.icd10_id);
-  });
+  const [pendingFinish, setPendingFinish] =
+    useState<ExaminationFormValues | null>(null);
   const [diagSearch, setDiagSearch] = useState("");
-  const [rightLobeVol, setRightLobeVol] = useState(
-    () => existingDoc?.content.usg?.right_lobe_vol_ml?.toString() ?? "",
-  );
-  const [leftLobeVol, setLeftLobeVol] = useState(
-    () => existingDoc?.content.usg?.left_lobe_vol_ml?.toString() ?? "",
-  );
-  const [tirads, setTirads] = useState<number | null>(
-    () => existingDoc?.content.usg?.tirads ?? null,
-  );
-  const [usgFindings, setUsgFindings] = useState(
-    () => existingDoc?.content.usg?.findings ?? "",
-  );
-  const [prescriptionsList, setPrescriptionsList] = useState<
-    ClinicalDocumentPrescription[]
-  >(() => {
-    if (existingDoc) {
-      return existingDoc.prescriptions;
-    }
-
-    return [];
-  });
   const [drugSearch, setDrugSearch] = useState("");
+
+  const {
+    control,
+    register,
+    handleSubmit,
+    getValues,
+    setValue,
+    formState: { errors },
+  } = useForm<ExaminationFormInput, unknown, ExaminationFormValues>({
+    resolver: zodResolver(examinationSchema),
+    defaultValues: {
+      content: {
+        anamnesis: existingDoc?.content.anamnesis ?? "",
+        objective: existingDoc?.content.objective ?? "",
+        evaluation: existingDoc?.content.evaluation ?? "",
+        recommendations: existingDoc?.content.recommendations ?? "",
+        usg: {
+          right_lobe_vol_ml:
+            existingDoc?.content.usg?.right_lobe_vol_ml?.toString() ?? "",
+          left_lobe_vol_ml:
+            existingDoc?.content.usg?.left_lobe_vol_ml?.toString() ?? "",
+          tirads:
+            tiradsOptions.find(
+              (value) =>
+                value === existingDoc?.content.usg?.tirads?.toString(),
+            ) ?? "",
+          findings: existingDoc?.content.usg?.findings ?? "",
+        },
+      },
+      icd10_ids:
+        existingDoc?.icd10_ids ??
+        conditions
+          .filter((condition) => condition.clinical_status === "active")
+          .map((condition) => condition.icd10_id),
+      prescriptions:
+        existingDoc?.prescriptions.map((prescription) => ({
+          ...prescription,
+          packs: prescription.packs.toString(),
+        })) ?? [],
+    },
+  });
+  const { fields, append, remove } = useFieldArray({
+    control,
+    name: "prescriptions",
+  });
+  const activeDiagnoses = useWatch({ control, name: "icd10_ids" }) ?? [];
 
   const handleAddDiagnosis = (icd10Id: number) => {
     if (!activeDiagnoses.includes(icd10Id)) {
-      setActiveDiagnoses([...activeDiagnoses, icd10Id]);
+      setValue("icd10_ids", [...activeDiagnoses, icd10Id], {
+        shouldDirty: true,
+      });
     }
     setDiagSearch("");
   };
 
   const handleRemoveDiagnosis = (icd10Id: number) => {
-    setActiveDiagnoses(
+    setValue(
+      "icd10_ids",
       activeDiagnoses.filter((diagnosis) => diagnosis !== icd10Id),
+      { shouldDirty: true },
     );
   };
 
   const handleAddPrescription = (drugId: number) => {
-    setPrescriptionsList([
-      ...prescriptionsList,
-      {
-        drug_id: drugId,
-        dosage_text: "1 tbl ráno nalačno",
-        packs: 1,
-        is_chronic: true,
-        previous_request_id: null,
-      },
-    ]);
+    if (getValues("prescriptions").some(({ drug_id }) => drug_id === drugId)) {
+      toast.error("Liek už je v predpise.");
+      return;
+    }
+
+    append({
+      drug_id: drugId,
+      dosage_text: "",
+      packs: "1",
+      is_chronic: false,
+      previous_request_id: null,
+    });
     setDrugSearch("");
   };
 
-  const createDocumentContent = () => {
-    const usg = {
-      right_lobe_vol_ml:
-        rightLobeVol === "" ? null : Number.parseFloat(rightLobeVol),
-      left_lobe_vol_ml:
-        leftLobeVol === "" ? null : Number.parseFloat(leftLobeVol),
-      tirads,
-      findings: usgFindings.trim() || null,
-    };
-
-    return {
-      anamnesis: anamnesis.trim() || null,
-      objective: objective.trim() || null,
-      evaluation: evaluation.trim() || null,
-      recommendations: recommendations.trim() || null,
-      usg: Object.values(usg).every((value) => value === null) ? null : usg,
-    };
-  };
-
-  const createSaveRequest = (): SaveClinicalDocumentRequest => ({
-    content: createDocumentContent(),
-    icd10_ids: activeDiagnoses,
-    prescriptions: prescriptionsList,
-  });
-
-  const handleSaveDraft = async () => {
+  const handleSaveDraft = handleSubmit(async (values) => {
     if (isSaving) return;
     setIsSaving(true);
     try {
-      await saveClinicalDocumentDraft(encounter.id, createSaveRequest());
+      await saveClinicalDocumentDraft(encounter.id, values);
       toast.success("Koncept vyšetrenia bol uložený.");
       await onRefresh();
     } catch (error) {
@@ -285,14 +274,18 @@ const ActiveExaminationForm = ({
     } finally {
       setIsSaving(false);
     }
-  };
+  });
+
+  const handleRequestClose = handleSubmit((values) => {
+    setPendingFinish(values);
+  });
 
   const handleConfirmClose = async () => {
-    if (isSaving) return;
+    if (isSaving || pendingFinish === null) return;
     setIsSaving(true);
     try {
-      await finishExamination(encounter.id, createSaveRequest());
-      setCloseModalOpen(false);
+      await finishExamination(encounter.id, pendingFinish);
+      setPendingFinish(null);
       toast.success("Vyšetrenie bolo úspešne uzavreté.");
       await onRefresh();
     } catch (error) {
@@ -305,6 +298,21 @@ const ActiveExaminationForm = ({
       setIsSaving(false);
     }
   };
+  const conditionsToResolve =
+    pendingFinish === null
+      ? []
+      : conditions
+          .filter(
+            (condition) =>
+              condition.clinical_status === "active" &&
+              !pendingFinish.icd10_ids.includes(condition.icd10_id),
+          )
+          .flatMap((condition) => {
+            const diagnosis = icd10List.find(
+              (item) => item.id === condition.icd10_id,
+            );
+            return diagnosis ? [{ id: condition.id, diagnosis }] : [];
+          });
 
   return (
     <div className="space-y-5">
@@ -314,8 +322,12 @@ const ActiveExaminationForm = ({
         existingDoc={existingDoc}
         isLocked={isLocked}
         isSaving={isSaving}
-        onSaveDraft={handleSaveDraft}
-        onClose={() => setCloseModalOpen(true)}
+        onSaveDraft={() => {
+          void handleSaveDraft();
+        }}
+        onClose={() => {
+          void handleRequestClose();
+        }}
       />
 
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-5">
@@ -333,14 +345,14 @@ const ActiveExaminationForm = ({
         <div className="lg:col-span-3 space-y-5">
           <ClinicalNotes
             isLocked={isLocked}
-            anamnesis={anamnesis}
-            objective={objective}
-            evaluation={evaluation}
-            recommendations={recommendations}
-            onAnamnesisChange={setAnamnesis}
-            onObjectiveChange={setObjective}
-            onEvaluationChange={setEvaluation}
-            onRecommendationsChange={setRecommendations}
+            anamnesisRegistration={register("content.anamnesis")}
+            anamnesisError={errors.content?.anamnesis?.message}
+            objectiveRegistration={register("content.objective")}
+            objectiveError={errors.content?.objective?.message}
+            evaluationRegistration={register("content.evaluation")}
+            evaluationError={errors.content?.evaluation?.message}
+            recommendationsRegistration={register("content.recommendations")}
+            recommendationsError={errors.content?.recommendations?.message}
           />
           <Diagnoses
             isLocked={isLocked}
@@ -353,60 +365,63 @@ const ActiveExaminationForm = ({
           />
           <Ultrasound
             isLocked={isLocked}
-            rightLobeVol={rightLobeVol}
-            leftLobeVol={leftLobeVol}
-            tirads={tirads}
-            findings={usgFindings}
-            onRightLobeVolChange={setRightLobeVol}
-            onLeftLobeVolChange={setLeftLobeVol}
-            onTiradsChange={setTirads}
-            onFindingsChange={setUsgFindings}
+            rightLobeVolRegistration={register(
+              "content.usg.right_lobe_vol_ml",
+            )}
+            rightLobeVolError={
+              errors.content?.usg?.right_lobe_vol_ml?.message
+            }
+            leftLobeVolRegistration={register(
+              "content.usg.left_lobe_vol_ml",
+            )}
+            leftLobeVolError={errors.content?.usg?.left_lobe_vol_ml?.message}
+            tiradsRegistration={register("content.usg.tirads")}
+            tiradsError={errors.content?.usg?.tirads?.message}
+            findingsRegistration={register("content.usg.findings")}
+            findingsError={errors.content?.usg?.findings?.message}
           />
           <DrugPrescription
             isLocked={isLocked}
             drugs={drugsList}
-            prescriptions={prescriptionsList}
+            fields={fields}
+            register={register}
+            errors={errors}
             search={drugSearch}
             onSearchChange={setDrugSearch}
             onAdd={handleAddPrescription}
-            onRemove={(index) =>
-              setPrescriptionsList((current) =>
-                current.filter((_, currentIndex) => currentIndex !== index),
-              )
-            }
-            onDosageChange={(index, value) =>
-              setPrescriptionsList((current) =>
-                current.map((prescription, currentIndex) =>
-                  currentIndex === index
-                    ? { ...prescription, dosage_text: value }
-                    : prescription,
-                ),
-              )
-            }
-            onPacksChange={(index, value) =>
-              setPrescriptionsList((current) =>
-                current.map((prescription, currentIndex) =>
-                  currentIndex === index
-                    ? { ...prescription, packs: value }
-                    : prescription,
-                ),
-              )
-            }
+            onRemove={remove}
           />
         </div>
       </div>
 
       <ConfirmModal
-        isOpen={closeModalOpen}
+        isOpen={pendingFinish !== null}
         title="Uzavretie vyšetrenia"
         message="Po uzavretí už záznam nebude možné upraviť (len dodatkom). Vyšetrenie sa uzamkne a pacient opustí čakáreň. Naozaj si želáte vyšetrenie uzavrieť?"
         confirmLabel="Áno, uzavrieť vyšetrenie"
         cancelLabel="Ešte upraviť"
         isDestructive={false}
         isBusy={isSaving}
-        onConfirm={handleConfirmClose}
-        onCancel={() => setCloseModalOpen(false)}
-      />
+        onConfirm={() => {
+          void handleConfirmClose();
+        }}
+        onCancel={() => setPendingFinish(null)}
+      >
+        {conditionsToResolve.length > 0 && (
+          <div className="mb-4 text-xs text-foreground">
+            <p className="font-semibold">
+              Pri uzavretí sa ukončia tieto diagnózy:
+            </p>
+            <ul className="mt-1 list-disc pl-5">
+              {conditionsToResolve.map(({ id, diagnosis }) => (
+                <li key={id}>
+                  {diagnosis.code} – {diagnosis.display_sk}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </ConfirmModal>
     </div>
   );
 };
@@ -437,6 +452,9 @@ export const ActiveExamination = () => {
     )
       .then((result) => {
         if (!isActive) return;
+        if (requestedEncounterId === null && "data" in result) {
+          router.replace(`/vysetrenie?encounter_id=${result.data.encounter.id}`);
+        }
         setLoadState({ key: loadKey, status: "loaded", result });
       })
       .catch((error: unknown) => {
@@ -454,7 +472,7 @@ export const ActiveExamination = () => {
     return () => {
       isActive = false;
     };
-  }, [loadAttempt, loadKey, requestedEncounterId, sessionUser.id]);
+  }, [loadAttempt, loadKey, requestedEncounterId, router, sessionUser.id]);
 
   const refreshData = async () => {
     const result = await getActiveExaminationData(
