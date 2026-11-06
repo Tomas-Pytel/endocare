@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ConsentScope, Doctor, Patient } from "@/types/common";
+import { ConsentScope, Doctor, Encounter, Patient } from "@/types/common";
 import { matchesPatientSearch } from "@/utils/formatters";
 import { ConfirmModal } from "@/components/common/confirm-modal";
 import { useSessionUser } from "@/components/common/auth-gate";
@@ -21,7 +21,7 @@ import {
   withdrawPatientConsent,
 } from "@/services/patient.service";
 import type { PatientFormSubmission } from "@/components/patients/patient-form-modal";
-import { getEncounters } from "@/services/encounter.service";
+import { getPatientEncounters } from "@/services/encounter.service";
 import { getDoctors } from "@/services/user.service";
 
 export const PatientsView = () => {
@@ -29,13 +29,14 @@ export const PatientsView = () => {
   const sessionUser = useSessionUser();
 
   const [patients, setPatients] = useState<Patient[]>([]);
-  const [encounters, setEncounters] = useState<
-    Awaited<ReturnType<typeof getEncounters>>
-  >([]);
+  const [detailEncounters, setDetailEncounters] = useState<Encounter[]>([]);
+  const [isEncountersLoading, setIsEncountersLoading] = useState(false);
+  const [encountersError, setEncountersError] = useState<string | null>(null);
   const [doctors, setDoctors] = useState<Doctor[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
   const isDoctor = sessionUser.role === "DOCTOR";
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
@@ -52,15 +53,15 @@ export const PatientsView = () => {
     number | null
   >(null);
   const pageSize = 10;
+  const detailPatientId = detailPatient?.id;
 
   useEffect(() => {
     let isActive = true;
 
-    void Promise.all([getPatients(), getEncounters(), getDoctors()])
-      .then(([loadedPatients, loadedEncounters, loadedDoctors]) => {
+    void Promise.all([getPatients(), getDoctors()])
+      .then(([loadedPatients, loadedDoctors]) => {
         if (!isActive) return;
         setPatients(loadedPatients);
-        setEncounters(loadedEncounters);
         setDoctors(loadedDoctors);
       })
       .catch(() => {
@@ -75,6 +76,29 @@ export const PatientsView = () => {
       isActive = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (detailPatientId === undefined) return;
+
+    let isActive = true;
+
+    void getPatientEncounters(detailPatientId)
+      .then((loadedEncounters) => {
+        if (isActive) setDetailEncounters(loadedEncounters);
+      })
+      .catch(() => {
+        if (isActive) {
+          setEncountersError("Nepodarilo sa načítať návštevy pacienta.");
+        }
+      })
+      .finally(() => {
+        if (isActive) setIsEncountersLoading(false);
+      });
+
+    return () => {
+      isActive = false;
+    };
+  }, [detailPatientId]);
 
   useEffect(() => {
     const handler = setTimeout(() => {
@@ -117,8 +141,22 @@ export const PatientsView = () => {
     setIsFormOpen(true);
   };
 
+  const openDetail = (patient: Patient) => {
+    setDetailEncounters([]);
+    setEncountersError(null);
+    setIsEncountersLoading(true);
+    setDetailPatient(patient);
+  };
+
+  const closeDetail = () => {
+    setDetailEncounters([]);
+    setEncountersError(null);
+    setIsEncountersLoading(false);
+    setDetailPatient(null);
+  };
+
   const savePatient = async ({ editingPatient, data }: PatientFormSubmission) => {
-    setActionError(null);
+    setFormError(null);
     try {
       const savedPatient = editingPatient
         ? await updatePatient(editingPatient.id, data)
@@ -132,7 +170,7 @@ export const PatientsView = () => {
       );
       setIsFormOpen(false);
     } catch (error) {
-      setActionError(
+      setFormError(
         error instanceof Error
           ? error.message
           : "Nepodarilo sa uložiť údaje pacienta.",
@@ -241,7 +279,7 @@ export const PatientsView = () => {
         totalPages={totalPages}
         isDoctor={isDoctor}
         onPageChange={setCurrentPage}
-        onOpenDetail={setDetailPatient}
+        onOpenDetail={openDetail}
         onEdit={openEditModal}
         onOpenPatientCard={(patientId) => {
           router.push(`/pacient-karta?patientId=${patientId}`);
@@ -252,7 +290,7 @@ export const PatientsView = () => {
       {isFormOpen && (
         <PatientFormModal
           patient={editingPatient}
-          error={actionError}
+          error={formError}
           onClose={() => setIsFormOpen(false)}
           onSave={savePatient}
         />
@@ -262,14 +300,14 @@ export const PatientsView = () => {
       {displayedDetailPatient && (
         <PatientDetailModal
           patient={displayedDetailPatient}
-          encounters={encounters.filter(
-            (encounter) => encounter.patient_id === displayedDetailPatient.id,
-          )}
+          encounters={detailEncounters}
+          isEncountersLoading={isEncountersLoading}
+          encountersError={encountersError}
           doctors={doctors}
           role={sessionUser.role}
           isDoctor={isDoctor}
           error={actionError}
-          onClose={() => setDetailPatient(null)}
+          onClose={closeDetail}
           onRevokeConsent={(consentKey) =>
             handleRequestConsentRevoke(displayedDetailPatient, consentKey)
           }

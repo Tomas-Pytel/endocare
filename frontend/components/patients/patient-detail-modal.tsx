@@ -4,6 +4,7 @@ import { ConsentScope, Doctor, Encounter, Patient } from "@/types/common";
 import { RoleCode } from "@/types/auth";
 import {
   formatDate,
+  formatDateTime,
   formatAddress,
   getEncounterStatusBadge,
   getInsurerName,
@@ -15,6 +16,8 @@ import { PatientConsentList } from "@/components/patients/patient-consent-list";
 interface PatientDetailModalProps {
   patient: Patient;
   encounters: Encounter[];
+  isEncountersLoading: boolean;
+  encountersError: string | null;
   doctors: Doctor[];
   role?: RoleCode;
   isDoctor: boolean;
@@ -27,6 +30,8 @@ interface PatientDetailModalProps {
 export const PatientDetailModal = ({
   patient,
   encounters,
+  isEncountersLoading,
+  encountersError,
   doctors,
   isDoctor,
   error,
@@ -108,43 +113,60 @@ export const PatientDetailModal = ({
             <Calendar className="w-4 h-4 text-primary" />
             Zoznam návštev pacienta (ambulantná história)
           </h4>
-          <div className="border border-border rounded-md overflow-hidden">
-            <table className="w-full text-xs text-left">
-              <thead>
-                <tr className="bg-background text-muted border-b border-border">
-                  <th className="py-2 px-3 font-semibold">Dátum a čas</th>
-                  <th className="py-2 px-3 font-semibold">Lekár</th>
-                  <th className="py-2 px-3 font-semibold">Príčina návštevy</th>
-                  <th className="py-2 px-3 font-semibold">Stav</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {encounters.map((encounter) => {
-                  const doctor = doctors.find(
-                    (user) => user.id === encounter.doctor_id,
-                  );
-                  return (
-                    <tr key={encounter.id}>
-                      <td className="py-2 px-3 font-mono tabular-nums text-foreground">
-                        {formatDate(encounter.arrived_at)}
-                      </td>
-                      <td className="py-2 px-3 text-foreground">
-                        {doctor ? `MUDr. ${doctor.family_name}` : "-"}
-                      </td>
-                      <td className="py-2 px-3 text-muted">
-                        {encounter.reason || "-"}
-                      </td>
-                      <td className="py-2 px-3">
-                        <span className="text-[11px] font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                          {getEncounterStatusBadge(encounter.status).label}
-                        </span>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+          {isEncountersLoading ? (
+            <p role="status" className="text-sm text-muted">
+              Načítavam návštevy...
+            </p>
+          ) : encountersError ? (
+            <p role="alert" className="text-sm text-danger">
+              {encountersError}
+            </p>
+          ) : encounters.length === 0 ? (
+            <p className="text-sm text-muted">
+              Pacient zatiaľ nemá žiadne návštevy.
+            </p>
+          ) : (
+            <div className="border border-border rounded-md overflow-hidden">
+              <table className="w-full text-xs text-left">
+                <thead>
+                  <tr className="bg-background text-muted border-b border-border">
+                    <th className="py-2 px-3 font-semibold">Dátum a čas</th>
+                    <th className="py-2 px-3 font-semibold">Lekár</th>
+                    <th className="py-2 px-3 font-semibold">Príčina návštevy</th>
+                    <th className="py-2 px-3 font-semibold">Stav</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {encounters.map((encounter) => {
+                    const doctor = doctors.find(
+                      (user) => user.id === encounter.doctor_id,
+                    );
+                    const statusBadge = getEncounterStatusBadge(encounter.status);
+                    return (
+                      <tr key={encounter.id}>
+                        <td className="py-2 px-3 font-mono tabular-nums text-foreground">
+                          {formatDateTime(encounter.arrived_at)}
+                        </td>
+                        <td className="py-2 px-3 text-foreground">
+                          {doctor ? `MUDr. ${doctor.family_name}` : "-"}
+                        </td>
+                        <td className="py-2 px-3 text-muted">
+                          {encounter.reason || "-"}
+                        </td>
+                        <td className="py-2 px-3">
+                          <span
+                            className={`text-[11px] font-medium px-2 py-0.5 rounded ${statusBadge.className}`}
+                          >
+                            {statusBadge.label}
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
       </div>
 
