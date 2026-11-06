@@ -1,33 +1,10 @@
 import type {
   ClinicalDocument,
-  Condition,
-  MedicationRequest,
   PatientCondition,
   PatientMedicationRequest,
   SaveClinicalDocumentRequest,
 } from "@/types/common";
 import { apiGet, apiSend, handleWrite } from "@/lib/api";
-import {
-  clinicalDocuments as initialClinicalDocuments,
-  conditions as initialConditions,
-  prescriptions as initialPrescriptions,
-} from "@/mock/data";
-
-const clinicalDocuments = [...initialClinicalDocuments];
-const conditions = [...initialConditions];
-const prescriptions = [...initialPrescriptions];
-
-export async function getClinicalDocuments(): Promise<ClinicalDocument[]> {
-  return [...clinicalDocuments];
-}
-
-export async function getConditions(): Promise<Condition[]> {
-  return [...conditions];
-}
-
-export async function getPrescriptions(): Promise<MedicationRequest[]> {
-  return [...prescriptions];
-}
 
 export function getEncounterDocuments(
   encounterId: number,

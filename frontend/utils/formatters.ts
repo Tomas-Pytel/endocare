@@ -2,12 +2,12 @@ import { RoleCode } from "@/types/auth";
 import {
   EncounterStatus,
   InsurerCode,
-  MedicationRequest,
   ObservationInterpretation,
   ClinicalDocument,
   PatientAddress,
   AppointmentStatus,
   Patient,
+  PatientMedicationRequest,
 } from "@/types/common";
 
 export function getAppointmentStatusLabel(
@@ -151,7 +151,9 @@ export function getEncounterStatusBadge(status: EncounterStatus): {
   }
 }
 
-export function getMedicationStatusBadge(status: MedicationRequest["status"]): {
+export function getMedicationStatusBadge(
+  status: PatientMedicationRequest["status"],
+): {
   label: string;
   className: string;
 } {

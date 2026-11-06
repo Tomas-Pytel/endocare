@@ -2,23 +2,16 @@ import { AuditLogItem } from "@/types/auth";
 import {
   AppUser,
   Patient,
-  Encounter,
   Appointment,
   LabOrder,
   ObservationCode,
   ReferenceRange,
-  ClinicalDocument,
-  Condition,
-  MedicationRequest,
   Drug,
   ICD10,
-  Observation,
   Slot,
 } from "@/types/common";
 
 export const MOCK_BASE_TIME = new Date("2026-10-11T18:20:00.000Z");
-const minusMinutes = (mins: number) =>
-  new Date(MOCK_BASE_TIME.getTime() - mins * 60000).toISOString();
 export const signedUser: AppUser = {
   id: 1,
   role: "NURSE",
@@ -180,74 +173,6 @@ export const patients: Patient[] = [
   },
 ];
 
-export const encounters: Encounter[] = [
-  // Patient 1: Waiting > 30 minutes (yellow/orange alert)
-  {
-    id: 101,
-    patient_id: 1,
-    appointment_id: null,
-    doctor_id: 1,
-    nurse_id: null,
-    class: "consultation",
-    status: "arrived",
-    arrived_at: minusMinutes(45),
-    started_at: null,
-    reason: "Kontrola štítnej žľazy",
-  },
-  // Patient 2: Waiting 20-30 minutes
-  {
-    id: 102,
-    patient_id: 2,
-    appointment_id: null,
-    doctor_id: 1,
-    nurse_id: null,
-    class: "consultation",
-    status: "arrived",
-    arrived_at: minusMinutes(25),
-    started_at: null,
-    reason: "Konzultácia výsledkov z laboratória",
-  },
-  // Patient 3: Just arrived (< 20 minutes, green in chart)
-  {
-    id: 103,
-    patient_id: 3,
-    appointment_id: null,
-    doctor_id: 2,
-    nurse_id: null,
-    class: "consultation",
-    status: "arrived",
-    arrived_at: minusMinutes(10),
-    started_at: null,
-    reason: "Predpis liekov",
-  },
-  // Patient 4: In consultation
-  {
-    id: 104,
-    patient_id: 4,
-    appointment_id: null,
-    doctor_id: 1,
-    nurse_id: null,
-    class: "consultation",
-    status: "in_progress",
-    arrived_at: minusMinutes(50),
-    started_at: minusMinutes(15),
-    reason: "Vstupné endokrinologické vyšetrenie",
-  },
-  // Patient 5: Finished visit
-  {
-    id: 105,
-    patient_id: 5,
-    appointment_id: null,
-    doctor_id: 2,
-    nurse_id: null,
-    class: "consultation",
-    status: "finished",
-    arrived_at: minusMinutes(150),
-    started_at: minusMinutes(130),
-    reason: "Sono štítnej žľazy",
-  },
-];
-
 export const appointments: Appointment[] = [
   // Missed appointment (No-show KPI)
   {
@@ -325,8 +250,6 @@ export const auditLogs: AuditLogItem[] = [
     detail: { change: "vitals_recorded" },
   },
 ];
-
-export const vitalObservations: Observation[] = [];
 
 export const labOrders: LabOrder[] = [
   {
@@ -447,231 +370,6 @@ export const referenceRanges: ReferenceRange[] = [
   },
 ];
 
-export const clinicalDocuments: ClinicalDocument[] = [
-  {
-    id: 7001,
-    patient_id: 1,
-    encounter_id: 101,
-    author_id: signedUser.id,
-    previous_id: null,
-    status: "final",
-    content: {
-      anamnesis: "Pacient prichádza na pravidelnú kontrolu štítnej žľazy.",
-      objective: "Klinicky stabilný, bez známok akútneho ochorenia.",
-      evaluation: "Hypotyreóza je kompenzovaná.",
-      recommendations:
-        "Pokračovať v nastavenej liečbe a absolvovať kontrolné odbery.",
-      usg: null,
-    },
-    icd10_ids: [1],
-    prescriptions: [
-      {
-        drug_id: 2,
-        dosage_text: "1 tableta ráno nalačno",
-        packs: 2,
-        is_chronic: true,
-        previous_request_id: null,
-      },
-    ],
-    signed_at: "2026-10-15T08:30:00.000Z",
-    version: 1,
-    created_at: "2026-10-15T08:20:00.000Z",
-  },
-  {
-    id: 7002,
-    patient_id: 4,
-    encounter_id: 104,
-    author_id: signedUser.id,
-    previous_id: null,
-    status: "final",
-    content: {
-      anamnesis: "Kontrola uzla štítnej žľazy, bez nových ťažkostí.",
-      objective: "Štítna žľaza bez zväčšenia, hmatný uzol v pravom laloku.",
-      evaluation: "Stabilný uzol pravého laloka, bez suspektných znakov.",
-      recommendations: "Kontrolné USG o 12 mesiacov.",
-      usg: {
-        right_lobe_vol_ml: 8.4,
-        left_lobe_vol_ml: 6.9,
-        tirads: 2,
-        findings: "Iz echoický uzol pravého laloka s priemerom 9 mm.",
-      },
-    },
-    icd10_ids: [2],
-    prescriptions: [],
-    signed_at: "2026-10-14T09:45:00.000Z",
-    version: 1,
-    created_at: "2026-10-14T09:30:00.000Z",
-  },
-  {
-    id: 7003,
-    patient_id: 5,
-    encounter_id: 105,
-    author_id: users[1].id,
-    previous_id: null,
-    status: "draft",
-    content: {
-      anamnesis: "Pacient na kontrole pre diabetes mellitus 2. typu.",
-      objective: "Bez akútnych ťažkostí, klinický stav stabilný.",
-      evaluation: "Glykemická kompenzácia vyžaduje úpravu režimových opatrení.",
-      recommendations: "Dodržiavať diabetickú diétu a viesť záznamy glykémií.",
-      usg: null,
-    },
-    icd10_ids: [6],
-    prescriptions: [],
-    signed_at: null,
-    version: 1,
-    created_at: "2026-10-14T08:10:00.000Z",
-  },
-  {
-    id: 7004,
-    patient_id: 4,
-    encounter_id: 104,
-    author_id: signedUser.id,
-    previous_id: null,
-    status: "draft",
-    content: {
-      anamnesis:
-        "Pacientka prichádza na vstupné vyšetrenie pre uzol štítnej žľazy. Udáva občasný pocit tlaku na krku, bez ťažkostí s prehĺtaním.",
-      objective:
-        "Štítna žľaza mierne zväčšená, v pravom laloku hmatný nebolestivý uzol. Bez krčných lymfadenopatií.",
-      evaluation:
-        "Solitárny uzol pravého laloka štítnej žľazy, bez suspektných klinických príznakov.",
-      recommendations:
-        "Doplniť laboratórne vyšetrenie TSH a fT4. Pokračovať v sledovaní a naplánovať kontrolné USG.",
-      usg: {
-        right_lobe_vol_ml: 8.4,
-        left_lobe_vol_ml: 6.9,
-        tirads: 2,
-        findings: "Iz echoický uzol pravého laloka s priemerom 9 mm.",
-      },
-    },
-    icd10_ids: [2],
-    prescriptions: [
-      {
-        drug_id: 4,
-        dosage_text: "2 kvapky denne",
-        packs: 1,
-        is_chronic: false,
-        previous_request_id: null,
-      },
-    ],
-    signed_at: null,
-    version: 1,
-    created_at: "2026-10-15T09:50:00.000Z",
-  },
-];
-
-export const conditions: Condition[] = [
-  {
-    id: 8001,
-    patient_id: 1,
-    icd10_id: 1,
-    icd10: {
-      id: 1001,
-      code: "E03.9",
-      display_sk: "Hypotyreóza, nešpecifikovaná",
-    },
-    clinical_status: "active",
-    onset_date: "2022-04-12",
-    recorded_by_id: signedUser.id,
-    recorded_at: "2026-10-15T08:25:00.000Z",
-    note: "Stav stabilizovaný substitučnou liečbou.",
-  },
-  {
-    id: 8002,
-    patient_id: 4,
-    icd10_id: 2,
-    icd10: {
-      id: 1002,
-      code: "E04.1",
-      display_sk: "Netoxický solitárny uzol štítnej žľazy",
-    },
-    clinical_status: "active",
-    onset_date: "2024-06-03",
-    recorded_by_id: signedUser.id,
-    recorded_at: "2026-10-14T09:40:00.000Z",
-    note: "Uzol bez suspektných USG znakov, sledovaný.",
-  },
-  {
-    id: 8003,
-    patient_id: 5,
-    icd10_id: 6,
-    icd10: {
-      id: 1003,
-      code: "E11.9",
-      display_sk: "Diabetes mellitus 2. typu bez komplikácií",
-    },
-    clinical_status: "active",
-    onset_date: "2025-02-18",
-    recorded_by_id: users[1].id,
-    recorded_at: "2026-10-14T08:15:00.000Z",
-    note: "Odporúčaná úprava stravovania a pravidelné meranie glykémie.",
-  },
-];
-
-export const prescriptions: MedicationRequest[] = [
-  {
-    id: 9001,
-    patient_id: 1,
-    encounter_id: 101,
-    prescriber_id: signedUser.id,
-    drug_id: 2,
-    drug: {
-      id: 2001,
-      sukl_code: "0012345",
-      name: "Euthyrox 50",
-      atc_code: "H03AA01",
-      active_substance: "levotyroxín",
-      strength: "50 µg",
-    },
-    status: "active",
-    is_chronic: true,
-    dosage_text: "1 tableta ráno nalačno",
-    packs: 2,
-    created_at: "2026-10-15T08:25:00.000Z",
-  },
-  {
-    id: 9002,
-    patient_id: 4,
-    encounter_id: 104,
-    prescriber_id: signedUser.id,
-    drug_id: 4,
-    drug: {
-      id: 2002,
-      sukl_code: "0023456",
-      name: "Vigantol",
-      atc_code: "A11CC05",
-      active_substance: "cholekalciferol",
-      strength: "0,5 mg/ml",
-    },
-    status: "active",
-    is_chronic: false,
-    dosage_text: "2 kvapky denne",
-    packs: 1,
-    created_at: "2026-10-14T09:35:00.000Z",
-  },
-  {
-    id: 9003,
-    patient_id: 5,
-    encounter_id: 105,
-    prescriber_id: users[1].id,
-    drug_id: 5,
-    drug: {
-      id: 2003,
-      sukl_code: "0034567",
-      name: "Metformin 500",
-      atc_code: "A10BA02",
-      active_substance: "metformín",
-      strength: "500 mg",
-    },
-    status: "active",
-    is_chronic: true,
-    dosage_text: "1 tableta ráno a večer s jedlom",
-    packs: 2,
-    created_at: "2026-10-14T08:20:00.000Z",
-  },
-];
-
 export const icd10List: ICD10[] = [
   { id: 1, code: "E03.9", display_sk: "Hypotyreóza, nešpecifikovaná" },
   { id: 3, code: "E04.1", display_sk: "Netoxický uzol štítnej žľazy" },
@@ -741,16 +439,11 @@ export const drugs: Drug[] = [
 
 export const INITIAL_USERS: AppUser[] = users;
 export const INITIAL_PATIENTS: Patient[] = patients;
-export const INITIAL_ENCOUNTERS: Encounter[] = encounters;
 export const INITIAL_APPOINTMENTS: Appointment[] = appointments;
 export const INITIAL_AUDIT_LOGS = auditLogs;
 export const INITIAL_LAB_ORDERS: LabOrder[] = labOrders;
-export const INITIAL_OBSERVATIONS: Observation[] = vitalObservations;
 export const INITIAL_OBSERVATION_CODES: ObservationCode[] = observationCodes;
 export const INITIAL_REFERENCE_RANGES: ReferenceRange[] = referenceRanges;
-export const INITIAL_CLINICAL_DOCUMENTS: ClinicalDocument[] = clinicalDocuments;
-export const INITIAL_CONDITIONS: Condition[] = conditions;
-export const INITIAL_PRESCRIPTIONS: MedicationRequest[] = prescriptions;
 
 export const INITIAL_SLOTS: Slot[] = [
   {
