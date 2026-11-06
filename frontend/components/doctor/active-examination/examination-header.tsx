@@ -16,7 +16,7 @@ interface ExaminationHeaderProps {
   encounter?: Encounter;
   existingDoc?: ClinicalDocument;
   isLocked: boolean;
-  onExport: () => void;
+  onExport?: () => void;
   onSaveDraft: () => void;
   onClose: () => void;
   onAddAmendment: () => void;
@@ -70,15 +70,17 @@ export const ExaminationHeader = ({
     </div>
 
     <div className="flex flex-wrap items-center gap-2">
-      <button
-        type="button"
-        onClick={onExport}
-        className="px-3.5 py-2 bg-white hover:bg-slate-50 text-primary border border-primary/40 rounded-md text-xs font-semibold flex items-center gap-1.5 shadow-2xs transition-colors cursor-pointer"
-        title="Exportovať anamnézu a vyšetrenie do PDF alebo tlačiť"
-      >
-        <FileDown className="w-4 h-4" />
-        <span>Export do PDF / Tlač</span>
-      </button>
+      {onExport && (
+        <button
+          type="button"
+          onClick={onExport}
+          className="px-3.5 py-2 bg-white hover:bg-slate-50 text-primary border border-primary/40 rounded-md text-xs font-semibold flex items-center gap-1.5 shadow-2xs transition-colors cursor-pointer"
+          title="Exportovať anamnézu a vyšetrenie do PDF alebo tlačiť"
+        >
+          <FileDown className="w-4 h-4" />
+          <span>Export do PDF / Tlač</span>
+        </button>
+      )}
 
       {isLocked ? (
         <button

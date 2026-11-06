@@ -1,17 +1,18 @@
 import type {
   ClinicalDocument,
+  ClinicalDocumentPrescription,
   Condition,
-  ExaminationDefaults,
-  ExaminationDiagnosis,
-  ExaminationPrescription,
   MedicationRequest,
+  PatientCondition,
+  PatientMedicationRequest,
+  SaveClinicalDocumentRequest,
 } from "@/types/common";
+import { apiGet, apiSend, handleWrite } from "@/lib/api";
 import {
   clinicalDocuments as initialClinicalDocuments,
   conditions as initialConditions,
   prescriptions as initialPrescriptions,
   patients,
-  activeExaminationDefaults,
 } from "@/mock/data";
 import { addAuditLog } from "@/services/audit-log.service";
 import { finishEncounter, getEncounters } from "@/services/encounter.service";
@@ -34,20 +35,83 @@ export async function getPrescriptions(): Promise<MedicationRequest[]> {
   return [...prescriptions];
 }
 
-export async function getExaminationDefaults(): Promise<ExaminationDefaults> {
-  return {
-    ...activeExaminationDefaults,
-    content: {
-      ...activeExaminationDefaults.content,
-      usg: activeExaminationDefaults.content.usg
-        ? { ...activeExaminationDefaults.content.usg }
-        : undefined,
+export function getEncounterDocuments(
+  encounterId: number,
+): Promise<ClinicalDocument[]> {
+  const query = new URLSearchParams({ encounter_id: String(encounterId) });
+  return apiGet<ClinicalDocument[]>(
+    `/api/v1/clinical-documents?${query.toString()}`,
+  );
+}
+
+export function saveClinicalDocumentDraft(
+  encounterId: number,
+  data: SaveClinicalDocumentRequest,
+): Promise<ClinicalDocument> {
+  return handleWrite(
+    apiSend<ClinicalDocument>(
+      "PUT",
+      `/api/v1/encounters/${encounterId}/clinical-document`,
+      data,
+    ),
+    {
+      400: "Skontrolujte údaje vyšetrenia.",
+      404: "Návšteva sa nenašla.",
+      409: "Vyšetrenie už nie je aktívne alebo je uzavreté.",
     },
-    diagnoses: activeExaminationDefaults.diagnoses.map((item) => ({ ...item })),
-    prescriptions: activeExaminationDefaults.prescriptions.map((item) => ({
-      ...item,
-    })),
-  };
+  );
+}
+
+export function finishExamination(
+  encounterId: number,
+  data: SaveClinicalDocumentRequest,
+): Promise<ClinicalDocument> {
+  return handleWrite(
+    apiSend<ClinicalDocument>(
+      "POST",
+      `/api/v1/encounters/${encounterId}/finish`,
+      data,
+    ),
+    {
+      400: "Skontrolujte údaje vyšetrenia.",
+      404: "Návšteva sa nenašla.",
+      409: "Vyšetrenie už nie je aktívne alebo je uzavreté.",
+    },
+  );
+}
+
+export function addClinicalDocumentAmendment(
+  documentId: number,
+  note: string,
+): Promise<ClinicalDocument> {
+  return handleWrite(
+    apiSend<ClinicalDocument>(
+      "POST",
+      `/api/v1/clinical-documents/${documentId}/amendments`,
+      { note },
+    ),
+    {
+      400: "Zadajte text dodatku.",
+      404: "Dokument sa nenašiel.",
+      409: "Dodatok možno pridať len k najnovšej uzavretej verzii.",
+    },
+  );
+}
+
+export function getPatientConditions(
+  patientId: number,
+): Promise<PatientCondition[]> {
+  return apiGet<PatientCondition[]>(
+    `/api/v1/patients/${patientId}/conditions`,
+  );
+}
+
+export function getPatientMedicationRequests(
+  patientId: number,
+): Promise<PatientMedicationRequest[]> {
+  return apiGet<PatientMedicationRequest[]>(
+    `/api/v1/patients/${patientId}/medication-requests`,
+  );
 }
 
 export function addPrescription(
@@ -61,8 +125,8 @@ export interface SaveClinicalDocumentInput {
   encounterId: number;
   patientId: number;
   content: ClinicalDocument["content"];
-  diagnoses: ExaminationDiagnosis[];
-  prescriptions: ExaminationPrescription[];
+  diagnoses: number[];
+  prescriptions: ClinicalDocumentPrescription[];
   isFinal: boolean;
 }
 
@@ -96,28 +160,27 @@ export async function saveClinicalDocument({
   }
 
   if (
-    diagnoses.some(
-      (diagnosis) =>
-        !icd10List.some((item) => item.id === diagnosis.icd10Id),
-    ) ||
-    new Set(diagnoses.map((diagnosis) => diagnosis.icd10Id)).size !==
-      diagnoses.length
+    diagnoses.some((icd10Id) => !icd10List.some((item) => item.id === icd10Id)) ||
+    new Set(diagnoses).size !== diagnoses.length
   ) {
     throw new Error("Vybraná diagnóza sa nenašla v číselníku MKCH-10.");
   }
-  if (prescribedItems.some((item) => !drugs.some((drug) => drug.id === item.drugId))) {
+  if (
+    prescribedItems.some(
+      (item) => !drugs.some((drug) => drug.id === item.drug_id),
+    )
+  ) {
     throw new Error("Vybraný liek sa nenašiel v číselníku ŠÚKL.");
   }
   if (
-    diagnoses.filter((diagnosis) => diagnosis.role === "primary").length > 1 ||
     prescribedItems.some(
       (item) =>
         !Number.isInteger(item.packs) ||
         item.packs < 1 ||
-        !item.dosageText.trim(),
+        !item.dosage_text.trim(),
     )
   ) {
-    throw new Error("Skontrolujte hlavné diagnózy a údaje predpisu.");
+    throw new Error("Skontrolujte údaje predpisu.");
   }
 
   const latestDocument = clinicalDocuments
@@ -134,15 +197,15 @@ export async function saveClinicalDocument({
   const now = new Date().toISOString();
   const fullContent: ClinicalDocument["content"] = {
     ...content,
-    diagnoses,
-    prescriptions: prescribedItems,
   };
   const savedDocument: ClinicalDocument = latestDocument
     ? {
         ...latestDocument,
         content: fullContent,
+        icd10_ids: diagnoses,
+        prescriptions: prescribedItems,
         status: isFinal ? "final" : "draft",
-        signed_at: isFinal ? now : undefined,
+        signed_at: isFinal ? now : null,
         version: latestDocument.version + 1,
       }
     : {
@@ -150,9 +213,12 @@ export async function saveClinicalDocument({
         patient_id: patientId,
         encounter_id: encounterId,
         author_id: currentUser.id,
+        previous_id: null,
         status: isFinal ? "final" : "draft",
         content: fullContent,
-        signed_at: isFinal ? now : undefined,
+        icd10_ids: diagnoses,
+        prescriptions: prescribedItems,
+        signed_at: isFinal ? now : null,
         version: 1,
         created_at: now,
       };
@@ -163,13 +229,13 @@ export async function saveClinicalDocument({
   ];
 
   let nextConditionId = Math.max(...conditions.map((item) => item.id), 0);
-  const newConditions = diagnoses.flatMap((diagnosis) => {
+  const newConditions = diagnoses.flatMap((icd10Id) => {
     const conditionExists = conditions.some(
       (condition) =>
         condition.patient_id === patientId &&
-        condition.icd10_id === diagnosis.icd10Id,
+        condition.icd10_id === icd10Id,
     );
-    const icd10 = icd10List.find((item) => item.id === diagnosis.icd10Id);
+    const icd10 = icd10List.find((item) => item.id === icd10Id);
     if (conditionExists || !icd10) return [];
 
     const condition: Condition = {
@@ -194,10 +260,10 @@ export async function saveClinicalDocument({
   const savedPrescriptions = prescribedItems.map((item) => {
     const existingPrescription = previousEncounterPrescriptions.find(
       (prescription) =>
-        prescription.drug_id === item.drugId &&
+        prescription.drug_id === item.drug_id &&
         !usedPrescriptionIds.has(prescription.id),
     );
-    const drug = drugs.find((candidate) => candidate.id === item.drugId);
+    const drug = drugs.find((candidate) => candidate.id === item.drug_id);
     if (!drug) {
       throw new Error("Vybraný liek sa nenašiel v číselníku ŠÚKL.");
     }
@@ -218,9 +284,10 @@ export async function saveClinicalDocument({
         created_at: now,
       }),
       drug,
-      dosage_text: item.dosageText.trim(),
+      previous_request_id: item.previous_request_id ?? undefined,
+      dosage_text: item.dosage_text.trim(),
       packs: item.packs,
-      is_chronic: item.isChronic,
+      is_chronic: item.is_chronic,
     };
   });
   prescriptions = [
@@ -282,11 +349,13 @@ export async function createAmendmentDocument(
     previous_id: previousDocumentId,
     status: "final",
     content: {
-      anamnesis: previousDocument.content.anamnesis,
-      objective: previousDocument.content.objective,
-      evaluation: `${previousDocument.content.evaluation}\n\n[DODATOK ${new Date().toLocaleDateString("sk-SK")}]: ${normalizedNote}`,
-      recommendations: previousDocument.content.recommendations,
+      ...previousDocument.content,
+      evaluation: previousDocument.content.evaluation
+        ? `${previousDocument.content.evaluation}\n\n[DODATOK ${new Date().toLocaleDateString("sk-SK")}]: ${normalizedNote}`
+        : `[DODATOK ${new Date().toLocaleDateString("sk-SK")}]: ${normalizedNote}`,
     },
+    icd10_ids: [...previousDocument.icd10_ids],
+    prescriptions: [...previousDocument.prescriptions],
     signed_at: now,
     version: previousDocument.version + 1,
     created_at: now,

@@ -50,7 +50,7 @@ export const DocumentsTable = ({
               </td>
               <td className="py-3 px-4 font-semibold text-foreground">
                 {getDocumentTitle(document)}
-                {document.previous_id && (
+                {document.previous_id !== null && (
                   <span className="ml-2 text-[10px] text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200">
                     Dodatok
                   </span>

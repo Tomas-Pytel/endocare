@@ -1,12 +1,12 @@
 "use client";
 
 import { Pill, RotateCcw, Search, Trash2 } from "lucide-react";
-import type { ExaminationPrescription, Drug } from "@/types/common";
+import type { ClinicalDocumentPrescription, Drug } from "@/types/common";
 
 interface DrugPrescriptionProps {
   isLocked: boolean;
   drugs: Drug[];
-  prescriptions: ExaminationPrescription[];
+  prescriptions: ClinicalDocumentPrescription[];
   search: string;
   onSearchChange: (value: string) => void;
   onAdd: (drugId: number) => void;
@@ -98,7 +98,7 @@ export const DrugPrescription = ({
 
       <div className="space-y-3">
         {prescriptions.map((prescription, index) => {
-          const drug = drugs.find((item) => item.id === prescription.drugId);
+          const drug = drugs.find((item) => item.id === prescription.drug_id);
           return (
             <div
               key={index}
@@ -128,7 +128,7 @@ export const DrugPrescription = ({
                   <input
                     type="text"
                     disabled={isLocked}
-                    value={prescription.dosageText}
+                    value={prescription.dosage_text}
                     onChange={(event) =>
                       onDosageChange(index, event.target.value)
                     }

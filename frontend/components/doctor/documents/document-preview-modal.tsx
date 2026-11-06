@@ -88,9 +88,10 @@ export const DocumentPreviewModal = ({
                 USG merania
               </h4>
               <p>
-                Pravý lalok: {document.content.usg.right_lobe_vol_ml} mL · Ľavý
-                lalok: {document.content.usg.left_lobe_vol_ml} mL · EU-TIRADS{" "}
-                {document.content.usg.tirads}
+                Pravý lalok:{" "}
+                {document.content.usg.right_lobe_vol_ml ?? "—"} mL · Ľavý
+                lalok: {document.content.usg.left_lobe_vol_ml ?? "—"} mL ·
+                EU-TIRADS {document.content.usg.tirads ?? "—"}
               </p>
             </div>
           )}
@@ -123,10 +124,10 @@ const PreviewSection = ({
   content,
 }: {
   title: string;
-  content: string;
+  content: string | null;
 }) => (
   <div className="pt-2 first:pt-0 border-t first:border-t-0 border-slate-100">
     <h4 className="font-bold text-xs uppercase text-primary mb-1">{title}</h4>
-    <p>{content}</p>
+    <p>{content ?? "—"}</p>
   </div>
 );

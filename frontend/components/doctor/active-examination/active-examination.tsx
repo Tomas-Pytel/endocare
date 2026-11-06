@@ -4,7 +4,6 @@ import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { ConfirmModal } from "@/components/common/confirm-modal";
-import { PatientPdfExportModal } from "@/components/common/patient-pdf-export-modal";
 import { AmendmentModal } from "./amendment-modal";
 import { ClinicalNotes } from "./clinical-notes";
 import { Diagnoses } from "./diagnoses";
@@ -14,7 +13,6 @@ import { DrugPrescription } from "./drug-prescription";
 import { Ultrasound } from "./ultrasound";
 import {
   createAmendmentDocument as createAmendmentDocumentService,
-  getExaminationDefaults,
   saveClinicalDocument as saveClinicalDocumentService,
   type SaveClinicalDocumentInput,
 } from "@/services/clinical-document.service";
@@ -27,34 +25,29 @@ import { getDrugs, getICD10List } from "@/services/reference-data.service";
 import type {
   AppUser,
   ClinicalDocument,
+  ClinicalDocumentPrescription,
   Condition,
   Drug,
   Encounter,
-  ExaminationDefaults,
-  ExaminationDiagnosis,
-  ExaminationPrescription,
   ICD10,
   MedicationRequest,
   Observation,
   ObservationCode,
   Patient,
-  ReferenceRange,
 } from "@/types/common";
 
 type ActiveExaminationData = PatientCardData & {
   icd10List: ICD10[];
   drugsList: Drug[];
-  defaults: ExaminationDefaults;
 };
 
 async function getActiveExaminationData(): Promise<ActiveExaminationData> {
-  const [patientCardData, icd10List, drugsList, defaults] = await Promise.all([
+  const [patientCardData, icd10List, drugsList] = await Promise.all([
     getPatientCardData(),
     getICD10List(),
     getDrugs(),
-    getExaminationDefaults(),
   ]);
-  return { ...patientCardData, icd10List, drugsList, defaults };
+  return { ...patientCardData, icd10List, drugsList };
 }
 
 function getPreferredEncounter(
@@ -79,14 +72,12 @@ type ActiveExaminationFormProps = {
   encounter: Encounter | undefined;
   existingDoc: ClinicalDocument | undefined;
   isLocked: boolean;
-  defaults: ExaminationDefaults;
   icd10List: ICD10[];
   drugsList: Drug[];
   conditions: Condition[];
   prescriptions: MedicationRequest[];
   observations: Observation[];
   observationCodes: ObservationCode[];
-  referenceRanges: ReferenceRange[];
   saveClinicalDocument: (input: SaveClinicalDocumentInput) => Promise<void>;
   createAmendmentDocument: (
     encounterId: number,
@@ -107,173 +98,151 @@ const ActiveExaminationForm = ({
   encounter,
   existingDoc,
   isLocked,
-  defaults,
   icd10List,
   drugsList,
   conditions,
   prescriptions,
   observations,
   observationCodes,
-  referenceRanges,
   saveClinicalDocument,
   createAmendmentDocument,
   repeatLastPrescription,
   onOpenPatientCard,
 }: ActiveExaminationFormProps) => {
-  const [exportPdfOpen, setExportPdfOpen] = useState(false);
   const [closeModalOpen, setCloseModalOpen] = useState(false);
   const [amendmentModalOpen, setAmendmentModalOpen] = useState(false);
   const [amendmentNote, setAmendmentNote] = useState("");
 
   const [anamnesis, setAnamnesis] = useState(
-    () => existingDoc?.content.anamnesis || defaults.content.anamnesis,
+    () => existingDoc?.content.anamnesis ?? "",
   );
   const [objective, setObjective] = useState(
-    () => existingDoc?.content.objective || defaults.content.objective,
+    () => existingDoc?.content.objective ?? "",
   );
   const [evaluation, setEvaluation] = useState(
-    () => existingDoc?.content.evaluation || defaults.content.evaluation,
+    () => existingDoc?.content.evaluation ?? "",
   );
   const [recommendations, setRecommendations] = useState(
-    () =>
-      existingDoc?.content.recommendations || defaults.content.recommendations,
+    () => existingDoc?.content.recommendations ?? "",
   );
-  const [activeDiagnoses, setActiveDiagnoses] = useState<
-    ExaminationDiagnosis[]
-  >(() => {
-    if (existingDoc?.content.diagnoses?.length) {
-      return existingDoc.content.diagnoses;
+  const [activeDiagnoses, setActiveDiagnoses] = useState<number[]>(() => {
+    if (existingDoc) {
+      return existingDoc.icd10_ids;
     }
 
-    const patientConditions = conditions
+    return conditions
       .filter(
         (condition) =>
           condition.patient_id === patient?.id &&
           condition.clinical_status === "active",
       )
-      .map((condition, index) => ({
-        icd10Id: condition.icd10_id,
-        role: index === 0 ? ("primary" as const) : ("secondary" as const),
-      }));
-
-    return patientConditions.length > 0
-      ? patientConditions
-      : defaults.diagnoses;
+      .map((condition) => condition.icd10_id);
   });
   const [diagSearch, setDiagSearch] = useState("");
   const [rightLobeVol, setRightLobeVol] = useState(
-    () =>
-      existingDoc?.content.usg?.right_lobe_vol_ml?.toString() ||
-      defaults.content.usg?.right_lobe_vol_ml?.toString() ||
-      "",
+    () => existingDoc?.content.usg?.right_lobe_vol_ml?.toString() ?? "",
   );
   const [leftLobeVol, setLeftLobeVol] = useState(
-    () =>
-      existingDoc?.content.usg?.left_lobe_vol_ml?.toString() ||
-      defaults.content.usg?.left_lobe_vol_ml?.toString() ||
-      "",
+    () => existingDoc?.content.usg?.left_lobe_vol_ml?.toString() ?? "",
   );
-  const [tirads, setTirads] = useState(
-    () => existingDoc?.content.usg?.tirads ?? defaults.content.usg?.tirads ?? 1,
+  const [tirads, setTirads] = useState<number | null>(
+    () => existingDoc?.content.usg?.tirads ?? null,
   );
   const [usgFindings, setUsgFindings] = useState(
-    () =>
-      existingDoc?.content.usg?.findings ||
-      defaults.content.usg?.findings ||
-      "",
+    () => existingDoc?.content.usg?.findings ?? "",
   );
   const [prescriptionsList, setPrescriptionsList] = useState<
-    ExaminationPrescription[]
+    ClinicalDocumentPrescription[]
   >(() => {
-    if (existingDoc?.content.prescriptions?.length) {
-      return existingDoc.content.prescriptions;
+    if (existingDoc) {
+      return existingDoc.prescriptions;
     }
 
-    const patientPrescriptions = prescriptions
+    return prescriptions
       .filter(
         (prescription) =>
           prescription.patient_id === patient?.id &&
           prescription.status === "active",
       )
       .map((prescription) => ({
-        drugId: prescription.drug_id,
-        dosageText: prescription.dosage_text,
+        drug_id: prescription.drug_id,
+        dosage_text: prescription.dosage_text,
         packs: prescription.packs,
-        isChronic: prescription.is_chronic,
+        is_chronic: prescription.is_chronic,
+        previous_request_id: null,
       }));
-
-    return patientPrescriptions.length > 0
-      ? patientPrescriptions
-      : defaults.prescriptions;
   });
   const [drugSearch, setDrugSearch] = useState("");
 
   const handleAddDiagnosis = (icd10Id: number) => {
-    if (!activeDiagnoses.some((diagnosis) => diagnosis.icd10Id === icd10Id)) {
-      setActiveDiagnoses([...activeDiagnoses, { icd10Id, role: "secondary" }]);
+    if (!activeDiagnoses.includes(icd10Id)) {
+      setActiveDiagnoses([...activeDiagnoses, icd10Id]);
     }
     setDiagSearch("");
   };
 
   const handleRemoveDiagnosis = (icd10Id: number) => {
     setActiveDiagnoses(
-      activeDiagnoses.filter((diagnosis) => diagnosis.icd10Id !== icd10Id),
-    );
-  };
-
-  const handleDiagnosisRoleChange = (
-    icd10Id: number,
-    role: ExaminationDiagnosis["role"],
-  ) => {
-    setActiveDiagnoses((current) =>
-      current.map((diagnosis) =>
-        diagnosis.icd10Id === icd10Id ? { ...diagnosis, role } : diagnosis,
-      ),
+      activeDiagnoses.filter((diagnosis) => diagnosis !== icd10Id),
     );
   };
 
   const handleAddPrescription = (drugId: number) => {
     setPrescriptionsList([
       ...prescriptionsList,
-      { drugId, dosageText: "1 tbl ráno nalačno", packs: 1, isChronic: true },
+      {
+        drug_id: drugId,
+        dosage_text: "1 tbl ráno nalačno",
+        packs: 1,
+        is_chronic: true,
+        previous_request_id: null,
+      },
     ]);
     setDrugSearch("");
   };
 
   const handleRepeatLastPrescription = async () => {
     if (!patient || !encounter) return;
+    const patientPrescriptions = prescriptions.filter(
+      (prescription) => prescription.patient_id === patient.id,
+    );
+    const sourcePrescription =
+      patientPrescriptions.find(
+        (prescription) =>
+          prescription.status === "active" && prescription.is_chronic,
+      ) ??
+      patientPrescriptions.find(
+        (prescription) => prescription.status === "active",
+      ) ??
+      patientPrescriptions[0] ??
+      prescriptions[0];
+    if (
+      sourcePrescription &&
+      prescriptionsList.some(
+        (item) => item.drug_id === sourcePrescription.drug_id,
+      )
+    ) {
+      toast.error("Liek už je v predpise.");
+      return;
+    }
+
     try {
       const repeated = await repeatLastPrescription(patient.id, encounter.id);
+      if (prescriptionsList.some((item) => item.drug_id === repeated.drug_id)) {
+        toast.error("Liek už je v predpise.");
+        return;
+      }
 
-      setPrescriptionsList((current) => {
-        const existingIndex = current.findIndex(
-          (prescription) => prescription.drugId === repeated.drug_id,
-        );
-        if (existingIndex >= 0) {
-          return current.map((prescription, index) =>
-            index === existingIndex
-              ? {
-                  ...prescription,
-                  dosageText: repeated.dosage_text || prescription.dosageText,
-                  packs: (prescription.packs || 1) + 1,
-                  isChronic: true,
-                }
-              : prescription,
-          );
-        }
-
-        return [
-          ...current,
-          {
-            drugId: repeated.drug_id,
-            dosageText:
-              repeated.dosage_text ||
-              "1 tbl ráno nalačno (30 minút pred raňajkami)",
-            packs: repeated.packs || 2,
-            isChronic: true,
-          },
-        ];
-      });
+      setPrescriptionsList((current) => [
+        ...current,
+        {
+          drug_id: repeated.drug_id,
+          dosage_text: repeated.dosage_text,
+          packs: repeated.packs,
+          is_chronic: repeated.is_chronic,
+          previous_request_id: repeated.previous_request_id ?? null,
+        },
+      ]);
     } catch (error) {
       toast.error(
         error instanceof Error
@@ -283,18 +252,24 @@ const ActiveExaminationForm = ({
     }
   };
 
-  const createDocumentContent = () => ({
-    anamnesis,
-    objective,
-    evaluation,
-    recommendations,
-    usg: {
-      right_lobe_vol_ml: parseFloat(rightLobeVol) || undefined,
-      left_lobe_vol_ml: parseFloat(leftLobeVol) || undefined,
+  const createDocumentContent = () => {
+    const usg = {
+      right_lobe_vol_ml:
+        rightLobeVol === "" ? null : Number.parseFloat(rightLobeVol),
+      left_lobe_vol_ml:
+        leftLobeVol === "" ? null : Number.parseFloat(leftLobeVol),
       tirads,
-      findings: usgFindings,
-    },
-  });
+      findings: usgFindings.trim() || null,
+    };
+
+    return {
+      anamnesis: anamnesis.trim() || null,
+      objective: objective.trim() || null,
+      evaluation: evaluation.trim() || null,
+      recommendations: recommendations.trim() || null,
+      usg: Object.values(usg).every((value) => value === null) ? null : usg,
+    };
+  };
 
   const handleSaveDraft = async () => {
     if (!encounter || !patient) return;
@@ -364,7 +339,6 @@ const ActiveExaminationForm = ({
         encounter={encounter}
         existingDoc={existingDoc}
         isLocked={isLocked}
-        onExport={() => setExportPdfOpen(true)}
         onSaveDraft={handleSaveDraft}
         onClose={() => setCloseModalOpen(true)}
         onAddAmendment={() => setAmendmentModalOpen(true)}
@@ -401,7 +375,6 @@ const ActiveExaminationForm = ({
             onSearchChange={setDiagSearch}
             onAdd={handleAddDiagnosis}
             onRemove={handleRemoveDiagnosis}
-            onRoleChange={handleDiagnosisRoleChange}
           />
           <Ultrasound
             isLocked={isLocked}
@@ -431,7 +404,7 @@ const ActiveExaminationForm = ({
               setPrescriptionsList((current) =>
                 current.map((prescription, currentIndex) =>
                   currentIndex === index
-                    ? { ...prescription, dosageText: value }
+                    ? { ...prescription, dosage_text: value }
                     : prescription,
                 ),
               )
@@ -468,41 +441,6 @@ const ActiveExaminationForm = ({
         onConfirm={handleConfirmAmendment}
       />
 
-      {patient && (
-        <PatientPdfExportModal
-          isOpen={exportPdfOpen}
-          onClose={() => setExportPdfOpen(false)}
-          patient={patient}
-          doctor={currentUser}
-          encounter={encounter}
-          document={{
-            id: existingDoc?.id ?? patient.id * 1000 + (encounter?.id ?? 0),
-            patient_id: patient.id,
-            encounter_id: encounter?.id || 1,
-            author_id: currentUser?.id || 1,
-            status: isLocked ? "final" : "draft",
-            content: {
-              ...createDocumentContent(),
-              diagnoses: activeDiagnoses,
-              prescriptions: prescriptionsList,
-            },
-            version: existingDoc?.version || 1,
-            created_at: existingDoc?.created_at || new Date().toISOString(),
-          }}
-          conditions={conditions.filter(
-            (condition) => condition.patient_id === patient.id,
-          )}
-          observations={observations.filter(
-            (observation) => observation.patient_id === patient.id,
-          )}
-          observationCodes={observationCodes}
-          referenceRanges={referenceRanges}
-          prescriptions={prescriptions.filter(
-            (prescription) => prescription.patient_id === patient.id,
-          )}
-          onExportSuccess={toast.success}
-        />
-      )}
     </div>
   );
 };
@@ -662,14 +600,12 @@ export const ActiveExamination = () => {
       encounter={encounter}
       existingDoc={existingDoc}
       isLocked={isLocked}
-      defaults={data.defaults}
       icd10List={data.icd10List}
       drugsList={data.drugsList}
       conditions={data.conditions}
       prescriptions={data.prescriptions}
       observations={data.observations}
       observationCodes={data.observationCodes}
-      referenceRanges={data.referenceRanges}
       saveClinicalDocument={handleSaveClinicalDocument}
       createAmendmentDocument={handleCreateAmendment}
       repeatLastPrescription={handleRepeatPrescription}

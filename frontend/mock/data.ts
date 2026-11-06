@@ -12,7 +12,6 @@ import {
   MedicationRequest,
   Drug,
   ICD10,
-  ExaminationDefaults,
   Observation,
   Slot,
 } from "@/types/common";
@@ -454,6 +453,7 @@ export const clinicalDocuments: ClinicalDocument[] = [
     patient_id: 1,
     encounter_id: 101,
     author_id: signedUser.id,
+    previous_id: null,
     status: "final",
     content: {
       anamnesis: "Pacient prichádza na pravidelnú kontrolu štítnej žľazy.",
@@ -461,16 +461,18 @@ export const clinicalDocuments: ClinicalDocument[] = [
       evaluation: "Hypotyreóza je kompenzovaná.",
       recommendations:
         "Pokračovať v nastavenej liečbe a absolvovať kontrolné odbery.",
-      diagnoses: [{ icd10Id: 1, role: "primary" }],
-      prescriptions: [
-        {
-          drugId: 2,
-          dosageText: "1 tableta ráno nalačno",
-          packs: 2,
-          isChronic: true,
-        },
-      ],
+      usg: null,
     },
+    icd10_ids: [1],
+    prescriptions: [
+      {
+        drug_id: 2,
+        dosage_text: "1 tableta ráno nalačno",
+        packs: 2,
+        is_chronic: true,
+        previous_request_id: null,
+      },
+    ],
     signed_at: "2026-10-15T08:30:00.000Z",
     version: 1,
     created_at: "2026-10-15T08:20:00.000Z",
@@ -480,13 +482,13 @@ export const clinicalDocuments: ClinicalDocument[] = [
     patient_id: 4,
     encounter_id: 104,
     author_id: signedUser.id,
+    previous_id: null,
     status: "final",
     content: {
       anamnesis: "Kontrola uzla štítnej žľazy, bez nových ťažkostí.",
       objective: "Štítna žľaza bez zväčšenia, hmatný uzol v pravom laloku.",
       evaluation: "Stabilný uzol pravého laloka, bez suspektných znakov.",
       recommendations: "Kontrolné USG o 12 mesiacov.",
-      diagnoses: [{ icd10Id: 2, role: "primary" }],
       usg: {
         right_lobe_vol_ml: 8.4,
         left_lobe_vol_ml: 6.9,
@@ -494,6 +496,8 @@ export const clinicalDocuments: ClinicalDocument[] = [
         findings: "Iz echoický uzol pravého laloka s priemerom 9 mm.",
       },
     },
+    icd10_ids: [2],
+    prescriptions: [],
     signed_at: "2026-10-14T09:45:00.000Z",
     version: 1,
     created_at: "2026-10-14T09:30:00.000Z",
@@ -503,14 +507,18 @@ export const clinicalDocuments: ClinicalDocument[] = [
     patient_id: 5,
     encounter_id: 105,
     author_id: users[1].id,
+    previous_id: null,
     status: "draft",
     content: {
       anamnesis: "Pacient na kontrole pre diabetes mellitus 2. typu.",
       objective: "Bez akútnych ťažkostí, klinický stav stabilný.",
       evaluation: "Glykemická kompenzácia vyžaduje úpravu režimových opatrení.",
       recommendations: "Dodržiavať diabetickú diétu a viesť záznamy glykémií.",
-      diagnoses: [{ icd10Id: 6, role: "primary" }],
+      usg: null,
     },
+    icd10_ids: [6],
+    prescriptions: [],
+    signed_at: null,
     version: 1,
     created_at: "2026-10-14T08:10:00.000Z",
   },
@@ -519,6 +527,7 @@ export const clinicalDocuments: ClinicalDocument[] = [
     patient_id: 4,
     encounter_id: 104,
     author_id: signedUser.id,
+    previous_id: null,
     status: "draft",
     content: {
       anamnesis:
@@ -529,15 +538,6 @@ export const clinicalDocuments: ClinicalDocument[] = [
         "Solitárny uzol pravého laloka štítnej žľazy, bez suspektných klinických príznakov.",
       recommendations:
         "Doplniť laboratórne vyšetrenie TSH a fT4. Pokračovať v sledovaní a naplánovať kontrolné USG.",
-      diagnoses: [{ icd10Id: 2, role: "primary" }],
-      prescriptions: [
-        {
-          drugId: 4,
-          dosageText: "2 kvapky denne",
-          packs: 1,
-          isChronic: false,
-        },
-      ],
       usg: {
         right_lobe_vol_ml: 8.4,
         left_lobe_vol_ml: 6.9,
@@ -545,6 +545,17 @@ export const clinicalDocuments: ClinicalDocument[] = [
         findings: "Iz echoický uzol pravého laloka s priemerom 9 mm.",
       },
     },
+    icd10_ids: [2],
+    prescriptions: [
+      {
+        drug_id: 4,
+        dosage_text: "2 kvapky denne",
+        packs: 1,
+        is_chronic: false,
+        previous_request_id: null,
+      },
+    ],
+    signed_at: null,
     version: 1,
     created_at: "2026-10-15T09:50:00.000Z",
   },
@@ -727,35 +738,6 @@ export const drugs: Drug[] = [
     strength: "500 mg",
   },
 ];
-
-export const activeExaminationDefaults: ExaminationDefaults = {
-  content: {
-    anamnesis:
-      "Pacientka sledovaná pre chronickú autoimunitnú tyreoiditídu a hypotyreózu. Udáva pretrvávajúcu únavu a pocit chladu. Užíva Euthyrox 50 mcg ráno nalačno.",
-    objective:
-      "Kľudná, eupnoická, afebrilná. Štítna žľaza hmatná v normálnej veľkosti, elastická, nebolestivá, bez hmatných rezistencií. Pulz 72/min reg., TK 125/78 mmHg. Cor a pulmo bez patológie.",
-    evaluation:
-      "Hypotyreóza nedostatočne kompenzovaná na aktuálnej dávke levotyroxínu (TSH 6,850 mIU/L). Potrebné navýšenie dávkovania.",
-    recommendations:
-      "1. Zvýšenie dávky Euthyrox na 75 mcg ráno nalačno (30 minút pred raňajkami, zapiť vodou).\n2. Kontrola TSH a fT4 o 8–10 týždňov.",
-    usg: {
-      right_lobe_vol_ml: 5.2,
-      left_lobe_vol_ml: 4.8,
-      tirads: 1,
-      findings:
-        "Parenchým difúzne hypoechogénny, mierne nehomogénny, bez ložiskových uzlových lézií (EU-TIRADS 1).",
-    },
-  },
-  diagnoses: [{ icd10Id: 1, role: "primary" }],
-  prescriptions: [
-    {
-      drugId: 3,
-      dosageText: "1 tbl ráno nalačno (30 minút pred raňajkami)",
-      packs: 2,
-      isChronic: true,
-    },
-  ],
-};
 
 export const INITIAL_USERS: AppUser[] = users;
 export const INITIAL_PATIENTS: Patient[] = patients;
