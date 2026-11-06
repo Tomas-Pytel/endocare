@@ -111,8 +111,15 @@ export const DrugPrescription = ({
               className="p-3.5 rounded-lg border border-border bg-background space-y-2 text-xs"
             >
               <div className="flex items-center justify-between">
-                <div className="font-bold text-sm text-foreground">
-                  {drug?.name}
+                <div className="flex items-center gap-2">
+                  <span className="font-bold text-sm text-foreground">
+                    {drug?.name}
+                  </span>
+                  {fields[index].previous_request_id !== null && (
+                    <span className="text-[10px] text-primary bg-primary-light px-1.5 py-0.5 rounded">
+                      Opakovaný predpis
+                    </span>
+                  )}
                 </div>
                 {!isLocked && (
                   <button

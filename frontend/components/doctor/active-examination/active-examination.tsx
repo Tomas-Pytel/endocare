@@ -148,6 +148,7 @@ type ActiveExaminationFormProps = {
   encounter: Encounter;
   existingDoc: ClinicalDocument | undefined;
   isLocked: boolean;
+  medicationRequests: PatientMedicationRequest[];
   icd10List: ICD10[];
   drugsList: Drug[];
   conditions: PatientCondition[];
@@ -164,6 +165,7 @@ const ActiveExaminationForm = ({
   encounter,
   existingDoc,
   isLocked,
+  medicationRequests,
   icd10List,
   drugsList,
   conditions,
@@ -256,6 +258,57 @@ const ActiveExaminationForm = ({
       previous_request_id: null,
     });
     setDrugSearch("");
+  };
+
+  const handleRepeatLastPrescription = () => {
+    const activeRequests = medicationRequests.filter(
+      (request) => request.status === "active",
+    );
+    if (activeRequests.length === 0) {
+      toast.error("Pacient nemá aktívny predpis, ktorý možno zopakovať.");
+      return;
+    }
+
+    const latestRequest = activeRequests.reduce((latest, request) =>
+      Date.parse(request.created_at) > Date.parse(latest.created_at)
+        ? request
+        : latest,
+    );
+    const lastEncounterRequests = activeRequests.filter(
+      (request) => request.encounter_id === latestRequest.encounter_id,
+    );
+    const existingDrugIds = new Set(
+      getValues("prescriptions").map(({ drug_id }) => drug_id),
+    );
+    const skippedDrugNames: string[] = [];
+    let addedCount = 0;
+
+    lastEncounterRequests.forEach((request) => {
+      if (existingDrugIds.has(request.drug_id)) {
+        const drug = drugsList.find((item) => item.id === request.drug_id);
+        skippedDrugNames.push(drug?.name ?? String(request.drug_id));
+        return;
+      }
+
+      append({
+        drug_id: request.drug_id,
+        dosage_text: request.dosage_text,
+        packs: String(request.packs),
+        is_chronic: request.is_chronic,
+        previous_request_id: request.id,
+      });
+      existingDrugIds.add(request.drug_id);
+      addedCount += 1;
+    });
+
+    if (addedCount > 0) {
+      toast.success(`Do predpisu sa skopírovali lieky: ${addedCount}.`);
+    }
+    if (skippedDrugNames.length > 0) {
+      toast.error(
+        `Už v predpise (preskočené): ${skippedDrugNames.join(", ")}.`,
+      );
+    }
   };
 
   const handleSaveDraft = handleSubmit(async (values) => {
@@ -389,6 +442,7 @@ const ActiveExaminationForm = ({
             search={drugSearch}
             onSearchChange={setDrugSearch}
             onAdd={handleAddPrescription}
+            onRepeatLast={handleRepeatLastPrescription}
             onRemove={remove}
           />
         </div>
@@ -541,6 +595,7 @@ export const ActiveExamination = () => {
       encounter={data.encounter}
       existingDoc={data.existingDoc}
       isLocked={isLocked}
+      medicationRequests={data.prescriptions}
       icd10List={data.icd10List}
       drugsList={data.drugsList}
       conditions={data.conditions}
