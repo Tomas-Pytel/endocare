@@ -1,100 +1,47 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
-import { toast } from "sonner";
-import type {
-  AppUser,
-  ClinicalDocument,
-  Condition,
-  Encounter,
-  MedicationRequest,
-  Observation,
-  ObservationCode,
-  Patient,
-  ReferenceRange,
-} from "@/types/common";
-import {
-  getClinicalDocuments,
-  getConditions,
-  getPrescriptions,
-} from "@/services/clinical-document.service";
-import { getEncounters } from "@/services/encounter.service";
-import {
-  getLabObservations,
-  getReferenceRanges,
-} from "@/services/lab-result.service";
-import { getObservationCodes } from "@/services/lab-order.service";
+import { useEffect, useMemo, useState } from "react";
+import type { ClinicalDocument, Drug, ICD10, Patient } from "@/types/common";
+import { getAuthorDocuments } from "@/services/clinical-document.service";
 import { getPatients } from "@/services/patient.service";
-import { getVitalObservations } from "@/services/vitals.service";
-import { getCurrentUser } from "@/services/user.service";
+import { getDrugs, getICD10List } from "@/services/reference-data.service";
+import { useSessionUser } from "@/components/common/auth-gate";
 import { DocumentHeader } from "./document-header";
 import { DocumentsTable } from "./documents-table";
 import { DocumentPreviewModal } from "./document-preview-modal";
-import { DocumentPdfExportModal } from "./document-pdf-export-modal";
 import { getDocumentTitle } from "@/utils/formatters";
 
 export const DoctorDocuments = () => {
-  const [currentUser, setCurrentUser] = useState<AppUser | null>(null);
+  const sessionUser = useSessionUser();
   const [clinicalDocuments, setClinicalDocuments] = useState<
     ClinicalDocument[]
   >([]);
   const [patients, setPatients] = useState<Patient[]>([]);
-  const [encounters, setEncounters] = useState<Encounter[]>([]);
-  const [conditions, setConditions] = useState<Condition[]>([]);
-  const [observations, setObservations] = useState<Observation[]>([]);
-  const [observationCodes, setObservationCodes] = useState<ObservationCode[]>(
-    [],
-  );
-  const [referenceRanges, setReferenceRanges] = useState<ReferenceRange[]>([]);
-  const [prescriptions, setPrescriptions] = useState<MedicationRequest[]>([]);
+  const [icd10List, setIcd10List] = useState<ICD10[]>([]);
+  const [drugs, setDrugs] = useState<Drug[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [search, setSearch] = useState("");
   const [selectedDocument, setSelectedDocument] =
     useState<ClinicalDocument | null>(null);
-  const [pdfDocument, setPdfDocument] = useState<ClinicalDocument | null>(null);
 
   useEffect(() => {
     let isActive = true;
 
     void Promise.all([
-      getCurrentUser(),
-      getClinicalDocuments(),
+      getAuthorDocuments(Number(sessionUser.id)),
       getPatients(),
-      getEncounters(),
-      getConditions(),
-      getVitalObservations(),
-      getLabObservations(),
-      getObservationCodes(),
-      getReferenceRanges(),
-      getPrescriptions(),
+      getICD10List(),
+      getDrugs(),
     ])
-      .then(
-        ([
-          loadedUser,
-          loadedDocuments,
-          loadedPatients,
-          loadedEncounters,
-          loadedConditions,
-          vitalObservations,
-          labObservations,
-          loadedObservationCodes,
-          loadedReferenceRanges,
-          loadedPrescriptions,
-        ]) => {
-          if (!isActive) return;
-          setCurrentUser(loadedUser);
-          setClinicalDocuments(loadedDocuments);
-          setPatients(loadedPatients);
-          setEncounters(loadedEncounters);
-          setConditions(loadedConditions);
-          setObservations([...vitalObservations, ...labObservations]);
-          setObservationCodes(loadedObservationCodes);
-          setReferenceRanges(loadedReferenceRanges);
-          setPrescriptions(loadedPrescriptions);
-        },
-      )
+      .then(([loadedDocuments, loadedPatients, loadedIcd10List, loadedDrugs]) => {
+        if (!isActive) return;
+        setClinicalDocuments(loadedDocuments);
+        setPatients(loadedPatients);
+        setIcd10List(loadedIcd10List);
+        setDrugs(loadedDrugs);
+      })
       .catch((error: unknown) => {
         if (!isActive) return;
         setLoadError(
@@ -110,7 +57,7 @@ export const DoctorDocuments = () => {
     return () => {
       isActive = false;
     };
-  }, [loadAttempt]);
+  }, [loadAttempt, sessionUser.id]);
 
   const filteredDocuments = useMemo(() => {
     const query = search.toLowerCase();
@@ -152,41 +99,30 @@ export const DoctorDocuments = () => {
   return (
     <div className="space-y-5">
       <DocumentHeader search={search} onSearchChange={setSearch} />
-      <DocumentsTable
-        documents={filteredDocuments}
-        patients={patients}
-        onPreview={setSelectedDocument}
-        onExport={setPdfDocument}
-      />
+      {filteredDocuments.length > 0 ? (
+        <DocumentsTable
+          documents={filteredDocuments}
+          patients={patients}
+          onPreview={setSelectedDocument}
+        />
+      ) : (
+        <p className="text-sm text-muted">
+          {clinicalDocuments.length === 0
+            ? "Zatiaľ nemáte žiadne záznamy."
+            : "Vyhľadávaniu nezodpovedá žiadny záznam."}
+        </p>
+      )}
       {selectedDocument && (
         <DocumentPreviewModal
           document={selectedDocument}
           onClose={() => setSelectedDocument(null)}
-          onExport={() => setPdfDocument(selectedDocument)}
+          icd10List={icd10List}
+          drugs={drugs}
+          patient={patients.find(
+            (item) => item.id === selectedDocument.patient_id,
+          )}
         />
       )}
-      {pdfDocument &&
-        (() => {
-          const patient = patients.find(
-            (item) => item.id === pdfDocument.patient_id,
-          );
-          if (!patient) return null;
-          return (
-            <DocumentPdfExportModal
-              document={pdfDocument}
-              patient={patient}
-              doctor={currentUser}
-              encounters={encounters}
-              conditions={conditions}
-              observations={observations}
-              observationCodes={observationCodes}
-              referenceRanges={referenceRanges}
-              prescriptions={prescriptions}
-              onClose={() => setPdfDocument(null)}
-              onExportSuccess={toast.success}
-            />
-          );
-        })()}
     </div>
   );
 };

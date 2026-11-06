@@ -19,8 +19,7 @@ export const DocumentHeader = ({
           </h2>
         </div>
         <p className="text-xs text-muted mt-0.5">
-          Archív vystavených nálezov, prepúšťacích a kontrolných správ v súlade
-          s HL7 CDA / FHIR
+          Lekárske nálezy a dodatky, ktorých ste autorom
         </p>
       </div>
 

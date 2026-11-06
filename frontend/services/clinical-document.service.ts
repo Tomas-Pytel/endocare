@@ -38,6 +38,15 @@ export function getEncounterDocuments(
   );
 }
 
+export function getAuthorDocuments(
+  authorId: number,
+): Promise<ClinicalDocument[]> {
+  const query = new URLSearchParams({ author_id: String(authorId) });
+  return apiGet<ClinicalDocument[]>(
+    `/api/v1/clinical-documents?${query.toString()}`,
+  );
+}
+
 export function saveClinicalDocumentDraft(
   encounterId: number,
   data: SaveClinicalDocumentRequest,

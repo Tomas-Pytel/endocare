@@ -1,5 +1,5 @@
-import { Eye, FileDown } from "lucide-react";
-import { ClinicalDocument, Patient } from "@/types/common";
+import { Eye } from "lucide-react";
+import type { ClinicalDocument, Patient } from "@/types/common";
 import {
   formatDate,
   formatTime,
@@ -11,14 +11,12 @@ interface DocumentsTableProps {
   documents: ClinicalDocument[];
   patients: Patient[];
   onPreview: (document: ClinicalDocument) => void;
-  onExport: (document: ClinicalDocument) => void;
 }
 
 export const DocumentsTable = ({
   documents,
   patients,
   onPreview,
-  onExport,
 }: DocumentsTableProps) => (
   <div className="bg-white rounded-lg border border-border overflow-hidden shadow-xs">
     <table className="w-full text-xs text-left border-collapse">
@@ -43,16 +41,16 @@ export const DocumentsTable = ({
               className="hover:bg-background transition-colors"
             >
               <td className="py-3 px-4 font-mono tabular-nums text-foreground">
-                {formatDate(document.created_at)}{" "}
+                {formatDate(document.signed_at ?? document.created_at)}{" "}
                 <span className="text-muted">
-                  {formatTime(document.created_at)}
+                  {formatTime(document.signed_at ?? document.created_at)}
                 </span>
               </td>
               <td className="py-3 px-4 font-semibold text-foreground">
                 {getDocumentTitle(document)}
-                {document.previous_id !== null && (
-                  <span className="ml-2 text-[10px] text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200">
-                    Dodatok
+                {document.version > 1 && (
+                  <span className="ml-2 text-[10px] font-normal text-muted">
+                    verzia {document.version}
                   </span>
                 )}
               </td>
@@ -84,14 +82,6 @@ export const DocumentsTable = ({
                   >
                     <Eye className="w-3.5 h-3.5" />
                     <span>Náhľad</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onExport(document)}
-                    className="px-2.5 py-1 text-primary hover:bg-primary-light bg-primary-light/40 border border-primary/30 rounded text-xs transition-colors cursor-pointer inline-flex items-center gap-1 font-medium"
-                  >
-                    <FileDown className="w-3.5 h-3.5" />
-                    <span>PDF</span>
                   </button>
                 </div>
               </td>
