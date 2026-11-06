@@ -10,6 +10,12 @@ export async function getEncounters(): Promise<Encounter[]> {
   return [...encounters];
 }
 
+export function getPatientEncounters(
+  patientId: number,
+): Promise<Encounter[]> {
+  return apiGet<Encounter[]>(`/api/v1/patients/${patientId}/encounters`);
+}
+
 export async function finishEncounter(encounterId: number): Promise<Encounter> {
   const encounter = encounters.find((item) => item.id === encounterId);
   if (!encounter) {

@@ -47,6 +47,15 @@ export function getAuthorDocuments(
   );
 }
 
+export function getPatientDocuments(
+  patientId: number,
+): Promise<ClinicalDocument[]> {
+  const query = new URLSearchParams({ patient_id: String(patientId) });
+  return apiGet<ClinicalDocument[]>(
+    `/api/v1/clinical-documents?${query.toString()}`,
+  );
+}
+
 export function saveClinicalDocumentDraft(
   encounterId: number,
   data: SaveClinicalDocumentRequest,
