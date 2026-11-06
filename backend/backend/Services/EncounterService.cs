@@ -57,6 +57,30 @@ namespace backend.Services
             return Result<IEnumerable<EncounterResponse>>.Success(encounters);
         }
 
+        public async Task<Result<IEnumerable<EncounterResponse>>> GetPatientEncountersAsync(
+            long patientId,
+            CancellationToken cancellationToken)
+        {
+            bool patientExists = await _context.Patients
+                .AnyAsync(patient => patient.Id == patientId, cancellationToken);
+            if (!patientExists)
+            {
+                return Result<IEnumerable<EncounterResponse>>.NotFound();
+            }
+
+            List<EncounterResponse> encounters = await _context.Encounters
+                .AsNoTracking()
+                .Where(encounter => encounter.PatientId == patientId)
+                .OrderByDescending(encounter => encounter.ArrivedAt)
+                .Select(encounter => ToResponse(encounter))
+                .ToListAsync(cancellationToken);
+
+            AddAuditLog(AuditAction.Read, "encounter", patientId: patientId);
+            await _context.SaveChangesAsync(cancellationToken);
+
+            return Result<IEnumerable<EncounterResponse>>.Success(encounters);
+        }
+
         public async Task<Result<EncounterResponse>> CreateEncounterAsync(
             CreateEncounterRequest request,
             CancellationToken cancellationToken)
