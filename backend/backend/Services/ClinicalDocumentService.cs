@@ -119,6 +119,20 @@ namespace backend.Services
                 .FirstOrDefaultAsync(candidate => candidate.Id == originalDocument.EncounterId, cancellationToken);
             if (encounter is null || !IsEncounterDoctor(encounter))
             {
+                AddAuditLog(
+                    AuditAction.Create,
+                    "clinical_document",
+                    patientId: originalDocument.PatientId,
+                    detail: new
+                    {
+                        operation = "amendment",
+                        encounter_id = originalDocument.EncounterId,
+                        previous_id = originalDocument.Id
+                    },
+                    outcome: AuditOutcome.Denied);
+                await _context.SaveChangesAsync(cancellationToken);
+                await transaction.CommitAsync(cancellationToken);
+
                 return Result<ClinicalDocumentResponse>.Forbidden();
             }
 
@@ -201,6 +215,15 @@ namespace backend.Services
 
             if (!IsEncounterDoctor(encounter))
             {
+                AddAuditLog(
+                    AuditAction.Update,
+                    "clinical_document",
+                    patientId: encounter.PatientId,
+                    detail: new { operation = "save_draft", encounter_id = encounter.Id },
+                    outcome: AuditOutcome.Denied);
+                await _context.SaveChangesAsync(cancellationToken);
+                await transaction.CommitAsync(cancellationToken);
+
                 return Result<ClinicalDocumentResponse>.Forbidden();
             }
 
@@ -273,6 +296,15 @@ namespace backend.Services
 
             if (!IsEncounterDoctor(encounter))
             {
+                AddAuditLog(
+                    AuditAction.Update,
+                    "clinical_document",
+                    patientId: encounter.PatientId,
+                    detail: new { operation = "finish", encounter_id = encounter.Id },
+                    outcome: AuditOutcome.Denied);
+                await _context.SaveChangesAsync(cancellationToken);
+                await transaction.CommitAsync(cancellationToken);
+
                 return Result<ClinicalDocumentResponse>.Forbidden();
             }
 
@@ -613,12 +645,13 @@ namespace backend.Services
             string resourceType,
             long? resourceId = null,
             long? patientId = null,
-            object? detail = null)
+            object? detail = null,
+            string outcome = AuditOutcome.Success)
         {
             var httpContext = _httpContextAccessor.HttpContext
                 ?? throw new InvalidOperationException("An HTTP context is required to create an audit log.");
 
-            _context.AddAuditLog(httpContext, action, resourceType, resourceId, patientId, detail);
+            _context.AddAuditLog(httpContext, action, resourceType, resourceId, patientId, detail, outcome: outcome);
         }
 
         private long GetUserId()
