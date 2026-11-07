@@ -57,6 +57,11 @@ export function getNavItems(role: RoleCode): NavItem[] {
         icon: Users,
       },
       {
+        id: "pacient-karta",
+        label: "Karta pacienta",
+        icon: UserSquare2,
+      },
+      {
         id: "kalendar",
         label: "Kalendár a sloty",
         icon: Calendar,

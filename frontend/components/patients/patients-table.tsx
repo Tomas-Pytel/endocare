@@ -15,6 +15,7 @@ interface PatientsTableProps {
   currentPage: number;
   totalPages: number;
   isDoctor: boolean;
+  canOpenPatientCard: boolean;
   onPageChange: (page: number) => void;
   onOpenDetail: (patient: Patient) => void;
   onEdit: (patient: Patient) => void;
@@ -27,6 +28,7 @@ export const PatientsTable = ({
   currentPage,
   totalPages,
   isDoctor,
+  canOpenPatientCard,
   onPageChange,
   onOpenDetail,
   onEdit,
@@ -108,7 +110,7 @@ export const PatientsTable = ({
                       </button>
                     )}
 
-                    {isDoctor && (
+                    {canOpenPatientCard && (
                       <button
                         type="button"
                         onClick={() => onOpenPatientCard(patient.id)}

@@ -82,6 +82,11 @@ namespace backend.Services
                 documentsQuery = documentsQuery.Where(document => document.AuthorId == authorId.Value);
             }
 
+            if (IsNurse())
+            {
+                documentsQuery = documentsQuery.Where(document => document.Status == ClinicalDocumentStatus.Final);
+            }
+
             List<ClinicalDocument> documents = await documentsQuery
                 .OrderByDescending(document => document.CreatedAt)
                 .ThenByDescending(document => document.Id)
@@ -679,6 +684,12 @@ namespace backend.Services
         private long GetUserId()
         {
             return _httpContextAccessor.HttpContext?.User.GetUserId()
+                ?? throw new InvalidOperationException("An HTTP context is required to identify the user.");
+        }
+
+        private bool IsNurse()
+        {
+            return _httpContextAccessor.HttpContext?.User.IsInRole(RoleCode.Nurse)
                 ?? throw new InvalidOperationException("An HTTP context is required to identify the user.");
         }
 
