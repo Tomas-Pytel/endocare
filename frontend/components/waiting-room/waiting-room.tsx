@@ -18,7 +18,6 @@ import {
   getEncountersForDay,
   startEncounter,
 } from "@/services/encounter.service";
-import { getPatients } from "@/services/patient.service";
 import { getDoctors } from "@/services/user.service";
 import { getLocalDateKey } from "@/utils/formatters";
 
@@ -29,7 +28,6 @@ export const WaitingRoom = () => {
   const sessionUser = useSessionUser();
   const isDoctor = sessionUser.role === "DOCTOR";
   const [doctors, setDoctors] = useState<Doctor[]>([]);
-  const [patients, setPatients] = useState<Patient[]>([]);
   const [encounters, setEncounters] = useState<Encounter[]>([]);
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -45,24 +43,15 @@ export const WaitingRoom = () => {
 
     void Promise.all([
       getDoctors(),
-      getPatients(),
       getEncountersForDay(getLocalDateKey()),
       getAppointmentsForDay(getLocalDateKey()),
     ])
-      .then(
-        ([
-          loadedDoctors,
-          loadedPatients,
-          loadedEncounters,
-          loadedAppointments,
-        ]) => {
-          if (!isActive) return;
-          setDoctors(loadedDoctors);
-          setPatients(loadedPatients);
-          setEncounters(loadedEncounters);
-          setAppointments(loadedAppointments);
-        },
-      )
+      .then(([loadedDoctors, loadedEncounters, loadedAppointments]) => {
+        if (!isActive) return;
+        setDoctors(loadedDoctors);
+        setEncounters(loadedEncounters);
+        setAppointments(loadedAppointments);
+      })
       .catch((error: unknown) => {
         if (!isActive) return;
         setLoadError(
@@ -79,28 +68,21 @@ export const WaitingRoom = () => {
   }, [loadAttempt]);
 
   const refreshWaitingRoom = async () => {
-    const [
-      loadedDoctors,
-      loadedPatients,
-      loadedEncounters,
-      loadedAppointments,
-    ] = await Promise.all([
-      getDoctors(),
-      getPatients(),
-      getEncountersForDay(getLocalDateKey()),
-      getAppointmentsForDay(getLocalDateKey()),
-    ]);
+    const [loadedDoctors, loadedEncounters, loadedAppointments] =
+      await Promise.all([
+        getDoctors(),
+        getEncountersForDay(getLocalDateKey()),
+        getAppointmentsForDay(getLocalDateKey()),
+      ]);
     setDoctors(loadedDoctors);
-    setPatients(loadedPatients);
     setEncounters(loadedEncounters);
     setAppointments(loadedAppointments);
   };
 
   // Modal states
   const [showAddModal, setShowAddModal] = useState(false);
-  const [selectedPatientForAdd, setSelectedPatientForAdd] = useState<
-    number | null
-  >(null);
+  const [selectedPatientForAdd, setSelectedPatientForAdd] =
+    useState<Patient | null>(null);
   const [cancelModalOpen, setCancelModalOpen] = useState(false);
   const [encounterToCancel, setEncounterToCancel] = useState<number | null>(
     null,
@@ -122,8 +104,8 @@ export const WaitingRoom = () => {
   }, [encounters, selectedDoctorId]);
 
   // Handlers
-  const handleOpenAddModal = (patientId: number) => {
-    setSelectedPatientForAdd(patientId);
+  const handleOpenAddModal = (patient: Patient) => {
+    setSelectedPatientForAdd(patient);
     setShowAddModal(true);
   };
 
@@ -174,7 +156,7 @@ export const WaitingRoom = () => {
     }
   };
 
-  const patientToAdd = patients.find((p) => p.id === selectedPatientForAdd);
+  const patientToAdd = selectedPatientForAdd;
   const appointmentToLink = patientToAdd
     ? (appointments.find(
         (appointment) =>
@@ -221,29 +203,25 @@ export const WaitingRoom = () => {
         <WaitingRoomHeader
           isDoctor={isDoctor}
           doctors={doctors}
+          currentDoctorId={Number(sessionUser.id)}
           selectedDoctorId={selectedDoctorId}
           onDoctorSelect={setSelectedDoctorId}
         />
 
         {!isDoctor && (
-          <WaitingRoomSearch
-            patients={patients}
-            onOpenAddModal={handleOpenAddModal}
-          />
+          <WaitingRoomSearch onOpenAddModal={handleOpenAddModal} />
         )}
       </div>
 
       <WaitingRoomStatsChart
         encounters={encounters}
         appointments={appointments}
-        patients={patients}
         selectedDoctorId={selectedDoctorId}
         doctors={doctors}
       />
 
       <WaitingRoomTable
         activeEncounters={activeEncounters}
-        patients={patients}
         doctors={doctors}
         role={sessionUser.role}
         currentUserId={Number(sessionUser.id)}

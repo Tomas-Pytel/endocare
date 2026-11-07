@@ -10,13 +10,11 @@ import {
   type LabResultsFormValues,
 } from "@/schemas/lab.schema";
 import { submitLabResults } from "@/services/lab-result.service";
-import type { Patient } from "@/types/patient";
 import type { ObservationCode, ObservationInterpretation, ReferenceRange } from "@/types/observation";
 import type { LabOrder } from "@/types/lab-order";
 
 interface LabResultsFormProps {
   order: LabOrder;
-  patient?: Patient;
   observationCodes: ObservationCode[];
   referenceRanges: ReferenceRange[];
   onSaved: () => Promise<void>;
@@ -24,7 +22,6 @@ interface LabResultsFormProps {
 
 export const LabResultsForm = ({
   order,
-  patient,
   observationCodes,
   referenceRanges,
   onSaved,
@@ -95,7 +92,7 @@ export const LabResultsForm = ({
       onSubmit={handleSubmit(onSubmit)}
       className="bg-white rounded-lg border border-border p-6 shadow-xs space-y-6"
     >
-      <LabOrderPatientSummary order={order} patient={patient} />
+      <LabOrderPatientSummary order={order} />
 
       {submitError && (
         <div

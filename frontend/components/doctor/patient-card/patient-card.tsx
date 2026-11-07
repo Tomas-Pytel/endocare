@@ -12,13 +12,11 @@ import {
   getPatientCardData,
   type PatientCardData,
 } from "@/services/patient-card.service";
-import { getPatients } from "@/services/patient.service";
-import type { Patient } from "@/types/patient";
 import {
-  formatDate,
-  maskRc,
-  matchesPatientSearch,
-} from "@/utils/formatters";
+  PATIENT_SEARCH_MIN_LENGTH,
+  usePatientSearch,
+} from "@/hooks/use-patient-search";
+import { formatDate, maskRc } from "@/utils/formatters";
 
 export const PatientCard = () => {
   const router = useRouter();
@@ -30,16 +28,11 @@ export const PatientCard = () => {
       ? requestedPatientId
       : null;
 
-  const [patients, setPatients] = useState<Patient[]>([]);
   const [data, setData] = useState<PatientCardData | null>(null);
   const [loadedPatientId, setLoadedPatientId] = useState<number | null>(null);
   const [loadedPatientAttempt, setLoadedPatientAttempt] = useState<
     number | null
   >(null);
-  const [isPatientsLoading, setIsPatientsLoading] = useState(true);
-  const [patientsLoadError, setPatientsLoadError] = useState<string | null>(
-    null,
-  );
   const [patientDataError, setPatientDataError] = useState<{
     patientId: number;
     attempt: number;
@@ -48,32 +41,7 @@ export const PatientCard = () => {
   } | null>(null);
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [searchQuery, setSearchQuery] = useState("");
-
-  useEffect(() => {
-    let isActive = true;
-
-    void getPatients()
-      .then((loadedPatients) => {
-        if (!isActive) return;
-        setPatients(loadedPatients);
-        setPatientsLoadError(null);
-      })
-      .catch((error: unknown) => {
-        if (!isActive) return;
-        setPatientsLoadError(
-          error instanceof Error
-            ? error.message
-            : "Zoznam pacientov sa nepodarilo načítať.",
-        );
-      })
-      .finally(() => {
-        if (isActive) setIsPatientsLoading(false);
-      });
-
-    return () => {
-      isActive = false;
-    };
-  }, [loadAttempt]);
+  const currentSearch = usePatientSearch(searchQuery);
 
   useEffect(() => {
     if (patientId === null) return;
@@ -125,24 +93,10 @@ export const PatientCard = () => {
   const patientDataLoadError = currentPatientDataError?.message ?? null;
   const isPatientDataLoading =
     patientId !== null && !isPatientDataCurrent && !patientDataLoadError;
-  const isLoading =
-    isPatientsLoading ||
-    isPatientDataLoading;
-  const loadError = patientDataLoadError ?? patientsLoadError;
-  const showRetryButton = currentPatientDataError
-    ? currentPatientDataError.retryable
-    : patientsLoadError !== null;
-  const patient = patients.find((item) => item.id === patientId);
+  const isLoading = isPatientDataLoading;
+  const loadError = patientDataLoadError;
+  const showRetryButton = currentPatientDataError?.retryable ?? false;
   const trimmedSearchQuery = searchQuery.trim();
-  const searchResults = useMemo(
-    () =>
-      trimmedSearchQuery.length >= 2 && !isPatientsLoading
-        ? patients
-            .filter((item) => matchesPatientSearch(item, trimmedSearchQuery))
-            .slice(0, 10)
-        : [],
-    [isPatientsLoading, patients, trimmedSearchQuery],
-  );
   const patientConditions = useMemo(
     () =>
       data?.conditions.filter(
@@ -198,37 +152,54 @@ export const PatientCard = () => {
         <input
           type="text"
           value={searchQuery}
-          onChange={(event) => setSearchQuery(event.target.value)}
+          onChange={(event) => {
+            setSearchQuery(event.target.value);
+          }}
           placeholder="Vyhľadať pacienta (meno, rodné číslo, telefón…)"
           aria-label="Vyhľadať pacienta"
           className="w-full pl-9 pr-3 py-2 text-xs rounded-md border border-border bg-white focus:outline-hidden focus:ring-2 focus:ring-[#0F766E]/40"
         />
-        {trimmedSearchQuery.length >= 2 && !isPatientsLoading && (
+        {trimmedSearchQuery.length >= PATIENT_SEARCH_MIN_LENGTH && (
           <div className="absolute z-10 mt-1 w-full overflow-hidden rounded-md border border-border bg-white shadow-lg">
-            {searchResults.length === 0 ? (
+            {currentSearch === null ? (
+              <p className="px-3 py-2 text-xs text-muted">Hľadám…</p>
+            ) : currentSearch.error ? (
+              <p className="px-3 py-2 text-xs text-muted">
+                {currentSearch.error}
+              </p>
+            ) : currentSearch.items.length === 0 ? (
               <p className="px-3 py-2 text-xs text-muted">
                 Žiadny pacient nevyhovuje hľadaniu.
               </p>
             ) : (
-              <ul>
-                {searchResults.map((item) => (
-                  <li key={item.id}>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        router.replace(
-                          `/pacient-karta?patientId=${item.id}`,
-                        );
-                        setSearchQuery("");
-                      }}
-                      className="w-full px-3 py-2 text-left text-xs text-foreground hover:bg-background"
-                    >
-                      {item.family_name} {item.given_name} ·{" "}
-                      {maskRc(item.birth_number)} · {formatDate(item.birth_date)}
-                    </button>
-                  </li>
-                ))}
-              </ul>
+              <>
+                <ul>
+                  {currentSearch.items.map((item) => (
+                    <li key={item.id}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          router.replace(
+                            `/pacient-karta?patientId=${item.id}`,
+                          );
+                          setSearchQuery("");
+                        }}
+                        className="w-full px-3 py-2 text-left text-xs text-foreground hover:bg-background"
+                      >
+                        {item.family_name} {item.given_name} ·{" "}
+                        {maskRc(item.birth_number)} ·{" "}
+                        {formatDate(item.birth_date)}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+                {currentSearch.total_count > currentSearch.items.length && (
+                  <p className="px-3 py-2 text-xs text-muted">
+                    Zobrazených {currentSearch.items.length} z{" "}
+                    {currentSearch.total_count} – spresnite hľadanie.
+                  </p>
+                )}
+              </>
             )}
           </div>
         )}
@@ -242,9 +213,7 @@ export const PatientCard = () => {
         <button
           type="button"
           onClick={() => {
-            setPatientsLoadError(null);
             setPatientDataError(null);
-            setIsPatientsLoading(true);
             setLoadAttempt((attempt) => attempt + 1);
           }}
           className="rounded border border-red-300 px-3 py-1.5 font-medium hover:bg-red-100"
@@ -269,12 +238,12 @@ export const PatientCard = () => {
         retryPanel
       ) : isLoading ? (
         <p className="text-sm text-muted">Načítavam kartu pacienta...</p>
-      ) : !patient || !data ? (
+      ) : !data ? (
         <p className="text-sm text-muted">Pacient sa nenašiel.</p>
       ) : (
         <>
           <PatientCardHeader
-            patient={patient}
+            patient={data.patient}
             patientConditions={patientConditions}
             latestLabMap={latestLabMap}
             observationCodes={data.observationCodes}
@@ -291,7 +260,7 @@ export const PatientCard = () => {
           />
 
           <PatientCardTabs
-            patient={patient}
+            patient={data.patient}
             patientEncounters={data.encounters}
             patientLabOrders={data.labOrders}
             patientConditions={patientConditions}

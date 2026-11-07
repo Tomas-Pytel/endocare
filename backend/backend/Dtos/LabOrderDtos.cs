@@ -5,6 +5,7 @@ namespace backend.Dtos
     public record LabOrderResponse(
         long Id,
         long PatientId,
+        PatientSummaryResponse Patient,
         long EncounterId,
         long RequesterId,
         string Status,

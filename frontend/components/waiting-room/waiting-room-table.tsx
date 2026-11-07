@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { Patient } from "@/types/patient";
 import { Doctor } from "@/types/user";
 import { Encounter } from "@/types/encounter";
 import type { RoleCode } from "@/types/auth";
@@ -16,7 +15,6 @@ import { useRouter } from "next/navigation";
 
 interface WaitingRoomTableProps {
   activeEncounters: Encounter[];
-  patients: Patient[];
   doctors: Doctor[];
   role: RoleCode;
   currentUserId: number;
@@ -26,7 +24,6 @@ interface WaitingRoomTableProps {
 
 export const WaitingRoomTable = ({
   activeEncounters,
-  patients,
   doctors,
   role,
   currentUserId,
@@ -80,9 +77,7 @@ export const WaitingRoomTable = ({
             </thead>
             <tbody className="divide-y divide-border">
               {activeEncounters.map((encounter, idx) => {
-                const patient = patients.find(
-                  (p) => p.id === encounter.patient_id,
-                );
+                const patient = encounter.patient;
                 const doctor = doctors.find((u) => u.id === encounter.doctor_id);
                 const statusBadge = getEncounterStatusBadge(encounter.status);
 
@@ -103,19 +98,19 @@ export const WaitingRoomTable = ({
                           onClick={() => openVitals(encounter.id)}
                           className="hover:text-primary hover:underline text-left cursor-pointer"
                         >
-                          {patient?.family_name} {patient?.given_name}
+                          {patient.family_name} {patient.given_name}
                         </button>
                       ) : (
                         <span className="text-left">
-                          {patient?.family_name} {patient?.given_name}
+                          {patient.family_name} {patient.given_name}
                         </span>
                       )}
                       <div className="text-[11px] font-normal text-slate-400 font-mono">
-                        {maskRc(patient?.birth_number)}
+                        {maskRc(patient.birth_number)}
                       </div>
                     </td>
                     <td className="py-3 px-4 font-mono tabular-nums text-muted">
-                      {formatDate(patient?.birth_date)}
+                      {formatDate(patient.birth_date)}
                     </td>
                     <td className="py-3 px-4 text-foreground">
                       {doctor ? `MUDr. ${doctor.family_name}` : "Nepriradený"}

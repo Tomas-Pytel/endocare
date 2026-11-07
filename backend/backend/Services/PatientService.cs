@@ -22,13 +22,66 @@ namespace backend.Services
             _httpContextAccessor = httpContextAccessor;
         }
 
-        public async Task<Result<IEnumerable<PatientResponse>>> GetPatientsAsync(
+        public async Task<Result<PatientListResponse>> GetPatientsAsync(
+            string? search,
+            bool? active,
+            string? insurerCode,
+            int? page,
+            int? pageSize,
             CancellationToken cancellationToken)
         {
-            List<Patient> patients = await _context.Patients
-                .AsNoTracking()
+            int currentPage = page ?? 1;
+            if (currentPage < 1)
+            {
+                return Invalid<PatientListResponse>("page", "Page must be greater than or equal to 1.");
+            }
+
+            int currentPageSize = pageSize ?? 10;
+            if (currentPageSize is < 1 or > 50)
+            {
+                return Invalid<PatientListResponse>("page_size", "Page size must be between 1 and 50.");
+            }
+
+            if (insurerCode is not null && insurerCode is not ("24" or "25" or "27"))
+            {
+                return Invalid<PatientListResponse>(
+                    "insurer_code",
+                    "Insurer code must be 24, 25, or 27.");
+            }
+
+            IQueryable<Patient> query = _context.Patients.AsNoTracking();
+            if (active.HasValue)
+            {
+                query = query.Where(patient => patient.Active == active.Value);
+            }
+
+            if (insurerCode is not null)
+            {
+                query = query.Where(patient => patient.InsurerCode == insurerCode);
+            }
+
+            string? normalizedSearch = search?.Trim();
+            if (!string.IsNullOrEmpty(normalizedSearch))
+            {
+                string lowered = normalizedSearch.ToLower();
+                string digits = normalizedSearch.Replace("/", "").Replace(" ", "");
+
+                query = query.Where(patient =>
+                    (patient.FamilyName + " " + patient.GivenName).ToLower().Contains(lowered)
+                    || patient.GivenName.ToLower().Contains(lowered)
+                    || (digits.Length > 0
+                        && patient.BirthNumber != null
+                        && patient.BirthNumber.Replace("/", "").Contains(digits))
+                    || (patient.Phone != null && patient.Phone.Contains(normalizedSearch)));
+            }
+
+            int totalCount = await query.CountAsync(cancellationToken);
+            List<Patient> patients = await query
                 .OrderBy(patient => patient.FamilyName)
                 .ThenBy(patient => patient.GivenName)
+                .ThenBy(patient => patient.Id)
+                .Skip((currentPage - 1) * currentPageSize)
+                .Take(currentPageSize)
                 .ToListAsync(cancellationToken);
 
             var patientIds = patients.Select(patient => patient.Id).ToArray();
@@ -42,17 +95,17 @@ namespace backend.Services
                 .GroupBy(consent => consent.PatientId)
                 .ToDictionary(group => group.Key, group => group.Select(ToConsentResponse).ToArray());
 
-            IEnumerable<PatientResponse> responses = patients.Select(patient =>
+            PatientResponse[] items = patients.Select(patient =>
                 ToPatientResponse(
                     patient,
                     consentsByPatient.TryGetValue(patient.Id, out var patientConsents)
                         ? patientConsents
-                        : Array.Empty<PatientConsentResponse>()));
+                        : Array.Empty<PatientConsentResponse>())).ToArray();
 
             AddAuditLog(AuditAction.Read, "patient");
             await _context.SaveChangesAsync(cancellationToken);
 
-            return Result<IEnumerable<PatientResponse>>.Success(responses);
+            return Result<PatientListResponse>.Success(new PatientListResponse(items, totalCount));
         }
 
         public async Task<Result<PatientResponse>> GetPatientAsync(

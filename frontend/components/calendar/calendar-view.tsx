@@ -16,7 +16,7 @@ import {
   getSlotsForDay,
   markAppointmentNoShow as markAppointmentNoShowRequest,
 } from "@/services/appointment.service";
-import { getPatients } from "@/services/patient.service";
+import { getPatient } from "@/services/patient.service";
 import { getDoctors } from "@/services/user.service";
 import { useSessionUser } from "@/components/common/auth-gate";
 
@@ -24,7 +24,6 @@ export const CalendarView = () => {
   const sessionUser = useSessionUser();
   const [today] = useState(() => new Date());
   const [doctors, setDoctors] = useState<Doctor[]>([]);
-  const [patients, setPatients] = useState<Patient[]>([]);
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [selectedDoctorId, setSelectedDoctorId] = useState<number | null>(null);
   const [selectedDaySlots, setSelectedDaySlots] = useState<Slot[]>([]);
@@ -52,11 +51,10 @@ export const CalendarView = () => {
   useEffect(() => {
     let isActive = true;
 
-    void Promise.all([getDoctors(), getPatients()])
-      .then(([loadedDoctors, loadedPatients]) => {
+    void getDoctors()
+      .then((loadedDoctors) => {
         if (!isActive) return;
         setDoctors(loadedDoctors);
-        setPatients(loadedPatients);
         setSelectedDoctorId(
           sessionUser.role === "DOCTOR"
             ? Number(sessionUser.id)
@@ -224,10 +222,14 @@ export const CalendarView = () => {
         (item) => item.slot_id === slot.id && item.status !== "cancelled",
       );
       if (appointment) {
-        const patient = patients.find(
-          (item) => item.id === appointment.patient_id,
-        );
-        if (patient) setActiveAppointment({ appointment, slot, patient });
+        setActionError(null);
+        void getPatient(appointment.patient_id)
+          .then((patient) => {
+            setActiveAppointment({ appointment, slot, patient });
+          })
+          .catch(() => {
+            setActionError("Údaje pacienta sa nepodarilo načítať.");
+          });
       }
       return;
     }
@@ -335,7 +337,6 @@ export const CalendarView = () => {
         selectedDoctor={selectedDoctor}
         selectedDaySlots={selectedDaySlots}
         appointments={appointments}
-        patients={patients}
         freeSlotsCount={freeSlotsCount}
         busySlotsCount={busySlotsCount}
         isSelectedWeekend={isSelectedWeekend}
@@ -345,7 +346,6 @@ export const CalendarView = () => {
         <BookingDialog
           slot={bookingSlot}
           selectedDate={selectedDate}
-          patients={patients}
           onClose={() => setBookingSlot(null)}
           onBooked={() => {
             setActionError(null);

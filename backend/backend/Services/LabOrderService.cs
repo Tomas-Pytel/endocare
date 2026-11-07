@@ -26,7 +26,8 @@ namespace backend.Services
         {
             IQueryable<LabOrder> query = _context.LabOrders
                 .AsNoTracking()
-                .Include(order => order.Items);
+                .Include(order => order.Items)
+                .Include(order => order.Patient);
 
             if (status is not null)
             {
@@ -41,7 +42,11 @@ namespace backend.Services
             List<LabOrderResponse> labOrders = (await query
                     .OrderByDescending(order => order.RequestedAt)
                     .ToListAsync(cancellationToken))
-                .Select(ToResponse)
+                .Select(order => ToResponse(order, new PatientSummaryResponse(
+                    order.Patient!.GivenName,
+                    order.Patient.FamilyName,
+                    order.Patient.BirthNumber,
+                    order.Patient.BirthDate)))
                 .ToList();
 
             AddAuditLog(AuditAction.Read, "lab_order", patientId: patientId);
@@ -61,6 +66,7 @@ namespace backend.Services
             }
 
             Encounter? encounter = await _context.Encounters
+                .Include(candidate => candidate.Patient)
                 .FirstOrDefaultAsync(
                     candidate => candidate.Id == request.EncounterId,
                     cancellationToken);
@@ -121,7 +127,12 @@ namespace backend.Services
                 });
             await _context.SaveChangesAsync(cancellationToken);
 
-            return Result<LabOrderResponse>.Success(ToResponse(labOrder));
+            return Result<LabOrderResponse>.Success(
+                ToResponse(labOrder, new PatientSummaryResponse(
+                    encounter.Patient!.GivenName,
+                    encounter.Patient.FamilyName,
+                    encounter.Patient.BirthNumber,
+                    encounter.Patient.BirthDate)));
         }
 
         public async Task<Result<LabOrderResponse>> CollectSpecimenAsync(
@@ -131,6 +142,7 @@ namespace backend.Services
         {
             LabOrder? labOrder = await _context.LabOrders
                 .Include(order => order.Items)
+                .Include(order => order.Patient)
                 .FirstOrDefaultAsync(order => order.Id == id, cancellationToken);
             if (labOrder is null)
             {
@@ -169,7 +181,12 @@ namespace backend.Services
                 });
             await _context.SaveChangesAsync(cancellationToken);
 
-            return Result<LabOrderResponse>.Success(ToResponse(labOrder));
+            return Result<LabOrderResponse>.Success(
+                ToResponse(labOrder, new PatientSummaryResponse(
+                    labOrder.Patient!.GivenName,
+                    labOrder.Patient.FamilyName,
+                    labOrder.Patient.BirthNumber,
+                    labOrder.Patient.BirthDate)));
         }
 
         private long GetUserId()
@@ -197,11 +214,14 @@ namespace backend.Services
             return Result<T>.Invalid(new ValidationError(identifier, errorMessage));
         }
 
-        private static LabOrderResponse ToResponse(LabOrder labOrder)
+        private static LabOrderResponse ToResponse(
+            LabOrder labOrder,
+            PatientSummaryResponse patient)
         {
             return new LabOrderResponse(
                 labOrder.Id,
                 labOrder.PatientId,
+                patient,
                 labOrder.EncounterId,
                 labOrder.RequesterId,
                 labOrder.Status,

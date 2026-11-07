@@ -5,7 +5,6 @@ import {
   getAppointmentStatusLabel,
   maskRc,
 } from "@/utils/formatters";
-import type { Patient } from "@/types/patient";
 import type { Doctor } from "@/types/user";
 import type { Appointment, Slot } from "@/types/appointment";
 
@@ -14,7 +13,6 @@ interface DaySlotsProps {
   selectedDoctor?: Doctor;
   selectedDaySlots: Slot[];
   appointments: Appointment[];
-  patients: Patient[];
   freeSlotsCount: number;
   busySlotsCount: number;
   isSelectedWeekend: boolean;
@@ -26,7 +24,6 @@ export function DaySlots({
   selectedDoctor,
   selectedDaySlots,
   appointments,
-  patients,
   freeSlotsCount,
   busySlotsCount,
   isSelectedWeekend,
@@ -84,9 +81,6 @@ export function DaySlots({
               const appointment = appointments.find(
                 (a) => a.slot_id === slot.id && a.status !== "cancelled",
               );
-              const patient = appointment
-                ? patients.find((p) => p.id === appointment.patient_id)
-                : null;
 
               const startTime = new Date(slot.start_at).getTime();
               const isPastFreeSlot =
@@ -116,7 +110,7 @@ export function DaySlots({
 
               if (slot.status === "busy") {
                 const statusLabel =
-                  appointment && patient && appointment.status !== "booked"
+                  appointment && appointment.status !== "booked"
                     ? getAppointmentStatusLabel(appointment.status)
                     : "Obsadené";
 
@@ -124,12 +118,12 @@ export function DaySlots({
                   <div
                     key={slot.id}
                     onClick={
-                      appointment && patient
+                      appointment
                         ? () => handleOpenSlot(slot)
                         : undefined
                     }
                     className={`p-3.5 rounded-lg border border-primary/30 bg-primary-light/50 text-xs flex flex-col justify-between ${
-                      appointment && patient
+                      appointment
                         ? "hover:bg-primary-light/80 transition-colors cursor-pointer"
                         : ""
                     }`}
@@ -143,13 +137,14 @@ export function DaySlots({
                       </span>
                     </div>
 
-                    {appointment && patient ? (
+                    {appointment ? (
                       <div>
                         <div className="font-bold text-sm text-foreground">
-                          {patient.family_name} {patient.given_name}
+                          {appointment.patient.family_name}{" "}
+                          {appointment.patient.given_name}
                         </div>
                         <div className="text-[11px] text-muted font-mono">
-                          {maskRc(patient.birth_number)}
+                          {maskRc(appointment.patient.birth_number)}
                         </div>
                         <div className="text-[11px] text-primary font-medium mt-1 truncate">
                           {appointment.reason ?? "Bez zadania"}

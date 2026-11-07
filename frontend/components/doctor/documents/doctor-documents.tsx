@@ -1,11 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import type { Patient } from "@/types/patient";
 import type { ClinicalDocument } from "@/types/clinical-document";
 import type { Drug, ICD10 } from "@/types/reference-data";
 import { getAuthorDocuments } from "@/services/clinical-document.service";
-import { getPatients } from "@/services/patient.service";
 import { getDrugs, getICD10List } from "@/services/reference-data.service";
 import { useSessionUser } from "@/components/common/auth-gate";
 import { DocumentHeader } from "./document-header";
@@ -18,7 +16,6 @@ export const DoctorDocuments = () => {
   const [clinicalDocuments, setClinicalDocuments] = useState<
     ClinicalDocument[]
   >([]);
-  const [patients, setPatients] = useState<Patient[]>([]);
   const [icd10List, setIcd10List] = useState<ICD10[]>([]);
   const [drugs, setDrugs] = useState<Drug[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -33,14 +30,12 @@ export const DoctorDocuments = () => {
 
     void Promise.all([
       getAuthorDocuments(Number(sessionUser.id)),
-      getPatients(),
       getICD10List(),
       getDrugs(),
     ])
-      .then(([loadedDocuments, loadedPatients, loadedIcd10List, loadedDrugs]) => {
+      .then(([loadedDocuments, loadedIcd10List, loadedDrugs]) => {
         if (!isActive) return;
         setClinicalDocuments(loadedDocuments);
-        setPatients(loadedPatients);
         setIcd10List(loadedIcd10List);
         setDrugs(loadedDrugs);
       })
@@ -64,16 +59,14 @@ export const DoctorDocuments = () => {
   const filteredDocuments = useMemo(() => {
     const query = search.toLowerCase();
     return clinicalDocuments.filter((document) => {
-      const patient = patients.find((item) => item.id === document.patient_id);
-      const patientName = patient
-        ? `${patient.family_name} ${patient.given_name}`.toLowerCase()
-        : "";
+      const patientName =
+        `${document.patient.family_name} ${document.patient.given_name}`.toLowerCase();
       return (
         getDocumentTitle(document).toLowerCase().includes(query) ||
         patientName.includes(query)
       );
     });
-  }, [clinicalDocuments, patients, search]);
+  }, [clinicalDocuments, search]);
 
   if (isLoading) {
     return <p className="text-sm text-muted">Načítavam dokumenty...</p>;
@@ -104,7 +97,6 @@ export const DoctorDocuments = () => {
       {filteredDocuments.length > 0 ? (
         <DocumentsTable
           documents={filteredDocuments}
-          patients={patients}
           onPreview={setSelectedDocument}
         />
       ) : (
@@ -121,9 +113,6 @@ export const DoctorDocuments = () => {
           icd10List={icd10List}
           drugs={drugs}
           authorName={sessionUser.name}
-          patient={patients.find(
-            (item) => item.id === selectedDocument.patient_id,
-          )}
         />
       )}
     </div>

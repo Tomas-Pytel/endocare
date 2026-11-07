@@ -5,6 +5,7 @@ namespace backend.Dtos
     public record EncounterResponse(
         long Id,
         long PatientId,
+        PatientSummaryResponse Patient,
         long? AppointmentId,
         long? DoctorId,
         long? NurseId,

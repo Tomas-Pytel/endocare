@@ -2,21 +2,23 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Search, X } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { formatDate, formatTime, maskRc } from "@/utils/formatters";
-import type { Patient } from "@/types/patient";
 import type { Slot } from "@/types/appointment";
 import {
   appointmentSchema,
   type AppointmentFormValues,
 } from "@/schemas/appointment.schema";
 import { createAppointment } from "@/services/appointment.service";
+import {
+  PATIENT_SEARCH_MIN_LENGTH,
+  usePatientSearch,
+} from "@/hooks/use-patient-search";
 
 interface BookingDialogProps {
   slot: Slot;
   selectedDate: string;
-  patients: Patient[];
   onClose: () => void;
   onBooked: () => void;
 }
@@ -24,11 +26,11 @@ interface BookingDialogProps {
 export function BookingDialog({
   slot,
   selectedDate,
-  patients,
   onClose,
   onBooked,
 }: BookingDialogProps) {
   const [patientSearch, setPatientSearch] = useState("");
+  const currentSearch = usePatientSearch(patientSearch, true);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const {
     control,
@@ -41,19 +43,6 @@ export function BookingDialog({
     defaultValues: { patient_id: 0, reason: "", note: "" },
   });
   const selectedPatientId = useWatch({ control, name: "patient_id" });
-  const searchedPatients = useMemo(() => {
-    if (!patientSearch.trim()) return [];
-    const query = patientSearch.toLowerCase();
-    return patients.filter(
-      (patient) =>
-        patient.active &&
-        (patient.family_name.toLowerCase().includes(query) ||
-          patient.given_name.toLowerCase().includes(query) ||
-          patient.birth_number?.includes(query) ||
-          patient.phone?.includes(query) ||
-          formatDate(patient.birth_date).toLowerCase().includes(query)),
-    );
-  }, [patientSearch, patients]);
 
   const onSubmit = async ({
     patient_id,
@@ -135,39 +124,59 @@ export function BookingDialog({
                     setValue("patient_id", 0);
                   }
                 }}
-                placeholder="Meno, priezvisko alebo rodné číslo..."
+                placeholder="Meno, priezvisko, rodné číslo alebo telefón..."
                 className="w-full pl-9 pr-3 py-2 text-xs rounded-md border border-border focus:ring-2 focus:ring-primary/40"
               />
             </div>
 
-            {searchedPatients.length > 0 && (
+            {patientSearch.trim().length >= PATIENT_SEARCH_MIN_LENGTH && (
               <div className="mt-1 border border-border rounded-md max-h-36 overflow-y-auto divide-y divide-border bg-white">
-                {searchedPatients.map((patient) => (
-                  <button
-                    key={patient.id}
-                    type="button"
-                    onClick={() => {
-                      setValue("patient_id", patient.id, {
-                        shouldValidate: true,
-                      });
-                      setPatientSearch(
-                        `${patient.family_name} ${patient.given_name}`,
-                      );
-                    }}
-                    className={`w-full text-left p-2 text-xs cursor-pointer flex items-center justify-between hover:bg-primary-light/40 ${
-                      selectedPatientId === patient.id
-                        ? "bg-primary-light text-primary font-semibold"
-                        : ""
-                    }`}
-                  >
-                    <span>
-                      {patient.family_name} {patient.given_name}
-                    </span>
-                    <span className="text-[11px] text-slate-400 font-mono">
-                      {maskRc(patient.birth_number)}
-                    </span>
-                  </button>
-                ))}
+                {currentSearch === null ? (
+                  <p className="p-2 text-xs text-muted">Hľadám…</p>
+                ) : currentSearch.error ? (
+                  <p className="p-2 text-xs text-muted">
+                    {currentSearch.error}
+                  </p>
+                ) : currentSearch.items.length === 0 ? (
+                  <p className="p-2 text-xs text-muted">
+                    Žiadny aktívny pacient nevyhovuje hľadaniu.
+                  </p>
+                ) : (
+                  <>
+                    {currentSearch.items.map((patient) => (
+                      <button
+                        key={patient.id}
+                        type="button"
+                        onClick={() => {
+                          setValue("patient_id", patient.id, {
+                            shouldValidate: true,
+                          });
+                          setPatientSearch(
+                            `${patient.family_name} ${patient.given_name}`,
+                          );
+                        }}
+                        className={`w-full text-left p-2 text-xs cursor-pointer flex items-center justify-between hover:bg-primary-light/40 ${
+                          selectedPatientId === patient.id
+                            ? "bg-primary-light text-primary font-semibold"
+                            : ""
+                        }`}
+                      >
+                        <span>
+                          {patient.family_name} {patient.given_name}
+                        </span>
+                        <span className="text-[11px] text-slate-400 font-mono">
+                          {maskRc(patient.birth_number)}
+                        </span>
+                      </button>
+                    ))}
+                    {currentSearch.total_count > currentSearch.items.length && (
+                      <p className="p-2 text-xs text-muted">
+                        Zobrazených {currentSearch.items.length} z{" "}
+                        {currentSearch.total_count} – spresnite hľadanie.
+                      </p>
+                    )}
+                  </>
+                )}
               </div>
             )}
             {errors.patient_id && (

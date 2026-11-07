@@ -6,13 +6,11 @@ import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { getEncountersForDay } from "@/services/encounter.service";
-import { getPatients } from "@/services/patient.service";
 import { getObservationCodes } from "@/services/lab-order.service";
 import {
   getPatientVitals,
   recordVitals,
 } from "@/services/vitals.service";
-import type { Patient } from "@/types/patient";
 import type { Encounter } from "@/types/encounter";
 import type { ObservationCode, ObservationInterpretation, VitalObservation } from "@/types/observation";
 import {
@@ -69,7 +67,6 @@ export const VitalsForm = () => {
       ? parsedEncounterId
       : null;
   const [encounters, setEncounters] = useState<Encounter[]>([]);
-  const [patients, setPatients] = useState<Patient[]>([]);
   const [vitalCodes, setVitalCodes] = useState<ObservationCode[]>([]);
   const [historyResult, setHistoryResult] =
     useState<VitalHistoryResult | null>(null);
@@ -88,10 +85,9 @@ export const VitalsForm = () => {
 
     void Promise.all([
       getEncountersForDay(getLocalDateKey()),
-      getPatients(),
       getObservationCodes(),
     ])
-      .then(([loadedEncounters, loadedPatients, loadedCodes]) => {
+      .then(([loadedEncounters, loadedCodes]) => {
         if (!isActive) return;
         const activeEncounters = loadedEncounters.filter(
           (encounter) =>
@@ -113,7 +109,6 @@ export const VitalsForm = () => {
         }
 
         setEncounters(activeEncounters);
-        setPatients(loadedPatients);
         setVitalCodes(vitalCodes);
         const requestedEncounter = activeEncounters.find(
           (encounter) => encounter.id === requestedEncounterId,
@@ -159,9 +154,7 @@ export const VitalsForm = () => {
     historyResult?.key === historyKey ? historyResult.error : null;
   const isHistoryLoading =
     historyKey !== null && historyResult?.key !== historyKey;
-  const currentPatient = patients.find(
-    (p) => p.id === currentEncounter?.patient_id,
-  );
+  const currentPatient = currentEncounter?.patient;
 
   useEffect(() => {
     if (selectedPatientId === undefined || activeEncId === null) return;
@@ -335,12 +328,9 @@ export const VitalsForm = () => {
                 <option value="">Vyberte pacienta</option>
               )}
               {encounters.map((enc) => {
-                const pat = patients.find((p) => p.id === enc.patient_id);
                 return (
                   <option key={enc.id} value={enc.id}>
-                    {pat
-                      ? `${pat.family_name} ${pat.given_name}`
-                      : `Návšteva #${enc.id}`}{" "}
+                    {enc.patient.family_name} {enc.patient.given_name}{" "}
                     ({enc.reason || "Kontrola"})
                   </option>
                 );

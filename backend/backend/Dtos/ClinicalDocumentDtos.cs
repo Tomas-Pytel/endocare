@@ -33,6 +33,7 @@ namespace backend.Dtos
     public record ClinicalDocumentResponse(
         long Id,
         long PatientId,
+        PatientSummaryResponse Patient,
         long EncounterId,
         long AuthorId,
         string AuthorName,

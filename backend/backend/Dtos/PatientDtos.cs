@@ -6,6 +6,12 @@ namespace backend.Dtos
 
     public record PatientConsentResponse(string Scope, DateTimeOffset GrantedAt);
 
+    public record PatientSummaryResponse(
+        string GivenName,
+        string FamilyName,
+        string? BirthNumber,
+        DateOnly BirthDate);
+
     public record PatientResponse(
         long Id,
         string? BirthNumber,
@@ -20,6 +26,8 @@ namespace backend.Dtos
         bool Active,
         DateTimeOffset CreatedAt,
         IEnumerable<PatientConsentResponse> Consents);
+
+    public record PatientListResponse(IReadOnlyList<PatientResponse> Items, int TotalCount);
 
     public record CreatePatientRequest(
         [Required][MaxLength(100)] string GivenName,

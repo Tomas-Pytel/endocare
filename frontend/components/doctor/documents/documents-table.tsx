@@ -1,5 +1,4 @@
 import { Eye } from "lucide-react";
-import type { Patient } from "@/types/patient";
 import type { ClinicalDocument } from "@/types/clinical-document";
 import {
   formatDate,
@@ -10,13 +9,11 @@ import {
 
 interface DocumentsTableProps {
   documents: ClinicalDocument[];
-  patients: Patient[];
   onPreview: (document: ClinicalDocument) => void;
 }
 
 export const DocumentsTable = ({
   documents,
-  patients,
   onPreview,
 }: DocumentsTableProps) => (
   <div className="bg-white rounded-lg border border-border overflow-hidden shadow-xs">
@@ -32,10 +29,6 @@ export const DocumentsTable = ({
       </thead>
       <tbody className="divide-y divide-border">
         {documents.map((document) => {
-          const patient = patients.find(
-            (item) => item.id === document.patient_id,
-          );
-
           return (
             <tr
               key={document.id}
@@ -56,9 +49,9 @@ export const DocumentsTable = ({
                 )}
               </td>
               <td className="py-3 px-4 text-foreground">
-                {patient ? `${patient.family_name} ${patient.given_name}` : "-"}
+                {document.patient.family_name} {document.patient.given_name}
                 <span className="text-muted text-[11px] font-mono ml-1">
-                  ({maskRc(patient?.birth_number)})
+                  ({maskRc(document.patient.birth_number)})
                 </span>
               </td>
               <td className="py-3 px-4">

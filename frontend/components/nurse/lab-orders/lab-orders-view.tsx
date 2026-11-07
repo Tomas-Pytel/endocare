@@ -12,8 +12,6 @@ import {
   getObservationCodes,
 } from "@/services/lab-order.service";
 import { getEncountersForDay } from "@/services/encounter.service";
-import { getPatients } from "@/services/patient.service";
-import type { Patient } from "@/types/patient";
 import type { Encounter } from "@/types/encounter";
 import type { ObservationCode } from "@/types/observation";
 import { toast } from "sonner";
@@ -22,7 +20,6 @@ import { getLocalDateKey } from "@/utils/formatters";
 export const LabOrdersView = () => {
   const router = useRouter();
   const [labOrders, setLabOrders] = useState<LabOrder[]>([]);
-  const [patients, setPatients] = useState<Patient[]>([]);
   const [encounters, setEncounters] = useState<Encounter[]>([]);
   const [observationCodes, setObservationCodes] = useState<ObservationCode[]>(
     [],
@@ -38,24 +35,15 @@ export const LabOrdersView = () => {
 
     void Promise.all([
       getActiveLabOrders(),
-      getPatients(),
       getEncountersForDay(getLocalDateKey()),
       getObservationCodes(),
     ])
-      .then(
-        ([
-          loadedLabOrders,
-          loadedPatients,
-          loadedEncounters,
-          loadedObservationCodes,
-        ]) => {
-          if (!isActive) return;
-          setLabOrders(loadedLabOrders);
-          setPatients(loadedPatients);
-          setEncounters(loadedEncounters);
-          setObservationCodes(loadedObservationCodes);
-        },
-      )
+      .then(([loadedLabOrders, loadedEncounters, loadedObservationCodes]) => {
+        if (!isActive) return;
+        setLabOrders(loadedLabOrders);
+        setEncounters(loadedEncounters);
+        setObservationCodes(loadedObservationCodes);
+      })
       .catch((error: unknown) => {
         if (!isActive) return;
         setLoadError(
@@ -73,13 +61,6 @@ export const LabOrdersView = () => {
     };
   }, [loadAttempt]);
 
-  const presentPatients = patients.filter((patient) =>
-    encounters.some(
-      (encounter) =>
-        encounter.patient_id === patient.id &&
-        (encounter.status === "arrived" || encounter.status === "in_progress"),
-    ),
-  );
   const activeEncounters = encounters.filter(
     (encounter) =>
       encounter.status === "arrived" || encounter.status === "in_progress",
@@ -149,7 +130,6 @@ export const LabOrdersView = () => {
 
       <LabOrdersTable
         orders={labOrders}
-        patients={patients}
         labCodes={labCodes}
         onCollect={openCollectModal}
         onEnterResults={() => router.push("/vysledky")}
@@ -157,7 +137,6 @@ export const LabOrdersView = () => {
 
       {isCreateOpen && (
         <NewLabOrderModal
-          patients={presentPatients}
           encounters={activeEncounters}
           labCodes={labCodes}
           onClose={() => setIsCreateOpen(false)}

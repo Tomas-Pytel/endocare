@@ -1,8 +1,11 @@
+import type { PatientSummary } from "@/types/patient";
+
 export type LabOrderStatus = "active" | "completed";
 export type LabOrderPriority = "routine" | "urgent";
 export interface LabOrder {
   id: number;
   patient_id: number;
+  patient: PatientSummary;
   encounter_id: number;
   requester_id: number;
   status: LabOrderStatus;

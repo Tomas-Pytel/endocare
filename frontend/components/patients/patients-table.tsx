@@ -11,6 +11,7 @@ import { ChevronLeft, ChevronRight, Edit, Eye } from "lucide-react";
 
 interface PatientsTableProps {
   patients: Patient[];
+  isLoading: boolean;
   currentPage: number;
   totalPages: number;
   isDoctor: boolean;
@@ -22,6 +23,7 @@ interface PatientsTableProps {
 
 export const PatientsTable = ({
   patients,
+  isLoading,
   currentPage,
   totalPages,
   isDoctor,
@@ -49,7 +51,9 @@ export const PatientsTable = ({
           {patients.length === 0 ? (
             <tr>
               <td colSpan={7} className="py-12 text-center text-muted">
-                Nenašli sa žiadni pacienti zodpovedajúci zadaným kritériám.
+                {isLoading
+                  ? "Načítavam pacientov..."
+                  : "Nenašli sa žiadni pacienti zodpovedajúci zadaným kritériám."}
               </td>
             </tr>
           ) : (
