@@ -1,11 +1,10 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ConsentScope, Patient } from "@/types/patient";
 import { Doctor } from "@/types/user";
 import { Encounter } from "@/types/encounter";
-import { matchesPatientSearch } from "@/utils/formatters";
 import { ConfirmModal } from "@/components/common/confirm-modal";
 import { useSessionUser } from "@/components/common/auth-gate";
 import { PatientDetailModal } from "@/components/patients/patient-detail-modal";
@@ -26,16 +25,24 @@ import type { PatientFormSubmission } from "@/components/patients/patient-form-m
 import { getPatientEncounters } from "@/services/encounter.service";
 import { getDoctors } from "@/services/user.service";
 
+interface PatientListLoadState {
+  key: string;
+  items: Patient[];
+  total_count: number;
+  error: string | null;
+}
+
 export const PatientsView = () => {
   const router = useRouter();
   const sessionUser = useSessionUser();
 
-  const [patients, setPatients] = useState<Patient[]>([]);
+  const [patientLoadState, setPatientLoadState] =
+    useState<PatientListLoadState | null>(null);
+  const [reloadAttempt, setReloadAttempt] = useState(0);
   const [detailEncounters, setDetailEncounters] = useState<Encounter[]>([]);
   const [isEncountersLoading, setIsEncountersLoading] = useState(false);
   const [encountersError, setEncountersError] = useState<string | null>(null);
   const [doctors, setDoctors] = useState<Doctor[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
@@ -56,28 +63,82 @@ export const PatientsView = () => {
   >(null);
   const pageSize = 10;
   const detailPatientId = detailPatient?.id;
+  const activeFilter = onlyActive ? true : undefined;
+  const insurerCode = insurerFilter === "all" ? undefined : insurerFilter;
+  const requestKey = JSON.stringify({
+    search: debouncedSearch,
+    active: activeFilter,
+    insurerCode,
+    page: currentPage,
+    pageSize,
+    reloadAttempt,
+  });
+  const currentLoad =
+    patientLoadState?.key === requestKey ? patientLoadState : null;
+  const patients = patientLoadState?.items ?? [];
+  const totalCount = patientLoadState?.total_count ?? 0;
+  const isLoading = currentLoad === null;
+  const visibleLoadError = currentLoad?.error ?? loadError;
 
   useEffect(() => {
     let isActive = true;
 
-    void Promise.all([getPatients(), getDoctors()])
-      .then(([loadedPatients, loadedDoctors]) => {
+    void getDoctors()
+      .then((loadedDoctors) => {
         if (!isActive) return;
-        setPatients(loadedPatients);
         setDoctors(loadedDoctors);
       })
       .catch(() => {
         if (!isActive) return;
         setLoadError("Nepodarilo sa načítať údaje pacientov.");
-      })
-      .finally(() => {
-        if (isActive) setIsLoading(false);
       });
 
     return () => {
       isActive = false;
     };
   }, []);
+
+  useEffect(() => {
+    let isActive = true;
+
+    void getPatients({
+      search: debouncedSearch,
+      active: activeFilter,
+      insurerCode,
+      page: currentPage,
+      pageSize,
+    })
+      .then((response) => {
+        if (!isActive) return;
+        setPatientLoadState({
+          key: requestKey,
+          items: response.items,
+          total_count: response.total_count,
+          error: null,
+        });
+      })
+      .catch(() => {
+        if (!isActive) return;
+        setPatientLoadState({
+          key: requestKey,
+          items: [],
+          total_count: 0,
+          error: "Nepodarilo sa načítať údaje pacientov.",
+        });
+      });
+
+    return () => {
+      isActive = false;
+    };
+  }, [
+    debouncedSearch,
+    activeFilter,
+    insurerCode,
+    currentPage,
+    pageSize,
+    reloadAttempt,
+    requestKey,
+  ]);
 
   useEffect(() => {
     if (detailPatientId === undefined) return;
@@ -110,24 +171,7 @@ export const PatientsView = () => {
     return () => clearTimeout(handler);
   }, [search]);
 
-  const filteredPatients = useMemo(
-    () =>
-      patients.filter((patient) => {
-        if (onlyActive && !patient.active) return false;
-        if (insurerFilter !== "all" && patient.insurer_code !== insurerFilter)
-          return false;
-        if (!debouncedSearch) return true;
-
-        return matchesPatientSearch(patient, debouncedSearch);
-      }),
-    [patients, debouncedSearch, insurerFilter, onlyActive],
-  );
-
-  const totalPages = Math.ceil(filteredPatients.length / pageSize) || 1;
-  const paginatedPatients = filteredPatients.slice(
-    (currentPage - 1) * pageSize,
-    currentPage * pageSize,
-  );
+  const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
   const displayedDetailPatient = detailPatient
     ? (patients.find((patient) => patient.id === detailPatient.id) ??
       detailPatient)
@@ -164,16 +208,12 @@ export const PatientsView = () => {
   }: PatientFormSubmission) => {
     setFormError(null);
     try {
-      const savedPatient = editingPatient
-        ? await updatePatient(editingPatient.id, data)
-        : await createPatient(data);
-      setPatients((currentPatients) =>
-        editingPatient
-          ? currentPatients.map((patient) =>
-              patient.id === savedPatient.id ? savedPatient : patient,
-            )
-          : [savedPatient, ...currentPatients],
-      );
+      if (editingPatient) {
+        await updatePatient(editingPatient.id, data);
+      } else {
+        await createPatient(data);
+      }
+      setReloadAttempt((attempt) => attempt + 1);
       setIsFormOpen(false);
     } catch (error) {
       setFormError(
@@ -191,12 +231,17 @@ export const PatientsView = () => {
     setActionError(null);
     try {
       const updatedPatient = await grantPatientConsent(patient.id, consentKey);
-      setPatients((currentPatients) =>
-        currentPatients.map((currentPatient) =>
-          currentPatient.id === updatedPatient.id
-            ? updatedPatient
-            : currentPatient,
-        ),
+      setPatientLoadState((currentState) =>
+        currentState?.key === requestKey
+          ? {
+              ...currentState,
+              items: currentState.items.map((currentPatient) =>
+                currentPatient.id === updatedPatient.id
+                  ? updatedPatient
+                  : currentPatient,
+              ),
+            }
+          : currentState,
       );
     } catch (error) {
       setActionError(
@@ -221,10 +266,15 @@ export const PatientsView = () => {
           revokeConsentPatientId,
           revokeConsentKey,
         );
-        setPatients((currentPatients) =>
-          currentPatients.map((patient) =>
-            patient.id === updatedPatient.id ? updatedPatient : patient,
-          ),
+        setPatientLoadState((currentState) =>
+          currentState?.key === requestKey
+            ? {
+                ...currentState,
+                items: currentState.items.map((patient) =>
+                  patient.id === updatedPatient.id ? updatedPatient : patient,
+                ),
+              }
+            : currentState,
         );
         setRevokeConsentKey(null);
         setRevokeConsentPatientId(null);
@@ -240,9 +290,9 @@ export const PatientsView = () => {
 
   return (
     <div className="space-y-5">
-      {loadError && (
+      {visibleLoadError && (
         <p role="alert" className="text-sm text-danger">
-          {loadError}
+          {visibleLoadError}
         </p>
       )}
       {actionError &&
@@ -261,7 +311,7 @@ export const PatientsView = () => {
 
       {/** Patient Search and Filters */}
       <PatientFilters
-        count={filteredPatients.length}
+        count={totalCount}
         isDoctor={isDoctor}
         search={search}
         insurerFilter={insurerFilter}
@@ -280,7 +330,8 @@ export const PatientsView = () => {
 
       {/** Patient List */}
       <PatientsTable
-        patients={paginatedPatients}
+        patients={patients}
+        isLoading={isLoading}
         currentPage={currentPage}
         totalPages={totalPages}
         isDoctor={isDoctor}

@@ -27,6 +27,8 @@ namespace backend.Dtos
         DateTimeOffset CreatedAt,
         IEnumerable<PatientConsentResponse> Consents);
 
+    public record PatientListResponse(IReadOnlyList<PatientResponse> Items, int TotalCount);
+
     public record CreatePatientRequest(
         [Required][MaxLength(100)] string GivenName,
         [Required][MaxLength(100)] string FamilyName,

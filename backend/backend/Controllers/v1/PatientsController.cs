@@ -22,11 +22,21 @@ namespace backend.Controllers.v1
 
         [HttpGet]
         [Authorize(Roles = RoleCode.Doctor + "," + RoleCode.Nurse + "," + RoleCode.Reception)]
-        public async Task<ActionResult<IEnumerable<PatientResponse>>> GetPatients(
+        public async Task<ActionResult<PatientListResponse>> GetPatients(
+            [FromQuery] string? search,
+            [FromQuery] bool? active,
+            [FromQuery(Name = "insurer_code")] string? insurerCode,
+            [FromQuery] int? page,
+            [FromQuery(Name = "page_size")] int? pageSize,
             CancellationToken cancellationToken)
         {
-            Result<IEnumerable<PatientResponse>> result =
-                await _patientService.GetPatientsAsync(cancellationToken);
+            Result<PatientListResponse> result = await _patientService.GetPatientsAsync(
+                search,
+                active,
+                insurerCode,
+                page,
+                pageSize,
+                cancellationToken);
             return this.ToActionResult(result);
         }
 

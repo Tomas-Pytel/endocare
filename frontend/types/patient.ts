@@ -40,3 +40,8 @@ export interface Patient {
   active: boolean;
   created_at: string;
 }
+
+export interface PatientListResponse {
+  items: Patient[];
+  total_count: number;
+}

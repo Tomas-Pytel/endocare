@@ -1,5 +1,19 @@
 import { ApiError, apiGet, apiSend } from "@/lib/api";
-import type { ConsentScope, InsurerCode, Patient, PatientAddress } from "@/types/patient";
+import type {
+  ConsentScope,
+  InsurerCode,
+  Patient,
+  PatientAddress,
+  PatientListResponse,
+} from "@/types/patient";
+
+export interface PatientListQuery {
+  search?: string;
+  active?: boolean;
+  insurerCode?: InsurerCode;
+  page?: number;
+  pageSize?: number;
+}
 
 export interface PatientRequest {
   given_name: string;
@@ -17,8 +31,31 @@ export interface CreatePatientRequest extends PatientRequest {
   consent_scopes: ConsentScope[];
 }
 
-export async function getPatients(): Promise<Patient[]> {
-  return apiGet<Patient[]>("/api/v1/patients");
+export async function getPatients(
+  query: PatientListQuery = {},
+): Promise<PatientListResponse> {
+  const params = new URLSearchParams();
+  const search = query.search?.trim();
+  if (search) {
+    params.set("search", search);
+  }
+  if (query.active !== undefined) {
+    params.set("active", String(query.active));
+  }
+  if (query.insurerCode !== undefined) {
+    params.set("insurer_code", query.insurerCode);
+  }
+  if (query.page !== undefined) {
+    params.set("page", String(query.page));
+  }
+  if (query.pageSize !== undefined) {
+    params.set("page_size", String(query.pageSize));
+  }
+
+  const searchParams = params.toString();
+  return apiGet<PatientListResponse>(
+    `/api/v1/patients${searchParams ? `?${searchParams}` : ""}`,
+  );
 }
 
 export async function getPatient(id: number): Promise<Patient> {
