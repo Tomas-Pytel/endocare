@@ -6,6 +6,7 @@ import { Doctor } from "@/types/user";
 interface WaitingRoomHeaderProps {
   isDoctor: boolean;
   doctors: Doctor[];
+  currentDoctorId: number;
   selectedDoctorId: number | "all";
   onDoctorSelect: (id: number | "all") => void;
 }
@@ -13,6 +14,7 @@ interface WaitingRoomHeaderProps {
 export const WaitingRoomHeader = ({
   isDoctor,
   doctors,
+  currentDoctorId,
   selectedDoctorId,
   onDoctorSelect,
 }: WaitingRoomHeaderProps) => {
@@ -46,20 +48,34 @@ export const WaitingRoomHeader = ({
           >
             Všetci lekári
           </button>
-          {doctors.map((doc) => (
+          {isDoctor ? (
             <button
-              key={doc.id}
               type="button"
-              onClick={() => onDoctorSelect(doc.id)}
+              onClick={() => onDoctorSelect(currentDoctorId)}
               className={`px-2.5 py-1 text-xs font-medium rounded transition-colors cursor-pointer ${
-                selectedDoctorId === doc.id
+                selectedDoctorId === currentDoctorId
                   ? "bg-white text-primary shadow-xs"
                   : "text-muted hover:text-foreground"
               }`}
             >
-              MUDr. {doc.family_name}
+              Moji pacienti
             </button>
-          ))}
+          ) : (
+            doctors.map((doc) => (
+              <button
+                key={doc.id}
+                type="button"
+                onClick={() => onDoctorSelect(doc.id)}
+                className={`px-2.5 py-1 text-xs font-medium rounded transition-colors cursor-pointer ${
+                  selectedDoctorId === doc.id
+                    ? "bg-white text-primary shadow-xs"
+                    : "text-muted hover:text-foreground"
+                }`}
+              >
+                MUDr. {doc.family_name}
+              </button>
+            ))
+          )}
         </div>
       </div>
     </div>

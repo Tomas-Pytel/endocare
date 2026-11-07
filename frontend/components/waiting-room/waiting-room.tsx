@@ -203,6 +203,7 @@ export const WaitingRoom = () => {
         <WaitingRoomHeader
           isDoctor={isDoctor}
           doctors={doctors}
+          currentDoctorId={Number(sessionUser.id)}
           selectedDoctorId={selectedDoctorId}
           onDoctorSelect={setSelectedDoctorId}
         />
