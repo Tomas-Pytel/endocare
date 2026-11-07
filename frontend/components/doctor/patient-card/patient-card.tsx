@@ -41,6 +41,7 @@ export const PatientCard = () => {
   } | null>(null);
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [searchQuery, setSearchQuery] = useState("");
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const currentSearch = usePatientSearch(searchQuery);
 
   useEffect(() => {
@@ -152,15 +153,22 @@ export const PatientCard = () => {
         <input
           type="text"
           value={searchQuery}
+          onFocus={() => setIsDropdownOpen(true)}
+          onBlur={() => setIsDropdownOpen(false)}
           onChange={(event) => {
             setSearchQuery(event.target.value);
+            setIsDropdownOpen(true);
           }}
           placeholder="Vyhľadať pacienta (meno, rodné číslo, telefón…)"
           aria-label="Vyhľadať pacienta"
           className="w-full pl-9 pr-3 py-2 text-xs rounded-md border border-border bg-white focus:outline-hidden focus:ring-2 focus:ring-[#0F766E]/40"
         />
-        {trimmedSearchQuery.length >= PATIENT_SEARCH_MIN_LENGTH && (
-          <div className="absolute z-10 mt-1 w-full overflow-hidden rounded-md border border-border bg-white shadow-lg">
+        {isDropdownOpen &&
+          trimmedSearchQuery.length >= PATIENT_SEARCH_MIN_LENGTH && (
+          <div
+            className="absolute z-10 mt-1 w-full overflow-hidden rounded-md border border-border bg-white shadow-lg"
+            onMouseDown={(event) => event.preventDefault()}
+          >
             {currentSearch === null ? (
               <p className="px-3 py-2 text-xs text-muted">Hľadám…</p>
             ) : currentSearch.error ? (
@@ -183,6 +191,7 @@ export const PatientCard = () => {
                             `/pacient-karta?patientId=${item.id}`,
                           );
                           setSearchQuery("");
+                          setIsDropdownOpen(false);
                         }}
                         className="w-full px-3 py-2 text-left text-xs text-foreground hover:bg-background"
                       >

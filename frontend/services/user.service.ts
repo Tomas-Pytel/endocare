@@ -1,6 +1,11 @@
-import { ApiError, apiGet, apiSend } from "@/lib/api";
+import { apiGet, apiSend, handleWrite } from "@/lib/api";
 import type { AppUser, Doctor } from "@/types/user";
 import type { RoleCode } from "@/types/auth";
+
+const userWriteErrorMessages = {
+  404: "Používateľ sa nenašiel.",
+  409: "Používateľ s touto e-mailovou adresou už existuje.",
+};
 
 export interface UserRequest {
   email: string;
@@ -28,33 +33,12 @@ export async function getDoctors(): Promise<Doctor[]> {
   return apiGet<Doctor[]>("/api/v1/users/doctors");
 }
 
-function translateWriteError(error: unknown): never {
-  if (!(error instanceof ApiError)) {
-    throw error;
-  }
-
-  const messages: Record<number, string> = {
-    400: "Skontrolujte zadané údaje.",
-    403: "Na túto akciu nemáte oprávnenie.",
-    404: "Používateľ sa nenašiel.",
-    409: "Používateľ s touto e-mailovou adresou už existuje.",
-  };
-  throw new Error(messages[error.status] ?? "Akciu sa nepodarilo vykonať.");
-}
-
-async function handleWrite<T>(request: Promise<T>): Promise<T> {
-  try {
-    return await request;
-  } catch (error) {
-    translateWriteError(error);
-  }
-}
-
 export function createUser(
   data: UserRequest,
 ): Promise<CreateUserResponse> {
   return handleWrite(
     apiSend<CreateUserResponse>("POST", "/api/v1/users", data),
+    userWriteErrorMessages,
   );
 }
 
@@ -62,7 +46,10 @@ export function updateUser(
   id: number,
   data: UserRequest,
 ): Promise<AppUser> {
-  return handleWrite(apiSend<AppUser>("PUT", `/api/v1/users/${id}`, data));
+  return handleWrite(
+    apiSend<AppUser>("PUT", `/api/v1/users/${id}`, data),
+    userWriteErrorMessages,
+  );
 }
 
 export function setUserStatus(
@@ -71,6 +58,7 @@ export function setUserStatus(
 ): Promise<AppUser> {
   return handleWrite(
     apiSend<AppUser>("PUT", `/api/v1/users/${id}/status`, { status }),
+    userWriteErrorMessages,
   );
 }
 
@@ -80,6 +68,7 @@ export async function resetUserPassword(id: number): Promise<string> {
       "POST",
       `/api/v1/users/${id}/reset-password`,
     ),
+    userWriteErrorMessages,
   );
   return response.new_password;
 }

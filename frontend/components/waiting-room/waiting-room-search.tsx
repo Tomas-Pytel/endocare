@@ -17,10 +17,12 @@ export const WaitingRoomSearch = ({
   onOpenAddModal,
 }: WaitingRoomSearchProps) => {
   const [searchQuery, setSearchQuery] = useState("");
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const currentSearch = usePatientSearch(searchQuery, true);
 
   const handleSelect = (patient: Patient) => {
     setSearchQuery("");
+    setIsDropdownOpen(false);
     onOpenAddModal(patient);
   };
 
@@ -35,8 +37,11 @@ export const WaitingRoomSearch = ({
         <input
           type="text"
           value={searchQuery}
+          onFocus={() => setIsDropdownOpen(true)}
+          onBlur={() => setIsDropdownOpen(false)}
           onChange={(event) => {
             setSearchQuery(event.target.value);
+            setIsDropdownOpen(true);
           }}
           placeholder="Zadajte aspoň 2 znaky, napr. Kováčová, 850515..."
           className="w-full pl-9 pr-3 py-2 text-xs rounded-md border border-border bg-white focus:outline-hidden focus:ring-2 focus:ring-[#0F766E]/40 focus:border-primary"
@@ -44,8 +49,12 @@ export const WaitingRoomSearch = ({
       </div>
 
       {/* Search Results Dropdown */}
-      {searchQuery.trim().length >= PATIENT_SEARCH_MIN_LENGTH && (
-        <div className="absolute left-0 mt-1 max-w-xl w-full bg-white rounded-lg shadow-xl border border-border py-1 z-40">
+      {isDropdownOpen &&
+        searchQuery.trim().length >= PATIENT_SEARCH_MIN_LENGTH && (
+        <div
+          className="absolute left-0 mt-1 max-w-xl w-full bg-white rounded-lg shadow-xl border border-border py-1 z-40"
+          onMouseDown={(event) => event.preventDefault()}
+        >
           {currentSearch === null ? (
             <p className="px-3 py-2 text-xs text-muted">Hľadám…</p>
           ) : currentSearch.error ? (

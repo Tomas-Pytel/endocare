@@ -5,6 +5,17 @@ import { AppointmentStatus } from "@/types/appointment";
 import { ObservationInterpretation } from "@/types/observation";
 import { ClinicalDocument, PatientMedicationRequest } from "@/types/clinical-document";
 
+export function pluralize(
+  count: number,
+  one: string,
+  few: string,
+  many: string,
+): string {
+  if (count === 1) return one;
+  if (count >= 2 && count <= 4) return few;
+  return many;
+}
+
 export function getAppointmentStatusLabel(
   status: AppointmentStatus,
 ): string {

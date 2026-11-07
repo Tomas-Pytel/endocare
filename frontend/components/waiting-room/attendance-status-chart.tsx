@@ -110,8 +110,7 @@ export const AttendanceStatusChart = ({
                   variant="body2"
                   sx={{ fontWeight: 700, color: "#9F1239", fontSize: "0.8rem" }}
                 >
-                  Pacienti, ktorí dnes neprišli: {noShowCount}{" "}
-                  {noShowCount === 1 ? "pacient" : "pacienti"}
+                  Počet pacientov, ktorí dnes neprišli: {noShowCount}
                 </Typography>
               </Box>
               <Typography
