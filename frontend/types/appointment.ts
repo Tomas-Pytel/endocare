@@ -1,3 +1,5 @@
+import type { PatientSummary } from "@/types/patient";
+
 export type AppointmentStatus =
   | "booked"
   | "arrived"
@@ -8,6 +10,7 @@ export type AppointmentStatus =
 export interface Appointment {
   id: number;
   patient_id: number;
+  patient: PatientSummary;
   slot_id: number;
   doctor_id: number;
   booked_by_id: number;

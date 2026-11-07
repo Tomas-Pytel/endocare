@@ -18,6 +18,13 @@ export interface PatientAddress {
   country: string | null;
 }
 
+export interface PatientSummary {
+  given_name: string;
+  family_name: string;
+  birth_number: string | null;
+  birth_date: string;
+}
+
 export interface Patient {
   id: number;
   birth_number: string | null;

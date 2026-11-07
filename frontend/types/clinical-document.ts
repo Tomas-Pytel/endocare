@@ -1,3 +1,5 @@
+import type { PatientSummary } from "@/types/patient";
+
 export interface ClinicalDocumentUsg {
   right_lobe_vol_ml: number | null;
   left_lobe_vol_ml: number | null;
@@ -24,6 +26,7 @@ export interface ClinicalDocumentPrescription {
 export interface ClinicalDocument {
   id: number;
   patient_id: number;
+  patient: PatientSummary;
   encounter_id: number;
   author_id: number;
   author_name: string;

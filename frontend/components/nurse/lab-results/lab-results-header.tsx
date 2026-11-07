@@ -1,17 +1,14 @@
 import { ClipboardCheck } from "lucide-react";
-import type { Patient } from "@/types/patient";
 import type { LabOrder } from "@/types/lab-order";
 
 interface LabResultsHeaderProps {
   pendingOrders: LabOrder[];
-  patients: Patient[];
   activeOrderId?: number;
   onOrderChange: (orderId: number) => void;
 }
 
 export const LabResultsHeader = ({
   pendingOrders,
-  patients,
   activeOrderId,
   onOrderChange,
 }: LabResultsHeaderProps) => (
@@ -39,12 +36,9 @@ export const LabResultsHeader = ({
             className="text-xs rounded-md border border-border p-2 bg-white font-medium text-foreground focus:ring-2 focus:ring-[#0F766E]/40"
           >
             {pendingOrders.map((order) => {
-              const patient = patients.find(
-                (item) => item.id === order.patient_id,
-              );
               return (
                 <option key={order.id} value={order.id}>
-                  {patient?.family_name} {patient?.given_name} (Kód:{" "}
+                  {order.patient.family_name} {order.patient.given_name} (Kód:{" "}
                   {order.specimen_barcode || "-"})
                 </option>
               );

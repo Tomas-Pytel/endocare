@@ -1,13 +1,11 @@
 import React from "react";
 import { Barcode } from "lucide-react";
 import { formatDate, formatTime, maskRc } from "../../../utils/formatters";
-import type { Patient } from "@/types/patient";
 import type { ObservationCode } from "@/types/observation";
 import type { LabOrder } from "@/types/lab-order";
 
 interface LabOrdersTableProps {
   orders: LabOrder[];
-  patients: Patient[];
   labCodes: ObservationCode[];
   onCollect: (order: LabOrder) => void;
   onEnterResults: () => void;
@@ -15,7 +13,6 @@ interface LabOrdersTableProps {
 
 export const LabOrdersTable = ({
   orders,
-  patients,
   labCodes,
   onCollect,
   onEnterResults,
@@ -37,9 +34,6 @@ export const LabOrdersTable = ({
         </thead>
         <tbody className="divide-y divide-border">
           {orders.map((order) => {
-            const patient = patients.find(
-              (item) => item.id === order.patient_id,
-            );
             const orderCodes = labCodes.filter((code) =>
               order.code_ids.includes(code.id),
             );
@@ -61,11 +55,9 @@ export const LabOrdersTable = ({
                   </span>
                 </td>
                 <td className="py-3 px-4 font-semibold text-foreground">
-                  {patient
-                    ? `${patient.family_name} ${patient.given_name}`
-                    : "-"}
+                  {order.patient.family_name} {order.patient.given_name}
                   <div className="text-[11px] font-normal text-slate-400 font-mono">
-                    {maskRc(patient?.birth_number)}
+                    {maskRc(order.patient.birth_number)}
                   </div>
                 </td>
                 <td className="py-3 px-4">

@@ -1,9 +1,9 @@
 import React from "react";
 import { useState } from "react";
 import { FileDown, Printer, X } from "lucide-react";
-import type { Patient } from "@/types/patient";
 import type { ClinicalDocument } from "@/types/clinical-document";
 import type { Drug, ICD10 } from "@/types/reference-data";
+import { getPatient } from "@/services/patient.service";
 import { downloadDocumentPdf } from "@/utils/pdf-export";
 import { toast } from "sonner";
 import {
@@ -17,7 +17,6 @@ interface DocumentPreviewModalProps {
   onClose: () => void;
   icd10List: ICD10[];
   drugs: Drug[];
-  patient: Patient | undefined;
   authorName: string | null;
 }
 
@@ -26,15 +25,14 @@ export const DocumentPreviewModal = ({
   onClose,
   icd10List,
   drugs,
-  patient,
   authorName,
 }: DocumentPreviewModalProps) => {
   const [isExporting, setIsExporting] = useState(false);
 
   const handleDownloadPdf = async () => {
-    if (!patient) return;
     setIsExporting(true);
     try {
+      const patient = await getPatient(document.patient_id);
       await downloadDocumentPdf({
         patient,
         document,
@@ -66,8 +64,7 @@ export const DocumentPreviewModal = ({
             ID záznamu: #{document.id} · Verzia {document.version}
           </div>
           <div className="text-xs text-muted mt-0.5">
-            Pacient:{" "}
-            {patient ? `${patient.given_name} ${patient.family_name}` : "—"}
+            Pacient: {document.patient.given_name} {document.patient.family_name}
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -173,7 +170,7 @@ export const DocumentPreviewModal = ({
       </div>
 
       <div className="flex items-center justify-end gap-2 pt-4 border-t border-border mt-4">
-        {document.status === "final" && patient !== undefined && (
+        {document.status === "final" && (
           <button
             type="button"
             onClick={handleDownloadPdf}

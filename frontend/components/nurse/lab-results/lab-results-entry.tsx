@@ -2,13 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import type { Patient } from "@/types/patient";
 import type { ObservationCode, ReferenceRange } from "@/types/observation";
 import type { LabOrder } from "@/types/lab-order";
 import { LabResultsEmptyState } from "@/components/nurse/lab-results/lab-results-empty-state";
 import { LabResultsForm } from "@/components/nurse/lab-results/lab-results-form";
 import { LabResultsHeader } from "@/components/nurse/lab-results/lab-results-header";
-import { getPatients } from "@/services/patient.service";
 import {
   getActiveLabOrders,
   getObservationCodes,
@@ -19,7 +17,6 @@ import { toast } from "sonner";
 export const LabResultsEntry = () => {
   const router = useRouter();
   const [pendingOrders, setPendingOrders] = useState<LabOrder[]>([]);
-  const [patients, setPatients] = useState<Patient[]>([]);
   const [observationCodes, setObservationCodes] = useState<ObservationCode[]>(
     [],
   );
@@ -33,17 +30,15 @@ export const LabResultsEntry = () => {
     let isActive = true;
     void Promise.all([
       getActiveLabOrders(),
-      getPatients(),
       getObservationCodes(),
       getReferenceRanges(),
     ])
-      .then(([orders, loadedPatients, codes, ranges]) => {
+      .then(([orders, codes, ranges]) => {
         if (!isActive) return;
         const collectedOrders = orders.filter(
           (order) => order.collected_at !== null,
         );
         setPendingOrders(collectedOrders);
-        setPatients(loadedPatients);
         setObservationCodes(codes);
         setReferenceRanges(ranges);
         setSelectedOrderId((currentId) =>
@@ -72,9 +67,6 @@ export const LabResultsEntry = () => {
   const activeOrder =
     pendingOrders.find((order) => order.id === selectedOrderId) ||
     pendingOrders[0];
-  const activePatient = patients.find(
-    (patient) => patient.id === activeOrder?.patient_id,
-  );
 
   const handleResultsSaved = async () => {
     toast.success("Laboratórne výsledky boli uložené a validované.");
@@ -121,7 +113,6 @@ export const LabResultsEntry = () => {
     <div className="max-w-3xl mx-auto space-y-5">
       <LabResultsHeader
         pendingOrders={pendingOrders}
-        patients={patients}
         activeOrderId={activeOrder?.id}
         onOrderChange={setSelectedOrderId}
       />
@@ -134,7 +125,6 @@ export const LabResultsEntry = () => {
         <LabResultsForm
           key={activeOrder.id}
           order={activeOrder}
-          patient={activePatient}
           observationCodes={observationCodes}
           referenceRanges={referenceRanges}
           onSaved={handleResultsSaved}

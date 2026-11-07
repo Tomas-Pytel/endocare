@@ -4,14 +4,12 @@ import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { labOrderSchema, type LabOrderFormInput, type LabOrderFormValues } from "@/schemas/lab.schema";
 import { createLabOrder } from "@/services/lab-order.service";
-import type { Patient } from "@/types/patient";
 import type { Encounter } from "@/types/encounter";
 import type { ObservationCode } from "@/types/observation";
 import type { LabOrder } from "@/types/lab-order";
 import { maskRc } from "@/utils/formatters";
 
 interface NewLabOrderModalProps {
-  patients: Patient[];
   encounters: Encounter[];
   labCodes: ObservationCode[];
   onClose: () => void;
@@ -19,7 +17,6 @@ interface NewLabOrderModalProps {
 }
 
 export const NewLabOrderModal = ({
-  patients,
   encounters,
   labCodes,
   onClose,
@@ -115,20 +112,16 @@ export const NewLabOrderModal = ({
                   aria-invalid={!!errors.encounter_id}
                   className="w-full text-xs rounded-md border border-border p-2 bg-white focus:ring-2 focus:ring-[#0F766E]/40"
                 >
-                  {encounters.map((encounter) => {
-                    const patient = patients.find(
-                      (item) => item.id === encounter.patient_id,
-                    );
-                    return (
-                      <option key={encounter.id} value={encounter.id}>
-                        {patient?.family_name} {patient?.given_name} (
-                        {maskRc(patient?.birth_number)}) - Stav:{" "}
-                        {encounter.status === "in_progress"
-                          ? "Vo vyšetrení"
-                          : "Prítomný"}
-                      </option>
-                    );
-                  })}
+                  {encounters.map((encounter) => (
+                    <option key={encounter.id} value={encounter.id}>
+                      {encounter.patient.family_name}{" "}
+                      {encounter.patient.given_name} (
+                      {maskRc(encounter.patient.birth_number)}) - Stav:{" "}
+                      {encounter.status === "in_progress"
+                        ? "Vo vyšetrení"
+                        : "Prítomný"}
+                    </option>
+                  ))}
                 </select>
                 {errors.encounter_id && (
                   <p className="text-[11px] text-danger mt-1">
