@@ -116,6 +116,10 @@ export const PatientsView = () => {
           total_count: response.total_count,
           error: null,
         });
+        const lastPage = Math.max(1, Math.ceil(response.total_count / pageSize));
+        if (currentPage > lastPage) {
+          setCurrentPage(lastPage);
+        }
       })
       .catch(() => {
         if (!isActive) return;
