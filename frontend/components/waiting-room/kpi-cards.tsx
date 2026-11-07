@@ -6,6 +6,7 @@ import PersonOffIcon from "@mui/icons-material/PersonOff";
 import PeopleIcon from "@mui/icons-material/People";
 import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutlined";
 import { Appointment } from "@/types/appointment";
+import { pluralize } from "@/utils/formatters";
 
 interface KpiCardsProps {
   averageWaitTime: number;
@@ -96,7 +97,7 @@ export const KpiCards = ({
                 variant="body2"
                 sx={{ fontWeight: 600, color: "#64748B" }}
               >
-                minút
+                {pluralize(averageWaitTime, "minúta", "minúty", "minút")}
               </Typography>
             </Box>
 
@@ -117,7 +118,7 @@ export const KpiCards = ({
                 variant="caption"
                 sx={{ color: "#047857", fontWeight: 600, fontSize: "0.75rem" }}
               >
-                Optimum ambulancie: do 30 minút
+                Optimum ambulancie: do 20 minút
               </Typography>
             </Box>
           </Paper>
@@ -183,11 +184,7 @@ export const KpiCards = ({
                 variant="body2"
                 sx={{ fontWeight: 700, color: "#9F1239" }}
               >
-                {noShowCount === 1
-                  ? "pacient"
-                  : noShowCount >= 2 && noShowCount <= 4
-                    ? "pacienti"
-                    : "pacientov"}
+                {pluralize(noShowCount, "pacient", "pacienti", "pacientov")}
               </Typography>
             </Box>
 
@@ -368,7 +365,7 @@ export const KpiCards = ({
                 variant="body2"
                 sx={{ fontWeight: 600, color: "#166534" }}
               >
-                {finishedCount === 1 ? "pacient" : "pacientov"}
+                {pluralize(finishedCount, "pacient", "pacienti", "pacientov")}
               </Typography>
             </Box>
 

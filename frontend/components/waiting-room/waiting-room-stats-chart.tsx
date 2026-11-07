@@ -26,7 +26,7 @@ import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import { Doctor } from "@/types/user";
 import { Encounter } from "@/types/encounter";
 import { Appointment } from "@/types/appointment";
-import { formatTime } from "@/utils/formatters";
+import { formatTime, pluralize } from "@/utils/formatters";
 
 import { KpiCards } from "@/components/waiting-room/kpi-cards";
 import { WaitTimeBarChart } from "@/components/waiting-room/wait-time-bar-chart";
@@ -373,12 +373,13 @@ export const WaitingRoomStatsChart = ({
               <strong
                 style={{ textDecoration: "underline", fontFamily: "monospace" }}
               >
-                {averageWaitTime} minút
+                {averageWaitTime}{" "}
+                {pluralize(averageWaitTime, "minúta", "minúty", "minút")}
               </strong>
               .{" "}
               {noShowCount > 0 ? (
                 <>
-                  Dnes neprišiel{" "}
+                  Počet pacientov, ktorí dnes neprišli:{" "}
                   <strong
                     style={{
                       color: "#DC2626",
@@ -386,7 +387,7 @@ export const WaitingRoomStatsChart = ({
                       fontFamily: "monospace",
                     }}
                   >
-                    {noShowCount} pacient
+                    {noShowCount}
                   </strong>{" "}
                   (
                   {noShowAppointments

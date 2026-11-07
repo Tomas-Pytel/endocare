@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { KeyRound, ShieldCheck, UserPlus, X } from "lucide-react";
+import { ApiError } from "@/lib/api";
 import { AppUser } from "@/types/user";
 import {
   createUser,
@@ -54,8 +55,8 @@ export const UsersManagement = () => {
       .catch((error: unknown) => {
         if (!isActive) return;
         setLoadError(
-          error instanceof Error
-            ? error.message
+          error instanceof ApiError && error.status === 403
+            ? "Na zobrazenie používateľov nemáte oprávnenie."
             : "Nepodarilo sa načítať používateľov.",
         );
       })
