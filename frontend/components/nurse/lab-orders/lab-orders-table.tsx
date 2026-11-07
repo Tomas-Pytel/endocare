@@ -1,7 +1,9 @@
 import React from "react";
 import { Barcode } from "lucide-react";
 import { formatDate, formatTime, maskRc } from "../../../utils/formatters";
-import type { LabOrder, ObservationCode, Patient } from "@/types/common";
+import type { Patient } from "@/types/patient";
+import type { ObservationCode } from "@/types/observation";
+import type { LabOrder } from "@/types/lab-order";
 
 interface LabOrdersTableProps {
   orders: LabOrder[];

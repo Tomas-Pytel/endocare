@@ -2,7 +2,9 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ConsentScope, Doctor, Encounter, Patient } from "@/types/common";
+import { ConsentScope, Patient } from "@/types/patient";
+import { Doctor } from "@/types/user";
+import { Encounter } from "@/types/encounter";
 import { matchesPatientSearch } from "@/utils/formatters";
 import { ConfirmModal } from "@/components/common/confirm-modal";
 import { useSessionUser } from "@/components/common/auth-gate";

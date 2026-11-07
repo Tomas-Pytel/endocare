@@ -13,7 +13,7 @@ import {
   type PatientCardData,
 } from "@/services/patient-card.service";
 import { getPatients } from "@/services/patient.service";
-import type { Patient } from "@/types/common";
+import type { Patient } from "@/types/patient";
 import {
   formatDate,
   maskRc,
@@ -302,7 +302,6 @@ export const PatientCard = () => {
             observationCodes={data.observationCodes}
             icd10List={data.icd10List}
             drugs={data.drugs}
-            doctors={data.doctors}
           />
         </>
       )}

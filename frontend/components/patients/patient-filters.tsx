@@ -1,6 +1,6 @@
 "use client";
 
-import { InsurerCode } from "@/types/common";
+import { InsurerCode } from "@/types/patient";
 import { Search, UserPlus, Users } from "lucide-react";
 
 export type InsurerFilter = "all" | InsurerCode;

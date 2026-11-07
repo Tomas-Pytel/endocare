@@ -1,4 +1,6 @@
-import type { ClinicalDocument, Drug, ICD10, Patient } from "@/types/common";
+import type { Patient } from "@/types/patient";
+import type { ClinicalDocument } from "@/types/clinical-document";
+import type { Drug, ICD10 } from "@/types/reference-data";
 import {
   formatAddress,
   formatDate,

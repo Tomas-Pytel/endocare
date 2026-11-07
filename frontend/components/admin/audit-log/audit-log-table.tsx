@@ -1,7 +1,7 @@
 import React from "react";
 import { AlertTriangle, CheckCircle2, Eye, XCircle } from "lucide-react";
 import { formatDateTime, getRoleLabel } from "../../../utils/formatters";
-import type { AuditLogItem } from "@/types/auth";
+import type { AuditLogItem } from "@/types/audit-log";
 
 const auditDateTimeFormatter = new Intl.DateTimeFormat("sk-SK", {
   timeZone: "Europe/Bratislava",
@@ -70,10 +70,10 @@ export const AuditLogTable = ({ logs, onViewDetails }: AuditLogTableProps) => (
                     {formatAuditDateTime(log.occurred_at)}
                   </td>
                   <td className="py-3 px-4 font-medium text-foreground">
-                    {log.actor_name}
+                    {log.actor_name ?? "-"}
                   </td>
                   <td className="py-3 px-4 font-mono text-muted">
-                    {getRoleLabel(log.actor_role)}
+                    {log.actor_role ? getRoleLabel(log.actor_role) : "-"}
                   </td>
                   <td className="py-3 px-4">
                     <span className="font-mono font-bold text-slate-800 bg-slate-100 px-1.5 py-0.5 rounded text-[11px]">
@@ -81,7 +81,7 @@ export const AuditLogTable = ({ logs, onViewDetails }: AuditLogTableProps) => (
                     </span>
                   </td>
                   <td className="py-3 px-4 font-medium text-primary">
-                    {log.resource_type}
+                    {log.resource_type ?? "-"}
                   </td>
                   <td className="py-3 px-4 font-semibold text-foreground">
                     {log.patient_name ? (

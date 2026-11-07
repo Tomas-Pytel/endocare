@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import type { LabOrder, ObservationCode, Patient, ReferenceRange } from "@/types/common";
+import type { Patient } from "@/types/patient";
+import type { ObservationCode, ReferenceRange } from "@/types/observation";
+import type { LabOrder } from "@/types/lab-order";
 import { LabResultsEmptyState } from "@/components/nurse/lab-results/lab-results-empty-state";
 import { LabResultsForm } from "@/components/nurse/lab-results/lab-results-form";
 import { LabResultsHeader } from "@/components/nurse/lab-results/lab-results-header";

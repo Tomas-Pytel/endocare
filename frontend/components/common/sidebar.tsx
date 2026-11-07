@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { AppSection, NavItem } from "@/types/common";
+import { AppSection, NavItem } from "@/types/navigation";
 import { getNavItems } from "@/lib/auth/access";
 import { useSessionUser } from "@/components/common/auth-gate";
 

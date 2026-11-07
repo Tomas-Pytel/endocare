@@ -8,7 +8,8 @@ import {
   getAppointmentStatusLabel,
   maskRc,
 } from "@/utils/formatters";
-import type { Appointment, Patient, Slot } from "@/types/common";
+import type { Patient } from "@/types/patient";
+import type { Appointment, Slot } from "@/types/appointment";
 
 interface ActiveAppointment {
   appointment: Appointment;

@@ -4,7 +4,10 @@ import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { labOrderSchema, type LabOrderFormInput, type LabOrderFormValues } from "@/schemas/lab.schema";
 import { createLabOrder } from "@/services/lab-order.service";
-import type { Encounter, LabOrder, ObservationCode, Patient } from "@/types/common";
+import type { Patient } from "@/types/patient";
+import type { Encounter } from "@/types/encounter";
+import type { ObservationCode } from "@/types/observation";
+import type { LabOrder } from "@/types/lab-order";
 import { maskRc } from "@/utils/formatters";
 
 interface NewLabOrderModalProps {

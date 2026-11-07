@@ -33,17 +33,11 @@ import {
   type ExaminationFormValues,
 } from "@/schemas/clinical-document.schema";
 import { getLocalDateKey } from "@/utils/formatters";
-import type {
-  ClinicalDocument,
-  Drug,
-  Encounter,
-  ICD10,
-  ObservationCode,
-  Patient,
-  PatientCondition,
-  PatientMedicationRequest,
-  VitalObservation,
-} from "@/types/common";
+import type { Patient } from "@/types/patient";
+import type { Encounter } from "@/types/encounter";
+import type { ObservationCode, VitalObservation } from "@/types/observation";
+import type { ClinicalDocument, PatientCondition, PatientMedicationRequest } from "@/types/clinical-document";
+import type { Drug, ICD10 } from "@/types/reference-data";
 import { downloadDocumentPdf } from "@/utils/pdf-export";
 
 type ActiveExaminationData = {

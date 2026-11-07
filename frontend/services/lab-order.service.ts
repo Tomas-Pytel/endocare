@@ -1,8 +1,5 @@
-import type {
-  LabOrder,
-  LabOrderPriority,
-  ObservationCode,
-} from "@/types/common";
+import type { ObservationCode } from "@/types/observation";
+import type { LabOrder, LabOrderPriority } from "@/types/lab-order";
 import { apiGet, apiSend, handleWrite } from "@/lib/api";
 
 export interface CreateLabOrderInput {

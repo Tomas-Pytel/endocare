@@ -1,5 +1,5 @@
 import { apiGet, apiSend, handleWrite } from "@/lib/api";
-import type { VitalObservation } from "@/types/common";
+import type { VitalObservation } from "@/types/observation";
 
 export async function recordVitals(
   encounterId: number,

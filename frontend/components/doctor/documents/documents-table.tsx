@@ -1,5 +1,6 @@
 import { Eye } from "lucide-react";
-import type { ClinicalDocument, Patient } from "@/types/common";
+import type { Patient } from "@/types/patient";
+import type { ClinicalDocument } from "@/types/clinical-document";
 import {
   formatDate,
   formatTime,

@@ -1,6 +1,6 @@
 "use client";
 
-import { ConsentScope, Patient } from "@/types/common";
+import { ConsentScope, Patient } from "@/types/patient";
 import { formatDate } from "../../utils/formatters";
 import { CheckCircle, FileCheck, XCircle } from "lucide-react";
 

@@ -8,7 +8,7 @@ import {
   type AppointmentDetailsFormValues,
 } from "@/schemas/appointment.schema";
 import { updateAppointment } from "@/services/appointment.service";
-import type { Appointment } from "@/types/common";
+import type { Appointment } from "@/types/appointment";
 
 interface AppointmentEditFormProps {
   appointment: Appointment;

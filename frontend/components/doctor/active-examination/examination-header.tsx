@@ -9,7 +9,8 @@ import {
   Stethoscope,
 } from "lucide-react";
 import { formatDate } from "../../../utils/formatters";
-import type { Encounter, ClinicalDocument } from "@/types/common";
+import type { Encounter } from "@/types/encounter";
+import type { ClinicalDocument } from "@/types/clinical-document";
 
 interface ExaminationHeaderProps {
   doctorName: string;

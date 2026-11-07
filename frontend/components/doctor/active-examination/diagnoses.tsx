@@ -1,7 +1,7 @@
 "use client";
 
 import { Layers, Search, Trash2 } from "lucide-react";
-import type { ICD10 } from "@/types/common";
+import type { ICD10 } from "@/types/reference-data";
 
 interface DiagnosesProps {
   isLocked: boolean;

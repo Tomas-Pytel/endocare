@@ -1,5 +1,5 @@
 import { apiGet, apiSend, handleWrite } from "@/lib/api";
-import type { Appointment, Slot } from "@/types/common";
+import type { Appointment, Slot } from "@/types/appointment";
 import { toDayRange } from "@/utils/formatters";
 
 export async function getSlotsForDay(

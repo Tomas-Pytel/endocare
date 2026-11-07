@@ -1,5 +1,5 @@
 import { Edit, KeyRound, UserCheck, UserX } from "lucide-react";
-import { AppUser } from "@/types/common";
+import { AppUser } from "@/types/user";
 import { formatDateTime, getRoleLabel } from "../../../utils/formatters";
 
 interface UsersTableProps {

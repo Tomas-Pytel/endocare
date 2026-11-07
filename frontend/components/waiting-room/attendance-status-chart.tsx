@@ -10,7 +10,8 @@ import {
   PieLabelRenderProps,
 } from "recharts";
 import PersonOffIcon from "@mui/icons-material/PersonOff";
-import { Appointment, Patient } from "@/types/common";
+import { Patient } from "@/types/patient";
+import { Appointment } from "@/types/appointment";
 
 interface AttendanceStatusChartProps {
   waitingCount: number;

@@ -1,7 +1,7 @@
 "use client";
 
 import { Clock } from "lucide-react";
-import { Doctor } from "@/types/common";
+import { Doctor } from "@/types/user";
 
 interface WaitingRoomHeaderProps {
   isDoctor: boolean;

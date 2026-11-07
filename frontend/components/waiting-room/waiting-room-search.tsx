@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useMemo } from "react";
 import { Search } from "lucide-react";
-import { Patient } from "@/types/common";
+import { Patient } from "@/types/patient";
 import { formatDate, maskRc } from "@/utils/formatters";
 
 interface WaitingRoomSearchProps {

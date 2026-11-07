@@ -10,19 +10,12 @@ import {
   Layers,
   FlaskConical,
 } from "lucide-react";
-import type {
-  ClinicalDocument,
-  Doctor,
-  Drug,
-  Encounter,
-  ICD10,
-  LabOrder,
-  ObservationCode,
-  Patient,
-  PatientCondition,
-  PatientMedicationRequest,
-  VitalObservation,
-} from "@/types/common";
+import type { Patient } from "@/types/patient";
+import type { Encounter } from "@/types/encounter";
+import type { ObservationCode, VitalObservation } from "@/types/observation";
+import type { LabOrder } from "@/types/lab-order";
+import type { ClinicalDocument, PatientCondition, PatientMedicationRequest } from "@/types/clinical-document";
+import type { Drug, ICD10 } from "@/types/reference-data";
 import { downloadDocumentPdf } from "@/utils/pdf-export";
 import { toast } from "sonner";
 import {
@@ -69,7 +62,6 @@ interface PatientCardTabsProps {
   observationCodes: ObservationCode[];
   icd10List: ICD10[];
   drugs: Drug[];
-  doctors: Doctor[];
 }
 
 export const PatientCardTabs = ({
@@ -84,7 +76,6 @@ export const PatientCardTabs = ({
   observationCodes,
   icd10List,
   drugs,
-  doctors,
 }: PatientCardTabsProps) => {
   const [activeTab, setActiveTab] = useState<PatientCardTab>("visits");
   const [exportingDocId, setExportingDocId] = useState<number | null>(null);
@@ -457,15 +448,10 @@ export const PatientCardTabs = ({
                           onClick={async () => {
                             setExportingDocId(doc.id);
                             try {
-                              const author = doctors.find(
-                                (doctor) => doctor.id === doc.author_id,
-                              );
                               await downloadDocumentPdf({
                                 patient,
                                 document: doc,
-                                authorName: author
-                                  ? `${author.given_name} ${author.family_name}`
-                                  : null,
+                                authorName: doc.author_name,
                                 icd10List,
                                 drugs,
                               });

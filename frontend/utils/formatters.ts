@@ -1,14 +1,9 @@
 import { RoleCode } from "@/types/auth";
-import {
-  EncounterStatus,
-  InsurerCode,
-  ObservationInterpretation,
-  ClinicalDocument,
-  PatientAddress,
-  AppointmentStatus,
-  Patient,
-  PatientMedicationRequest,
-} from "@/types/common";
+import { InsurerCode, PatientAddress, Patient } from "@/types/patient";
+import { EncounterStatus } from "@/types/encounter";
+import { AppointmentStatus } from "@/types/appointment";
+import { ObservationInterpretation } from "@/types/observation";
+import { ClinicalDocument, PatientMedicationRequest } from "@/types/clinical-document";
 
 export function getAppointmentStatusLabel(
   status: AppointmentStatus,

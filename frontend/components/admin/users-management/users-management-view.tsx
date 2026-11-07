@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { KeyRound, ShieldCheck, UserPlus, X } from "lucide-react";
-import { AppUser } from "@/types/common";
+import { AppUser } from "@/types/user";
 import {
   createUser,
   getUsers,

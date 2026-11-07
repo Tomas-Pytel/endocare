@@ -193,6 +193,15 @@ namespace backend.Services
 
             if (encounter.DoctorId != GetUserId())
             {
+                AddAuditLog(
+                    AuditAction.Update,
+                    "encounter",
+                    encounter.Id,
+                    encounter.PatientId,
+                    new { operation = "start" },
+                    outcome: AuditOutcome.Denied);
+                await _context.SaveChangesAsync(cancellationToken);
+
                 return Result<EncounterResponse>.Forbidden();
             }
 
@@ -279,12 +288,13 @@ namespace backend.Services
             string resourceType,
             long? resourceId = null,
             long? patientId = null,
-            object? detail = null)
+            object? detail = null,
+            string outcome = AuditOutcome.Success)
         {
             var httpContext = _httpContextAccessor.HttpContext
                 ?? throw new InvalidOperationException("An HTTP context is required to create an audit log.");
 
-            _context.AddAuditLog(httpContext, action, resourceType, resourceId, patientId, detail);
+            _context.AddAuditLog(httpContext, action, resourceType, resourceId, patientId, detail, outcome: outcome);
         }
 
         private long GetUserId()

@@ -1,5 +1,5 @@
 import { Calendar as CalendarIcon } from "lucide-react";
-import type { Doctor } from "@/types/common";
+import type { Doctor } from "@/types/user";
 
 interface CalendarHeaderProps {
   doctors: Doctor[];

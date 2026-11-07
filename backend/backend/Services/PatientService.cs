@@ -175,7 +175,7 @@ namespace backend.Services
                 return Result.Conflict("A patient with this birth number already exists.");
             }
 
-            var changedFields = new Dictionary<string, object?>();
+            var changedFields = new List<string>();
             SetChangedField(changedFields, "birth_number", patient.BirthNumber, birthNumber,
                 value => patient.BirthNumber = value);
             SetChangedField(changedFields, "given_name", patient.GivenName, request.GivenName.Trim(),
@@ -202,7 +202,12 @@ namespace backend.Services
             {
                 patient.UpdatedAt = DateTimeOffset.UtcNow;
                 await _context.SaveChangesAsync(cancellationToken);
-                AddAuditLog(AuditAction.Update, "patient", patient.Id, patient.Id, changedFields);
+                AddAuditLog(
+                    AuditAction.Update,
+                    "patient",
+                    patient.Id,
+                    patient.Id,
+                    new { changed_fields = changedFields });
                 await _context.SaveChangesAsync(cancellationToken);
             }
 
@@ -436,7 +441,7 @@ namespace backend.Services
         }
 
         private static void SetChangedField<T>(
-            IDictionary<string, object?> changedFields,
+            IList<string> changedFields,
             string field,
             T oldValue,
             T newValue,
@@ -447,7 +452,7 @@ namespace backend.Services
                 return;
             }
 
-            changedFields[field] = new { old_value = oldValue, new_value = newValue };
+            changedFields.Add(field);
             apply(newValue);
         }
     }

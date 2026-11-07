@@ -1,5 +1,5 @@
 import { RoleCode } from "@/types/auth";
-import { AppSection } from "@/types/common";
+import { AppSection } from "@/types/navigation";
 
 export function getSectionTitle(section: AppSection, role: RoleCode): string {
   switch (section) {

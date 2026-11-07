@@ -1,4 +1,4 @@
-import type { Drug, ICD10 } from "@/types/common";
+import type { Drug, ICD10 } from "@/types/reference-data";
 import { apiGet } from "@/lib/api";
 
 export async function getICD10List(): Promise<ICD10[]> {

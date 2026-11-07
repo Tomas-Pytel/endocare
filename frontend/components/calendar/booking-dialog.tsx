@@ -5,7 +5,8 @@ import { Search, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { formatDate, formatTime, maskRc } from "@/utils/formatters";
-import type { Patient, Slot } from "@/types/common";
+import type { Patient } from "@/types/patient";
+import type { Slot } from "@/types/appointment";
 import {
   appointmentSchema,
   type AppointmentFormValues,
