@@ -47,6 +47,88 @@ namespace backend.Services
             string? outcome,
             CancellationToken cancellationToken)
         {
+            Result<IEnumerable<AuditLogResponse>> result = await LoadAuditLogsAsync(
+                from,
+                to,
+                actorUserId,
+                patientId,
+                action,
+                outcome,
+                1000,
+                cancellationToken);
+
+            if (!result.IsSuccess)
+            {
+                return result;
+            }
+
+            var httpContext = _httpContextAccessor.HttpContext
+                ?? throw new InvalidOperationException("An HTTP context is required to create an audit log.");
+
+            _context.AddAuditLog(httpContext, AuditAction.Read, "audit_log");
+            await _context.SaveChangesAsync(cancellationToken);
+
+            return result;
+        }
+
+        public async Task<Result<IEnumerable<AuditLogResponse>>> ExportAuditLogsAsync(
+            DateTimeOffset from,
+            DateTimeOffset to,
+            long? actorUserId,
+            long? patientId,
+            string? action,
+            string? outcome,
+            CancellationToken cancellationToken)
+        {
+            Result<IEnumerable<AuditLogResponse>> result = await LoadAuditLogsAsync(
+                from,
+                to,
+                actorUserId,
+                patientId,
+                action,
+                outcome,
+                null,
+                cancellationToken);
+
+            if (!result.IsSuccess)
+            {
+                return result;
+            }
+
+            var httpContext = _httpContextAccessor.HttpContext
+                ?? throw new InvalidOperationException("An HTTP context is required to create an audit log.");
+            var responses = result.Value.ToList();
+
+            _context.AddAuditLog(
+                httpContext,
+                AuditAction.Export,
+                "audit_log",
+                patientId: patientId,
+                detail: new
+                {
+                    count = responses.Count,
+                    from = from.ToUniversalTime(),
+                    to = to.ToUniversalTime(),
+                    actor_user_id = actorUserId,
+                    patient_id = patientId,
+                    action,
+                    outcome
+                });
+            await _context.SaveChangesAsync(cancellationToken);
+
+            return Result<IEnumerable<AuditLogResponse>>.Success(responses);
+        }
+
+        private async Task<Result<IEnumerable<AuditLogResponse>>> LoadAuditLogsAsync(
+            DateTimeOffset from,
+            DateTimeOffset to,
+            long? actorUserId,
+            long? patientId,
+            string? action,
+            string? outcome,
+            int? limit,
+            CancellationToken cancellationToken)
+        {
             from = from.ToUniversalTime();
             to = to.ToUniversalTime();
 
@@ -120,11 +202,13 @@ namespace backend.Services
                 query = query.Where(auditLog => auditLog.Outcome == outcome);
             }
 
-            var auditLogs = await query
+            var orderedQuery = query
                 .OrderByDescending(auditLog => auditLog.OccurredAt)
-                .ThenByDescending(auditLog => auditLog.Id)
-                .Take(1000)
-                .ToListAsync(cancellationToken);
+                .ThenByDescending(auditLog => auditLog.Id);
+            var auditLogsQuery = limit.HasValue
+                ? orderedQuery.Take(limit.Value)
+                : orderedQuery;
+            var auditLogs = await auditLogsQuery.ToListAsync(cancellationToken);
 
             List<AuditLogResponse> responses = auditLogs
                 .Select(auditLog => new AuditLogResponse(
@@ -144,12 +228,6 @@ namespace backend.Services
                         ? null
                         : JsonSerializer.Deserialize<JsonElement>(auditLog.Detail)))
                 .ToList();
-
-            var httpContext = _httpContextAccessor.HttpContext
-                ?? throw new InvalidOperationException("An HTTP context is required to create an audit log.");
-
-            _context.AddAuditLog(httpContext, AuditAction.Read, "audit_log");
-            await _context.SaveChangesAsync(cancellationToken);
 
             return Result<IEnumerable<AuditLogResponse>>.Success(responses);
         }

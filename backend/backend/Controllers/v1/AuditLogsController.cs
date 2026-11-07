@@ -40,5 +40,27 @@ namespace backend.Controllers.v1
                 cancellationToken);
             return this.ToActionResult(result);
         }
+
+        [HttpGet("export")]
+        [Authorize(Roles = RoleCode.Admin)]
+        public async Task<ActionResult<IEnumerable<AuditLogResponse>>> ExportAuditLogs(
+            [FromQuery] DateTimeOffset from,
+            [FromQuery] DateTimeOffset to,
+            [FromQuery(Name = "actor_user_id")] long? actorUserId,
+            [FromQuery(Name = "patient_id")] long? patientId,
+            [FromQuery] string? action,
+            [FromQuery] string? outcome,
+            CancellationToken cancellationToken)
+        {
+            Result<IEnumerable<AuditLogResponse>> result = await _auditLogService.ExportAuditLogsAsync(
+                from,
+                to,
+                actorUserId,
+                patientId,
+                action,
+                outcome,
+                cancellationToken);
+            return this.ToActionResult(result);
+        }
     }
 }

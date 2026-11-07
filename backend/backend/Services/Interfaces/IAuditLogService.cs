@@ -13,5 +13,14 @@ namespace backend.Services.Interfaces
             string? action,
             string? outcome,
             CancellationToken cancellationToken);
+
+        Task<Result<IEnumerable<AuditLogResponse>>> ExportAuditLogsAsync(
+            DateTimeOffset from,
+            DateTimeOffset to,
+            long? actorUserId,
+            long? patientId,
+            string? action,
+            string? outcome,
+            CancellationToken cancellationToken);
     }
 }
