@@ -1,4 +1,3 @@
-import { AuditLogItem } from "@/types/audit-log";
 import { Patient } from "@/types/patient";
 import { AppUser } from "@/types/user";
 import { Appointment, Slot } from "@/types/appointment";
@@ -206,46 +205,6 @@ export const appointments: Appointment[] = [
   },
 ];
 
-export const auditLogs: AuditLogItem[] = [
-  {
-    id: 3001,
-    occurred_at: "2026-10-15T08:15:00.000Z",
-    actor_user_id: signedUser.id,
-    actor_name: `${signedUser.given_name} ${signedUser.family_name}`,
-    actor_role: signedUser.role,
-    action: "LOGIN",
-    outcome: "SUCCESS",
-    resource_type: "Session",
-    detail: { method: "password" },
-  },
-  {
-    id: 3002,
-    occurred_at: "2026-10-15T08:42:00.000Z",
-    actor_user_id: users[1].id,
-    actor_name: `${users[1].given_name} ${users[1].family_name}`,
-    actor_role: users[1].role,
-    action: "READ",
-    outcome: "SUCCESS",
-    resource_type: "Patient",
-    patient_id: patients[0].id,
-    patient_name: `${patients[0].given_name} ${patients[0].family_name}`,
-    detail: { section: "patient_record" },
-  },
-  {
-    id: 3003,
-    occurred_at: "2026-10-15T09:10:00.000Z",
-    actor_user_id: users[2].id,
-    actor_name: `${users[2].given_name} ${users[2].family_name}`,
-    actor_role: users[2].role,
-    action: "UPDATE",
-    outcome: "SUCCESS",
-    resource_type: "Encounter",
-    patient_id: patients[1].id,
-    patient_name: `${patients[1].given_name} ${patients[1].family_name}`,
-    detail: { change: "vitals_recorded" },
-  },
-];
-
 export const labOrders: LabOrder[] = [
   {
     id: 5001,
@@ -435,7 +394,6 @@ export const drugs: Drug[] = [
 export const INITIAL_USERS: AppUser[] = users;
 export const INITIAL_PATIENTS: Patient[] = patients;
 export const INITIAL_APPOINTMENTS: Appointment[] = appointments;
-export const INITIAL_AUDIT_LOGS = auditLogs;
 export const INITIAL_LAB_ORDERS: LabOrder[] = labOrders;
 export const INITIAL_OBSERVATION_CODES: ObservationCode[] = observationCodes;
 export const INITIAL_REFERENCE_RANGES: ReferenceRange[] = referenceRanges;

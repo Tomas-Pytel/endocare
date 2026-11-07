@@ -1,21 +1,26 @@
 import React, { ReactNode } from "react";
 import { Download, History } from "lucide-react";
 import type { AppUser } from "@/types/user";
+import type { AuditOutcome, LogItemAction } from "@/types/audit-log";
 
 interface AuditLogToolbarProps {
   users: AppUser[];
   patients: { id: number; name: string }[];
-  search: string;
-  onSearchChange: (value: string) => void;
+  fromDate: string;
+  toDate: string;
+  onFromDateChange: (value: string) => void;
+  onToDateChange: (value: string) => void;
   userFilter: number | "all";
   onUserFilterChange: (value: number | "all") => void;
   selectedPatientId: number | "all";
   onPatientFilterChange: (value: number | "all") => void;
-  actionFilter: string;
-  onActionFilterChange: (value: string) => void;
-  outcomeFilter: string;
-  onOutcomeFilterChange: (value: string) => void;
+  actionFilter: LogItemAction | "all";
+  onActionFilterChange: (value: LogItemAction | "all") => void;
+  outcomeFilter: AuditOutcome | "all";
+  onOutcomeFilterChange: (value: AuditOutcome | "all") => void;
   onExport: () => void;
+  isExportDisabled: boolean;
+  isExporting: boolean;
 }
 
 const selectClassName =
@@ -37,8 +42,10 @@ const FilterField = ({
 export const AuditLogToolbar = ({
   users,
   patients,
-  search,
-  onSearchChange,
+  fromDate,
+  toDate,
+  onFromDateChange,
+  onToDateChange,
   userFilter,
   onUserFilterChange,
   selectedPatientId,
@@ -48,6 +55,8 @@ export const AuditLogToolbar = ({
   outcomeFilter,
   onOutcomeFilterChange,
   onExport,
+  isExportDisabled,
+  isExporting,
 }: AuditLogToolbarProps) => (
   <div className="bg-white rounded-lg border border-border p-4 shadow-xs">
     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -55,32 +64,42 @@ export const AuditLogToolbar = ({
         <div className="flex items-center gap-2">
           <History className="w-5 h-5 text-primary" />
           <h2 className="text-base font-bold text-foreground">
-            Bezpečnostný audit log (Audit Trail)
+            Bezpečnostný audit log
           </h2>
         </div>
         <p className="text-xs text-muted mt-0.5">
-          Nemenný append-only záznam udalostí v zmysle IEC 81001-5-1, GDPR a
-          zákona 153/2013 Z. z.
+          Nemenný append-only zoznam udalostí.
         </p>
       </div>
 
       <button
         type="button"
         onClick={onExport}
-        className="px-3.5 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-border rounded-md text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
+        disabled={isExportDisabled}
+        className="px-3.5 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-border rounded-md text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
       >
         <Download className="w-4 h-4 text-slate-500" />
-        <span>Exportovať audit log (JSON)</span>
+        <span>
+          {isExporting ? "Exportujem…" : "Exportovať audit log (JSON)"}
+        </span>
       </button>
     </div>
 
-    <div className="mt-4 pt-3 border-t border-border grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-3 text-xs">
-      <FilterField label="Fulltext filter:">
+    <div className="mt-4 pt-3 border-t border-border grid grid-cols-1 sm:grid-cols-2 md:grid-cols-6 gap-3 text-xs">
+      <FilterField label="Od:">
         <input
-          type="text"
-          value={search}
-          onChange={(event) => onSearchChange(event.target.value)}
-          placeholder="Hľadať..."
+          type="date"
+          value={fromDate}
+          onChange={(event) => onFromDateChange(event.target.value)}
+          className={selectClassName}
+        />
+      </FilterField>
+
+      <FilterField label="Do:">
+        <input
+          type="date"
+          value={toDate}
+          onChange={(event) => onToDateChange(event.target.value)}
           className={selectClassName}
         />
       </FilterField>
@@ -126,7 +145,9 @@ export const AuditLogToolbar = ({
       <FilterField label="Akcia:">
         <select
           value={actionFilter}
-          onChange={(event) => onActionFilterChange(event.target.value)}
+          onChange={(event) =>
+            onActionFilterChange(event.target.value as LogItemAction | "all")
+          }
           className={selectClassName}
         >
           <option value="all">Všetky akcie</option>
@@ -142,7 +163,9 @@ export const AuditLogToolbar = ({
       <FilterField label="Výsledok:">
         <select
           value={outcomeFilter}
-          onChange={(event) => onOutcomeFilterChange(event.target.value)}
+          onChange={(event) =>
+            onOutcomeFilterChange(event.target.value as AuditOutcome | "all")
+          }
           className={selectClassName}
         >
           <option value="all">Všetky stavy</option>

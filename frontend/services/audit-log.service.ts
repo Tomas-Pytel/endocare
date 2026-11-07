@@ -1,23 +1,47 @@
-import { auditLogs as initialAuditLogs } from "@/mock/data";
-import type { AuditLogItem } from "@/types/audit-log";
+import { apiGet } from "@/lib/api";
+import type {
+  AuditLogItem,
+  AuditOutcome,
+  LogItemAction,
+} from "@/types/audit-log";
 
-export type NewAuditLogItem = Omit<AuditLogItem, "id" | "occurred_at">;
-
-let auditLogs = [...initialAuditLogs];
-
-export async function getAuditLogs(): Promise<AuditLogItem[]> {
-  return [...auditLogs];
+export interface AuditLogFilters {
+  from: string;
+  to: string;
+  actorUserId?: number;
+  patientId?: number;
+  action?: LogItemAction;
+  outcome?: AuditOutcome;
 }
 
-export async function addAuditLog(
-  logData: NewAuditLogItem,
-): Promise<AuditLogItem> {
-  const newLog: AuditLogItem = {
-    ...logData,
-    id: Math.max(...auditLogs.map((log) => log.id), 0) + 1,
-    occurred_at: new Date().toISOString(),
-  };
+function toAuditLogQuery(filters: AuditLogFilters): string {
+  const query = new URLSearchParams({ from: filters.from, to: filters.to });
+  if (filters.actorUserId !== undefined) {
+    query.set("actor_user_id", String(filters.actorUserId));
+  }
+  if (filters.patientId !== undefined) {
+    query.set("patient_id", String(filters.patientId));
+  }
+  if (filters.action !== undefined) {
+    query.set("action", filters.action);
+  }
+  if (filters.outcome !== undefined) {
+    query.set("outcome", filters.outcome);
+  }
 
-  auditLogs = [newLog, ...auditLogs];
-  return newLog;
+  return query.toString();
+}
+
+export function getAuditLogs(
+  filters: AuditLogFilters,
+): Promise<AuditLogItem[]> {
+  return apiGet<AuditLogItem[]>(`/api/v1/audit-logs?${toAuditLogQuery(filters)}`);
+}
+
+export function exportAuditLogs(
+  filters: AuditLogFilters,
+): Promise<AuditLogItem[]> {
+  return apiGet<AuditLogItem[]>(
+    `/api/v1/audit-logs/export?${toAuditLogQuery(filters)}`,
+  );
 }

@@ -1,7 +1,6 @@
 import { ApiError, apiGet, apiSend } from "@/lib/api";
 import type { AppUser, Doctor } from "@/types/user";
 import type { RoleCode } from "@/types/auth";
-import { signedUser } from "@/mock/data";
 
 export interface UserRequest {
   email: string;
@@ -27,10 +26,6 @@ export async function getUsers(): Promise<AppUser[]> {
 
 export async function getDoctors(): Promise<Doctor[]> {
   return apiGet<Doctor[]>("/api/v1/users/doctors");
-}
-
-export async function getCurrentUser(): Promise<AppUser> {
-  return signedUser;
 }
 
 function translateWriteError(error: unknown): never {

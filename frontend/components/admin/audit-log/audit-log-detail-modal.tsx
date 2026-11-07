@@ -39,7 +39,7 @@ export const AuditLogDetailModal = ({
           </div>
           <div>
             <span className="text-slate-400 block text-[10px]">Aktér:</span>
-            <span className="text-slate-800">{item.actor_name}</span>
+            <span className="text-slate-800">{item.actor_name ?? "-"}</span>
           </div>
           <div>
             <span className="text-slate-400 block text-[10px]">Akcia:</span>
@@ -49,7 +49,25 @@ export const AuditLogDetailModal = ({
             <span className="text-slate-400 block text-[10px]">
               Prostriedok:
             </span>
-            <span className="text-slate-800">{item.resource_type}</span>
+            <span className="text-slate-800">{item.resource_type ?? "-"}</span>
+          </div>
+          <div>
+            <span className="text-slate-400 block text-[10px]">Výsledok:</span>
+            <span className="text-slate-800">{item.outcome}</span>
+          </div>
+          <div>
+            <span className="text-slate-400 block text-[10px]">Pacient:</span>
+            <span className="text-slate-800">{item.patient_name ?? "-"}</span>
+          </div>
+          <div>
+            <span className="text-slate-400 block text-[10px]">
+              ID záznamu:
+            </span>
+            <span className="text-slate-800">{item.resource_id ?? "-"}</span>
+          </div>
+          <div>
+            <span className="text-slate-400 block text-[10px]">IP adresa:</span>
+            <span className="text-slate-800">{item.ip_address ?? "-"}</span>
           </div>
         </div>
 
@@ -58,7 +76,9 @@ export const AuditLogDetailModal = ({
             Metadáta udalosti (detail):
           </label>
           <pre className="p-3 bg-slate-900 text-slate-100 rounded-md font-mono text-[11px] overflow-x-auto">
-            {JSON.stringify(item.detail, null, 2)}
+            {item.detail === null
+              ? "-"
+              : JSON.stringify(item.detail, null, 2)}
           </pre>
         </div>
       </div>

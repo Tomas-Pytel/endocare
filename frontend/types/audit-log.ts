@@ -9,16 +9,20 @@ export type LogItemAction =
   | "LOGIN_FAILED"
   | "EXPORT";
 
+export type AuditOutcome = "SUCCESS" | "DENIED" | "ERROR";
+
 export interface AuditLogItem {
   id: number;
   occurred_at: string;
-  actor_user_id: number;
-  actor_name: string;
-  actor_role: RoleCode;
+  actor_user_id: number | null;
+  actor_name: string | null;
+  actor_role: RoleCode | null;
   action: LogItemAction;
-  outcome: "SUCCESS" | "DENIED" | "ERROR";
-  resource_type: string;
-  patient_id?: number;
-  patient_name?: string;
-  detail: Record<string, unknown>;
+  outcome: AuditOutcome;
+  resource_type: string | null;
+  resource_id: number | null;
+  patient_id: number | null;
+  patient_name: string | null;
+  ip_address: string | null;
+  detail: Record<string, unknown> | null;
 }
