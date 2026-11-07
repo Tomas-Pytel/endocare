@@ -2,24 +2,19 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Search, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { formatDate, formatTime, maskRc } from "@/utils/formatters";
-import type { Patient } from "@/types/patient";
 import type { Slot } from "@/types/appointment";
 import {
   appointmentSchema,
   type AppointmentFormValues,
 } from "@/schemas/appointment.schema";
 import { createAppointment } from "@/services/appointment.service";
-import { getPatients } from "@/services/patient.service";
-
-interface PatientSearchState {
-  key: string;
-  items: Patient[];
-  total_count: number;
-  error: string | null;
-}
+import {
+  PATIENT_SEARCH_MIN_LENGTH,
+  usePatientSearch,
+} from "@/hooks/use-patient-search";
 
 interface BookingDialogProps {
   slot: Slot;
@@ -35,10 +30,7 @@ export function BookingDialog({
   onBooked,
 }: BookingDialogProps) {
   const [patientSearch, setPatientSearch] = useState("");
-  const [debouncedSearch, setDebouncedSearch] = useState("");
-  const [searchState, setSearchState] = useState<PatientSearchState | null>(
-    null,
-  );
+  const currentSearch = usePatientSearch(patientSearch, true);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const {
     control,
@@ -51,46 +43,6 @@ export function BookingDialog({
     defaultValues: { patient_id: 0, reason: "", note: "" },
   });
   const selectedPatientId = useWatch({ control, name: "patient_id" });
-
-  useEffect(() => {
-    const handler = setTimeout(() => {
-      setDebouncedSearch(patientSearch.trim());
-    }, 300);
-    return () => clearTimeout(handler);
-  }, [patientSearch]);
-
-  useEffect(() => {
-    if (debouncedSearch.length < 2) return;
-
-    let isActive = true;
-
-    void getPatients({ search: debouncedSearch, active: true, pageSize: 10 })
-      .then((response) => {
-        if (!isActive) return;
-        setSearchState({
-          key: debouncedSearch,
-          items: response.items,
-          total_count: response.total_count,
-          error: null,
-        });
-      })
-      .catch(() => {
-        if (!isActive) return;
-        setSearchState({
-          key: debouncedSearch,
-          items: [],
-          total_count: 0,
-          error: "Pacientov sa nepodarilo vyhľadať.",
-        });
-      });
-
-    return () => {
-      isActive = false;
-    };
-  }, [debouncedSearch]);
-
-  const currentSearch =
-    searchState?.key === debouncedSearch ? searchState : null;
 
   const onSubmit = async ({
     patient_id,
@@ -167,8 +119,6 @@ export function BookingDialog({
                 type="text"
                 value={patientSearch}
                 onChange={(event) => {
-                  setSearchState(null);
-                  setDebouncedSearch("");
                   setPatientSearch(event.target.value);
                   if (selectedPatientId !== 0) {
                     setValue("patient_id", 0);
@@ -179,7 +129,7 @@ export function BookingDialog({
               />
             </div>
 
-            {patientSearch.trim().length >= 2 && (
+            {patientSearch.trim().length >= PATIENT_SEARCH_MIN_LENGTH && (
               <div className="mt-1 border border-border rounded-md max-h-36 overflow-y-auto divide-y divide-border bg-white">
                 {currentSearch === null ? (
                   <p className="p-2 text-xs text-muted">Hľadám…</p>

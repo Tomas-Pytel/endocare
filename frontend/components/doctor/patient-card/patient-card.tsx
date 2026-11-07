@@ -12,16 +12,11 @@ import {
   getPatientCardData,
   type PatientCardData,
 } from "@/services/patient-card.service";
-import { getPatients } from "@/services/patient.service";
-import type { Patient } from "@/types/patient";
+import {
+  PATIENT_SEARCH_MIN_LENGTH,
+  usePatientSearch,
+} from "@/hooks/use-patient-search";
 import { formatDate, maskRc } from "@/utils/formatters";
-
-interface PatientSearchState {
-  key: string;
-  items: Patient[];
-  total_count: number;
-  error: string | null;
-}
 
 export const PatientCard = () => {
   const router = useRouter();
@@ -46,10 +41,7 @@ export const PatientCard = () => {
   } | null>(null);
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [searchQuery, setSearchQuery] = useState("");
-  const [debouncedSearch, setDebouncedSearch] = useState("");
-  const [searchState, setSearchState] = useState<PatientSearchState | null>(
-    null,
-  );
+  const currentSearch = usePatientSearch(searchQuery);
 
   useEffect(() => {
     if (patientId === null) return;
@@ -89,43 +81,6 @@ export const PatientCard = () => {
     };
   }, [patientId, loadAttempt]);
 
-  useEffect(() => {
-    const handler = setTimeout(() => {
-      setDebouncedSearch(searchQuery.trim());
-    }, 300);
-    return () => clearTimeout(handler);
-  }, [searchQuery]);
-
-  useEffect(() => {
-    if (debouncedSearch.length < 2) return;
-
-    let isActive = true;
-
-    void getPatients({ search: debouncedSearch, pageSize: 10 })
-      .then((response) => {
-        if (!isActive) return;
-        setSearchState({
-          key: debouncedSearch,
-          items: response.items,
-          total_count: response.total_count,
-          error: null,
-        });
-      })
-      .catch(() => {
-        if (!isActive) return;
-        setSearchState({
-          key: debouncedSearch,
-          items: [],
-          total_count: 0,
-          error: "Pacientov sa nepodarilo vyhľadať.",
-        });
-      });
-
-    return () => {
-      isActive = false;
-    };
-  }, [debouncedSearch]);
-
   const isPatientDataCurrent =
     patientId === null ||
     (patientId === loadedPatientId && loadAttempt === loadedPatientAttempt);
@@ -142,8 +97,6 @@ export const PatientCard = () => {
   const loadError = patientDataLoadError;
   const showRetryButton = currentPatientDataError?.retryable ?? false;
   const trimmedSearchQuery = searchQuery.trim();
-  const currentSearch =
-    searchState?.key === debouncedSearch ? searchState : null;
   const patientConditions = useMemo(
     () =>
       data?.conditions.filter(
@@ -200,15 +153,13 @@ export const PatientCard = () => {
           type="text"
           value={searchQuery}
           onChange={(event) => {
-            setSearchState(null);
-            setDebouncedSearch("");
             setSearchQuery(event.target.value);
           }}
           placeholder="Vyhľadať pacienta (meno, rodné číslo, telefón…)"
           aria-label="Vyhľadať pacienta"
           className="w-full pl-9 pr-3 py-2 text-xs rounded-md border border-border bg-white focus:outline-hidden focus:ring-2 focus:ring-[#0F766E]/40"
         />
-        {trimmedSearchQuery.length >= 2 && (
+        {trimmedSearchQuery.length >= PATIENT_SEARCH_MIN_LENGTH && (
           <div className="absolute z-10 mt-1 w-full overflow-hidden rounded-md border border-border bg-white shadow-lg">
             {currentSearch === null ? (
               <p className="px-3 py-2 text-xs text-muted">Hľadám…</p>

@@ -1,17 +1,13 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Search } from "lucide-react";
-import { getPatients } from "@/services/patient.service";
+import {
+  PATIENT_SEARCH_MIN_LENGTH,
+  usePatientSearch,
+} from "@/hooks/use-patient-search";
 import type { Patient } from "@/types/patient";
 import { formatDate, maskRc } from "@/utils/formatters";
-
-interface PatientSearchState {
-  key: string;
-  items: Patient[];
-  total_count: number;
-  error: string | null;
-}
 
 interface WaitingRoomSearchProps {
   onOpenAddModal: (patient: Patient) => void;
@@ -21,50 +17,7 @@ export const WaitingRoomSearch = ({
   onOpenAddModal,
 }: WaitingRoomSearchProps) => {
   const [searchQuery, setSearchQuery] = useState("");
-  const [debouncedSearch, setDebouncedSearch] = useState("");
-  const [searchState, setSearchState] = useState<PatientSearchState | null>(
-    null,
-  );
-
-  useEffect(() => {
-    const handler = setTimeout(() => {
-      setDebouncedSearch(searchQuery.trim());
-    }, 300);
-    return () => clearTimeout(handler);
-  }, [searchQuery]);
-
-  useEffect(() => {
-    if (debouncedSearch.length < 2) return;
-
-    let isActive = true;
-
-    void getPatients({ search: debouncedSearch, active: true, pageSize: 10 })
-      .then((response) => {
-        if (!isActive) return;
-        setSearchState({
-          key: debouncedSearch,
-          items: response.items,
-          total_count: response.total_count,
-          error: null,
-        });
-      })
-      .catch(() => {
-        if (!isActive) return;
-        setSearchState({
-          key: debouncedSearch,
-          items: [],
-          total_count: 0,
-          error: "Pacientov sa nepodarilo vyhľadať.",
-        });
-      });
-
-    return () => {
-      isActive = false;
-    };
-  }, [debouncedSearch]);
-
-  const currentSearch =
-    searchState?.key === debouncedSearch ? searchState : null;
+  const currentSearch = usePatientSearch(searchQuery, true);
 
   const handleSelect = (patient: Patient) => {
     setSearchQuery("");
@@ -83,8 +36,6 @@ export const WaitingRoomSearch = ({
           type="text"
           value={searchQuery}
           onChange={(event) => {
-            setSearchState(null);
-            setDebouncedSearch("");
             setSearchQuery(event.target.value);
           }}
           placeholder="Zadajte aspoň 2 znaky, napr. Kováčová, 850515..."
@@ -93,7 +44,7 @@ export const WaitingRoomSearch = ({
       </div>
 
       {/* Search Results Dropdown */}
-      {searchQuery.trim().length >= 2 && (
+      {searchQuery.trim().length >= PATIENT_SEARCH_MIN_LENGTH && (
         <div className="absolute left-0 mt-1 max-w-xl w-full bg-white rounded-lg shadow-xl border border-border py-1 z-40">
           {currentSearch === null ? (
             <p className="px-3 py-2 text-xs text-muted">Hľadám…</p>
