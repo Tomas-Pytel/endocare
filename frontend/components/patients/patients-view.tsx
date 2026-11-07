@@ -47,6 +47,8 @@ export const PatientsView = () => {
   const [actionError, setActionError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const isDoctor = sessionUser.role === "DOCTOR";
+  const canOpenPatientCard =
+    sessionUser.role === "DOCTOR" || sessionUser.role === "NURSE";
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [insurerFilter, setInsurerFilter] = useState<InsurerFilter>("all");
@@ -339,6 +341,7 @@ export const PatientsView = () => {
         currentPage={currentPage}
         totalPages={totalPages}
         isDoctor={isDoctor}
+        canOpenPatientCard={canOpenPatientCard}
         onPageChange={setCurrentPage}
         onOpenDetail={openDetail}
         onEdit={openEditModal}

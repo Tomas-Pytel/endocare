@@ -20,7 +20,7 @@ namespace backend.Controllers.v1
         }
 
         [HttpGet("clinical-documents")]
-        [Authorize(Roles = RoleCode.Doctor)]
+        [Authorize(Roles = RoleCode.Doctor + "," + RoleCode.Nurse)]
         public async Task<ActionResult<IReadOnlyList<ClinicalDocumentResponse>>> GetClinicalDocuments(
             [FromQuery(Name = "encounter_id")] long? encounterId,
             [FromQuery(Name = "patient_id")] long? patientId,
@@ -73,7 +73,7 @@ namespace backend.Controllers.v1
         }
 
         [HttpGet("patients/{id:long}/conditions")]
-        [Authorize(Roles = RoleCode.Doctor)]
+        [Authorize(Roles = RoleCode.Doctor + "," + RoleCode.Nurse)]
         public async Task<ActionResult<IReadOnlyList<ConditionResponse>>> GetPatientConditions(
             long id,
             CancellationToken cancellationToken)
@@ -84,7 +84,7 @@ namespace backend.Controllers.v1
         }
 
         [HttpGet("patients/{id:long}/medication-requests")]
-        [Authorize(Roles = RoleCode.Doctor)]
+        [Authorize(Roles = RoleCode.Doctor + "," + RoleCode.Nurse)]
         public async Task<ActionResult<IReadOnlyList<MedicationRequestResponse>>> GetPatientMedicationRequests(
             long id,
             CancellationToken cancellationToken)
