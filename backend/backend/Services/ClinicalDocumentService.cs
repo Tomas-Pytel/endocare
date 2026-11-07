@@ -63,7 +63,9 @@ namespace backend.Services
                 }
             }
 
-            IQueryable<ClinicalDocument> documentsQuery = _context.ClinicalDocuments.AsNoTracking();
+            IQueryable<ClinicalDocument> documentsQuery = _context.ClinicalDocuments
+                .AsNoTracking()
+                .Include(document => document.Author);
             if (encounterId.HasValue)
             {
                 documentsQuery = documentsQuery.Where(document => document.EncounterId == encounterId.Value);
@@ -91,7 +93,9 @@ namespace backend.Services
             await _context.SaveChangesAsync(cancellationToken);
 
             return Result<IReadOnlyList<ClinicalDocumentResponse>>.Success(
-                documents.Select(ToResponse).ToArray());
+                documents.Select(document => ToResponse(
+                    document,
+                    document.Author!.GivenName + " " + document.Author.FamilyName)).ToArray());
         }
 
         public async Task<Result<ClinicalDocumentResponse>> CreateAmendmentAsync(
@@ -195,7 +199,10 @@ namespace backend.Services
             await _context.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
 
-            return Result<ClinicalDocumentResponse>.Success(ToResponse(amendedDocument));
+            return Result<ClinicalDocumentResponse>.Success(
+                ToResponse(
+                    amendedDocument,
+                    await GetUserFullNameAsync(amendedDocument.AuthorId, cancellationToken)));
         }
 
         public async Task<Result<ClinicalDocumentResponse>> SaveDraftAsync(
@@ -276,7 +283,8 @@ namespace backend.Services
             await _context.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
 
-            return Result<ClinicalDocumentResponse>.Success(ToResponse(document));
+            return Result<ClinicalDocumentResponse>.Success(
+                ToResponse(document, await GetUserFullNameAsync(document.AuthorId, cancellationToken)));
         }
 
         public async Task<Result<ClinicalDocumentResponse>> FinishEncounterAsync(
@@ -480,7 +488,8 @@ namespace backend.Services
             await _context.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
 
-            return Result<ClinicalDocumentResponse>.Success(ToResponse(document));
+            return Result<ClinicalDocumentResponse>.Success(
+                ToResponse(document, await GetUserFullNameAsync(document.AuthorId, cancellationToken)));
         }
 
         public async Task<Result<IReadOnlyList<ConditionResponse>>> GetPatientConditionsAsync(
@@ -717,7 +726,20 @@ namespace backend.Services
             return Result<T>.Invalid(new ValidationError(identifier, errorMessage));
         }
 
-        private static ClinicalDocumentResponse ToResponse(ClinicalDocument document)
+        private async Task<string> GetUserFullNameAsync(
+            long userId,
+            CancellationToken cancellationToken)
+        {
+            return await _context.Users
+                .AsNoTracking()
+                .Where(user => user.Id == userId)
+                .Select(user => user.GivenName + " " + user.FamilyName)
+                .SingleAsync(cancellationToken);
+        }
+
+        private static ClinicalDocumentResponse ToResponse(
+            ClinicalDocument document,
+            string authorName)
         {
             StoredClinicalDocument storedDocument =
                 JsonSerializer.Deserialize<StoredClinicalDocument>(document.Content, JsonOptions)
@@ -735,6 +757,7 @@ namespace backend.Services
                 document.PatientId,
                 document.EncounterId,
                 document.AuthorId,
+                authorName,
                 document.PreviousId,
                 document.Status,
                 content,

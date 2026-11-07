@@ -35,6 +35,7 @@ namespace backend.Dtos
         long PatientId,
         long EncounterId,
         long AuthorId,
+        string AuthorName,
         long? PreviousId,
         string Status,
         ClinicalDocumentContentDto Content,
