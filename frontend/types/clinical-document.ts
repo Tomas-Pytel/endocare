@@ -26,6 +26,7 @@ export interface ClinicalDocument {
   patient_id: number;
   encounter_id: number;
   author_id: number;
+  author_name: string;
   previous_id: number | null;
   status: "draft" | "final";
   content: ClinicalDocumentContent;

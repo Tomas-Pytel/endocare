@@ -11,7 +11,6 @@ import {
   FlaskConical,
 } from "lucide-react";
 import type { Patient } from "@/types/patient";
-import type { Doctor } from "@/types/user";
 import type { Encounter } from "@/types/encounter";
 import type { ObservationCode, VitalObservation } from "@/types/observation";
 import type { LabOrder } from "@/types/lab-order";
@@ -63,7 +62,6 @@ interface PatientCardTabsProps {
   observationCodes: ObservationCode[];
   icd10List: ICD10[];
   drugs: Drug[];
-  doctors: Doctor[];
 }
 
 export const PatientCardTabs = ({
@@ -78,7 +76,6 @@ export const PatientCardTabs = ({
   observationCodes,
   icd10List,
   drugs,
-  doctors,
 }: PatientCardTabsProps) => {
   const [activeTab, setActiveTab] = useState<PatientCardTab>("visits");
   const [exportingDocId, setExportingDocId] = useState<number | null>(null);
@@ -451,15 +448,10 @@ export const PatientCardTabs = ({
                           onClick={async () => {
                             setExportingDocId(doc.id);
                             try {
-                              const author = doctors.find(
-                                (doctor) => doctor.id === doc.author_id,
-                              );
                               await downloadDocumentPdf({
                                 patient,
                                 document: doc,
-                                authorName: author
-                                  ? `${author.given_name} ${author.family_name}`
-                                  : null,
+                                authorName: doc.author_name,
                                 icd10List,
                                 drugs,
                               });

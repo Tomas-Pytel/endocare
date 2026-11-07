@@ -302,7 +302,6 @@ export const PatientCard = () => {
             observationCodes={data.observationCodes}
             icd10List={data.icd10List}
             drugs={data.drugs}
-            doctors={data.doctors}
           />
         </>
       )}
