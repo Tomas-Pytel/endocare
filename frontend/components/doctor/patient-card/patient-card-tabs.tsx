@@ -9,6 +9,8 @@ import {
   Calendar,
   Layers,
   FlaskConical,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 import type { Patient } from "@/types/patient";
 import type { Encounter } from "@/types/encounter";
@@ -50,6 +52,8 @@ const patientCardTabs: {
   { id: "docs", label: "Lekárske správy", icon: FileText },
 ];
 
+const PRESCRIPTIONS_PAGE_SIZE = 10;
+
 interface PatientCardTabsProps {
   patient: Patient;
   patientEncounters: Encounter[];
@@ -79,6 +83,19 @@ export const PatientCardTabs = ({
 }: PatientCardTabsProps) => {
   const [activeTab, setActiveTab] = useState<PatientCardTab>("visits");
   const [exportingDocId, setExportingDocId] = useState<number | null>(null);
+  const [prescriptionsPage, setPrescriptionsPage] = useState(1);
+  const prescriptionsTotalPages = Math.max(
+    1,
+    Math.ceil(patientPresc.length / PRESCRIPTIONS_PAGE_SIZE),
+  );
+  const currentPrescriptionsPage = Math.min(
+    Math.max(prescriptionsPage, 1),
+    prescriptionsTotalPages,
+  );
+  const visiblePrescriptions = patientPresc.slice(
+    (currentPrescriptionsPage - 1) * PRESCRIPTIONS_PAGE_SIZE,
+    currentPrescriptionsPage * PRESCRIPTIONS_PAGE_SIZE,
+  );
   const repeatedIds = new Set(
     patientPresc
       .map((prescription) => prescription.previous_request_id)
@@ -376,7 +393,7 @@ export const PatientCardTabs = ({
                 Pacient nemá žiadne predpisy.
               </div>
             ) : (
-              patientPresc.map((pr) => {
+              visiblePrescriptions.map((pr) => {
                 const statusBadge = getMedicationStatusBadge(pr.status);
                 const drug = drugs.find((item) => item.id === pr.drug_id);
                 return (
@@ -419,6 +436,53 @@ export const PatientCardTabs = ({
                   </div>
                 );
               })
+            )}
+            {patientPresc.length > PRESCRIPTIONS_PAGE_SIZE && (
+              <div className="p-3 border-t border-border flex items-center justify-between text-xs text-muted">
+                <div>
+                  Strana{" "}
+                  <span className="font-semibold text-foreground">
+                    {currentPrescriptionsPage}
+                  </span>{" "}
+                  z{" "}
+                  <span className="font-semibold text-foreground">
+                    {prescriptionsTotalPages}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={currentPrescriptionsPage <= 1}
+                    onClick={() =>
+                      setPrescriptionsPage(
+                        Math.max(1, currentPrescriptionsPage - 1),
+                      )
+                    }
+                    className="p-1.5 border border-border rounded disabled:opacity-40 hover:bg-background cursor-pointer"
+                    aria-label="Predchádzajúca strana predpisov"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    disabled={
+                      currentPrescriptionsPage >= prescriptionsTotalPages
+                    }
+                    onClick={() =>
+                      setPrescriptionsPage(
+                        Math.min(
+                          prescriptionsTotalPages,
+                          currentPrescriptionsPage + 1,
+                        ),
+                      )
+                    }
+                    className="p-1.5 border border-border rounded disabled:opacity-40 hover:bg-background cursor-pointer"
+                    aria-label="Nasledujúca strana predpisov"
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
             )}
           </div>
         )}
