@@ -48,7 +48,13 @@ namespace backend.Services
 
             List<EncounterResponse> encounters = await query
                 .OrderBy(encounter => encounter.ArrivedAt)
-                .Select(encounter => ToResponse(encounter))
+                .Select(encounter => ToResponse(
+                    encounter,
+                    new PatientSummaryResponse(
+                        encounter.Patient!.GivenName,
+                        encounter.Patient.FamilyName,
+                        encounter.Patient.BirthNumber,
+                        encounter.Patient.BirthDate)))
                 .ToListAsync(cancellationToken);
 
             AddAuditLog(AuditAction.Read, "encounter");
@@ -72,7 +78,13 @@ namespace backend.Services
                 .AsNoTracking()
                 .Where(encounter => encounter.PatientId == patientId)
                 .OrderByDescending(encounter => encounter.ArrivedAt)
-                .Select(encounter => ToResponse(encounter))
+                .Select(encounter => ToResponse(
+                    encounter,
+                    new PatientSummaryResponse(
+                        encounter.Patient!.GivenName,
+                        encounter.Patient.FamilyName,
+                        encounter.Patient.BirthNumber,
+                        encounter.Patient.BirthDate)))
                 .ToListAsync(cancellationToken);
 
             AddAuditLog(AuditAction.Read, "encounter", patientId: patientId);
@@ -177,7 +189,12 @@ namespace backend.Services
 
             await _context.SaveChangesAsync(cancellationToken);
 
-            return Result<EncounterResponse>.Success(ToResponse(encounter));
+            return Result<EncounterResponse>.Success(
+                ToResponse(encounter, new PatientSummaryResponse(
+                    patient.GivenName,
+                    patient.FamilyName,
+                    patient.BirthNumber,
+                    patient.BirthDate)));
         }
 
         public async Task<Result<EncounterResponse>> StartEncounterAsync(
@@ -185,6 +202,7 @@ namespace backend.Services
             CancellationToken cancellationToken)
         {
             Encounter? encounter = await _context.Encounters
+                .Include(candidate => candidate.Patient)
                 .FirstOrDefaultAsync(candidate => candidate.Id == id, cancellationToken);
             if (encounter is null)
             {
@@ -222,7 +240,12 @@ namespace backend.Services
                 new { status = encounter.Status });
             await _context.SaveChangesAsync(cancellationToken);
 
-            return Result<EncounterResponse>.Success(ToResponse(encounter));
+            return Result<EncounterResponse>.Success(
+                ToResponse(encounter, new PatientSummaryResponse(
+                    encounter.Patient!.GivenName,
+                    encounter.Patient.FamilyName,
+                    encounter.Patient.BirthNumber,
+                    encounter.Patient.BirthDate)));
         }
 
         public async Task<Result<EncounterResponse>> CancelEncounterAsync(
@@ -230,6 +253,7 @@ namespace backend.Services
             CancellationToken cancellationToken)
         {
             Encounter? encounter = await _context.Encounters
+                .Include(candidate => candidate.Patient)
                 .FirstOrDefaultAsync(candidate => candidate.Id == id, cancellationToken);
             if (encounter is null)
             {
@@ -280,7 +304,12 @@ namespace backend.Services
 
             await _context.SaveChangesAsync(cancellationToken);
 
-            return Result<EncounterResponse>.Success(ToResponse(encounter));
+            return Result<EncounterResponse>.Success(
+                ToResponse(encounter, new PatientSummaryResponse(
+                    encounter.Patient!.GivenName,
+                    encounter.Patient.FamilyName,
+                    encounter.Patient.BirthNumber,
+                    encounter.Patient.BirthDate)));
         }
 
         private void AddAuditLog(
@@ -318,11 +347,14 @@ namespace backend.Services
             return Result<T>.Invalid(new ValidationError(identifier, errorMessage));
         }
 
-        private static EncounterResponse ToResponse(Encounter encounter)
+        private static EncounterResponse ToResponse(
+            Encounter encounter,
+            PatientSummaryResponse patient)
         {
             return new EncounterResponse(
                 encounter.Id,
                 encounter.PatientId,
+                patient,
                 encounter.AppointmentId,
                 encounter.DoctorId,
                 encounter.NurseId,

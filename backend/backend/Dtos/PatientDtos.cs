@@ -6,6 +6,12 @@ namespace backend.Dtos
 
     public record PatientConsentResponse(string Scope, DateTimeOffset GrantedAt);
 
+    public record PatientSummaryResponse(
+        string GivenName,
+        string FamilyName,
+        string? BirthNumber,
+        DateOnly BirthDate);
+
     public record PatientResponse(
         long Id,
         string? BirthNumber,

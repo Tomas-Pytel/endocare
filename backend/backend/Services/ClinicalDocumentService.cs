@@ -65,7 +65,8 @@ namespace backend.Services
 
             IQueryable<ClinicalDocument> documentsQuery = _context.ClinicalDocuments
                 .AsNoTracking()
-                .Include(document => document.Author);
+                .Include(document => document.Author)
+                .Include(document => document.Patient);
             if (encounterId.HasValue)
             {
                 documentsQuery = documentsQuery.Where(document => document.EncounterId == encounterId.Value);
@@ -95,7 +96,12 @@ namespace backend.Services
             return Result<IReadOnlyList<ClinicalDocumentResponse>>.Success(
                 documents.Select(document => ToResponse(
                     document,
-                    document.Author!.GivenName + " " + document.Author.FamilyName)).ToArray());
+                    document.Author!.GivenName + " " + document.Author.FamilyName,
+                    new PatientSummaryResponse(
+                        document.Patient!.GivenName,
+                        document.Patient.FamilyName,
+                        document.Patient.BirthNumber,
+                        document.Patient.BirthDate))).ToArray());
         }
 
         public async Task<Result<ClinicalDocumentResponse>> CreateAmendmentAsync(
@@ -202,7 +208,8 @@ namespace backend.Services
             return Result<ClinicalDocumentResponse>.Success(
                 ToResponse(
                     amendedDocument,
-                    await GetUserFullNameAsync(amendedDocument.AuthorId, cancellationToken)));
+                    await GetUserFullNameAsync(amendedDocument.AuthorId, cancellationToken),
+                    await GetPatientSummaryAsync(amendedDocument.PatientId, cancellationToken)));
         }
 
         public async Task<Result<ClinicalDocumentResponse>> SaveDraftAsync(
@@ -284,7 +291,10 @@ namespace backend.Services
             await transaction.CommitAsync(cancellationToken);
 
             return Result<ClinicalDocumentResponse>.Success(
-                ToResponse(document, await GetUserFullNameAsync(document.AuthorId, cancellationToken)));
+                ToResponse(
+                    document,
+                    await GetUserFullNameAsync(document.AuthorId, cancellationToken),
+                    await GetPatientSummaryAsync(document.PatientId, cancellationToken)));
         }
 
         public async Task<Result<ClinicalDocumentResponse>> FinishEncounterAsync(
@@ -489,7 +499,10 @@ namespace backend.Services
             await transaction.CommitAsync(cancellationToken);
 
             return Result<ClinicalDocumentResponse>.Success(
-                ToResponse(document, await GetUserFullNameAsync(document.AuthorId, cancellationToken)));
+                ToResponse(
+                    document,
+                    await GetUserFullNameAsync(document.AuthorId, cancellationToken),
+                    await GetPatientSummaryAsync(document.PatientId, cancellationToken)));
         }
 
         public async Task<Result<IReadOnlyList<ConditionResponse>>> GetPatientConditionsAsync(
@@ -737,9 +750,25 @@ namespace backend.Services
                 .SingleAsync(cancellationToken);
         }
 
+        private async Task<PatientSummaryResponse> GetPatientSummaryAsync(
+            long patientId,
+            CancellationToken cancellationToken)
+        {
+            return await _context.Patients
+                .AsNoTracking()
+                .Where(patient => patient.Id == patientId)
+                .Select(patient => new PatientSummaryResponse(
+                    patient.GivenName,
+                    patient.FamilyName,
+                    patient.BirthNumber,
+                    patient.BirthDate))
+                .SingleAsync(cancellationToken);
+        }
+
         private static ClinicalDocumentResponse ToResponse(
             ClinicalDocument document,
-            string authorName)
+            string authorName,
+            PatientSummaryResponse patient)
         {
             StoredClinicalDocument storedDocument =
                 JsonSerializer.Deserialize<StoredClinicalDocument>(document.Content, JsonOptions)
@@ -755,6 +784,7 @@ namespace backend.Services
             return new ClinicalDocumentResponse(
                 document.Id,
                 document.PatientId,
+                patient,
                 document.EncounterId,
                 document.AuthorId,
                 authorName,

@@ -12,6 +12,7 @@ namespace backend.Dtos
     public record AppointmentResponse(
         long Id,
         long PatientId,
+        PatientSummaryResponse Patient,
         long SlotId,
         long DoctorId,
         long BookedById,
