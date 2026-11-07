@@ -10,7 +10,6 @@ import {
   PieLabelRenderProps,
 } from "recharts";
 import PersonOffIcon from "@mui/icons-material/PersonOff";
-import { Patient } from "@/types/patient";
 import { Appointment } from "@/types/appointment";
 
 interface AttendanceStatusChartProps {
@@ -20,7 +19,6 @@ interface AttendanceStatusChartProps {
   noShowCount: number;
   averageWaitTime: number;
   noShowAppointments: Appointment[];
-  patients: Patient[];
 }
 
 export const AttendanceStatusChart = ({
@@ -30,7 +28,6 @@ export const AttendanceStatusChart = ({
   noShowCount,
   averageWaitTime,
   noShowAppointments,
-  patients,
 }: AttendanceStatusChartProps) => {
   const statusPieData = [
     { name: "V čakárni", value: waitingCount, color: "#2563EB" },
@@ -123,14 +120,10 @@ export const AttendanceStatusChart = ({
               >
                 {noShowAppointments.length > 0
                   ? noShowAppointments
-                      .map((appointment) => {
-                        const patient = patients.find(
-                          (p) => p.id === appointment.patient_id,
-                        );
-                        return patient
-                          ? `${patient.family_name} ${patient.given_name}`
-                          : "Neznámy pacient";
-                      })
+                      .map(
+                        (appointment) =>
+                          `${appointment.patient.family_name} ${appointment.patient.given_name}`,
+                      )
                       .join(", ")
                   : "Všetci objednaní pacienti prišli."}
               </Typography>

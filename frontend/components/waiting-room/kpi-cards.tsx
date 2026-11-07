@@ -5,7 +5,6 @@ import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import PersonOffIcon from "@mui/icons-material/PersonOff";
 import PeopleIcon from "@mui/icons-material/People";
 import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutlined";
-import { Patient } from "@/types/patient";
 import { Appointment } from "@/types/appointment";
 
 interface KpiCardsProps {
@@ -14,7 +13,6 @@ interface KpiCardsProps {
   inProgressCount: number;
   finishedCount: number;
   noShowCount: number;
-  patients: Patient[];
   noShowAppointments: Appointment[];
   totalPlanned: number;
 }
@@ -25,7 +23,6 @@ export const KpiCards = ({
   inProgressCount,
   finishedCount,
   noShowCount,
-  patients,
   noShowAppointments,
   totalPlanned,
 }: KpiCardsProps) => {
@@ -208,9 +205,7 @@ export const KpiCards = ({
             >
               {noShowCount > 0 ? (
                 <span>
-                  {patients.find(
-                    (p) => p.id === noShowAppointments[0]?.patient_id,
-                  )?.family_name || "Neznámy pacient"}
+                  {noShowAppointments[0].patient.family_name}
                   {noShowAppointments.length > 1 &&
                     ` +${noShowAppointments.length - 1} ďalší`}
                 </span>

@@ -23,7 +23,6 @@ import ExpandLessIcon from "@mui/icons-material/ExpandLess";
 import SpeedIcon from "@mui/icons-material/Speed";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 
-import { Patient } from "@/types/patient";
 import { Doctor } from "@/types/user";
 import { Encounter } from "@/types/encounter";
 import { Appointment } from "@/types/appointment";
@@ -37,7 +36,6 @@ import { AttendanceStatusChart } from "@/components/waiting-room/attendance-stat
 interface WaitingRoomStatsChartProps {
   encounters: Encounter[];
   appointments: Appointment[];
-  patients: Patient[];
   doctors: Doctor[];
   selectedDoctorId?: number | "all";
 }
@@ -45,7 +43,6 @@ interface WaitingRoomStatsChartProps {
 export const WaitingRoomStatsChart = ({
   encounters,
   appointments,
-  patients,
   selectedDoctorId = "all",
 }: WaitingRoomStatsChartProps) => {
   const [activeTab, setActiveTab] = useState<"bars" | "trend" | "status">(
@@ -81,7 +78,7 @@ export const WaitingRoomStatsChart = ({
   const patientWaitStats = useMemo(() => {
     return relevantEncounters
       .map((enc) => {
-        const patient = patients.find((p) => p.id === enc.patient_id);
+        const patient = enc.patient;
         const arrivalTime = new Date(enc.arrived_at).getTime();
 
         let waitMinutes = 0;
@@ -101,16 +98,12 @@ export const WaitingRoomStatsChart = ({
           isWaitingNow = true;
         }
 
-        const nameShort = patient
-          ? `${patient.family_name} ${patient.given_name.charAt(0)}.`
-          : `Pacient #${enc.patient_id}`;
+        const nameShort = `${patient.family_name} ${patient.given_name.charAt(0)}.`;
 
         return {
           id: enc.id,
           name: nameShort,
-          fullName: patient
-            ? `${patient.family_name} ${patient.given_name}`
-            : `Pacient #${enc.patient_id}`,
+          fullName: `${patient.family_name} ${patient.given_name}`,
           arrivedTimeStr: formatTime(enc.arrived_at),
           arrivalHour: new Date(enc.arrived_at).getHours(),
           startTimeStr: enc.started_at
@@ -123,7 +116,7 @@ export const WaitingRoomStatsChart = ({
         };
       })
       .sort((a, b) => a.waitMinutes - b.waitMinutes);
-  }, [relevantEncounters, patients, nowTime]);
+  }, [relevantEncounters, nowTime]);
 
   const hourlyData = useMemo(() => {
     const hourlyStats = new Map<
@@ -350,7 +343,6 @@ export const WaitingRoomStatsChart = ({
         inProgressCount={inProgressCount}
         finishedCount={finishedCount}
         noShowCount={noShowCount}
-        patients={patients}
         noShowAppointments={noShowAppointments}
         totalPlanned={patientWaitStats.length + noShowCount}
       />
@@ -398,12 +390,10 @@ export const WaitingRoomStatsChart = ({
                   </strong>{" "}
                   (
                   {noShowAppointments
-                    .map((a) => {
-                      const p = patients.find((pat) => pat.id === a.patient_id);
-                      return p
-                        ? `${p.family_name} ${p.given_name}`
-                        : "Neznámy pacient";
-                    })
+                    .map(
+                      (appointment) =>
+                        `${appointment.patient.family_name} ${appointment.patient.given_name}`,
+                    )
                     .join(", ")}
                   ).
                 </>
@@ -434,7 +424,6 @@ export const WaitingRoomStatsChart = ({
               noShowCount={noShowCount}
               averageWaitTime={averageWaitTime}
               noShowAppointments={noShowAppointments}
-              patients={patients}
             />
           )}
         </Box>
