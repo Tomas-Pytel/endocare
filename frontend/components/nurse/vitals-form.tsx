@@ -12,13 +12,9 @@ import {
   getPatientVitals,
   recordVitals,
 } from "@/services/vitals.service";
-import type {
-  Encounter,
-  ObservationCode,
-  ObservationInterpretation,
-  Patient,
-  VitalObservation,
-} from "@/types/common";
+import type { Patient } from "@/types/patient";
+import type { Encounter } from "@/types/encounter";
+import type { ObservationCode, ObservationInterpretation, VitalObservation } from "@/types/observation";
 import {
   formatDate,
   formatTime,

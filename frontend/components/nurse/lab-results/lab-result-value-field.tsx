@@ -1,8 +1,4 @@
-import type {
-  ObservationCode,
-  ObservationInterpretation,
-  ReferenceRange,
-} from "@/types/common";
+import type { ObservationCode, ObservationInterpretation, ReferenceRange } from "@/types/observation";
 import type { UseFormRegisterReturn } from "react-hook-form";
 import {
   formatReferenceRange,

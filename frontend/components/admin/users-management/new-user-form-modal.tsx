@@ -3,7 +3,7 @@
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { X } from "lucide-react";
-import { AppUser } from "@/types/common";
+import { AppUser } from "@/types/user";
 import { UserFormValues, userSchema } from "@/schemas/user.schema";
 import { getRoleLabel } from "@/utils/formatters";
 

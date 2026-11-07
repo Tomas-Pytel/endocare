@@ -1,9 +1,4 @@
-import type {
-  ClinicalDocument,
-  PatientCondition,
-  PatientMedicationRequest,
-  SaveClinicalDocumentRequest,
-} from "@/types/common";
+import type { ClinicalDocument, PatientCondition, PatientMedicationRequest, SaveClinicalDocumentRequest } from "@/types/clinical-document";
 import { apiGet, apiSend, handleWrite } from "@/lib/api";
 
 export function getEncounterDocuments(

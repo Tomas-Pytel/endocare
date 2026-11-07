@@ -1,7 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Doctor, Patient, Encounter, Appointment } from "@/types/common";
+import { Patient } from "@/types/patient";
+import { Doctor } from "@/types/user";
+import { Encounter } from "@/types/encounter";
+import { Appointment } from "@/types/appointment";
 import { useSessionUser } from "@/components/common/auth-gate";
 import { WaitingRoomHeader } from "@/components/waiting-room/waiting-room-header";
 import { WaitingRoomSearch } from "@/components/waiting-room/waiting-room-search";

@@ -2,14 +2,11 @@
 
 import React from "react";
 import { Stethoscope } from "lucide-react";
-import type {
-  Encounter,
-  ICD10,
-  ObservationCode,
-  Patient,
-  PatientCondition,
-  VitalObservation,
-} from "@/types/common";
+import type { Patient } from "@/types/patient";
+import type { Encounter } from "@/types/encounter";
+import type { ObservationCode, VitalObservation } from "@/types/observation";
+import type { PatientCondition } from "@/types/clinical-document";
+import type { ICD10 } from "@/types/reference-data";
 import {
   formatDate,
   formatReferenceRange,

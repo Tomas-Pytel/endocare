@@ -7,7 +7,7 @@ import type {
   UseFormRegister,
 } from "react-hook-form";
 import type { ExaminationFormInput } from "@/schemas/clinical-document.schema";
-import type { Drug } from "@/types/common";
+import type { Drug } from "@/types/reference-data";
 
 interface DrugPrescriptionProps {
   isLocked: boolean;

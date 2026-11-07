@@ -5,7 +5,8 @@ import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import PersonOffIcon from "@mui/icons-material/PersonOff";
 import PeopleIcon from "@mui/icons-material/People";
 import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutlined";
-import { Appointment, Patient } from "@/types/common";
+import { Patient } from "@/types/patient";
+import { Appointment } from "@/types/appointment";
 
 interface KpiCardsProps {
   averageWaitTime: number;

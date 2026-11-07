@@ -12,18 +12,12 @@ import { getPatientLabObservations } from "@/services/lab-result.service";
 import { getDrugs, getICD10List } from "@/services/reference-data.service";
 import { getDoctors } from "@/services/user.service";
 import { getPatientVitals } from "@/services/vitals.service";
-import type {
-  ClinicalDocument,
-  Doctor,
-  Drug,
-  Encounter,
-  ICD10,
-  LabOrder,
-  ObservationCode,
-  PatientCondition,
-  PatientMedicationRequest,
-  VitalObservation,
-} from "@/types/common";
+import type { Doctor } from "@/types/user";
+import type { Encounter } from "@/types/encounter";
+import type { ObservationCode, VitalObservation } from "@/types/observation";
+import type { LabOrder } from "@/types/lab-order";
+import type { ClinicalDocument, PatientCondition, PatientMedicationRequest } from "@/types/clinical-document";
+import type { Drug, ICD10 } from "@/types/reference-data";
 
 export interface PatientCardData {
   encounters: Encounter[];

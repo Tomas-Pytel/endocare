@@ -5,7 +5,7 @@ import { getRoleLabel } from "@/utils/formatters";
 import { Activity, KeyRound, LogOut } from "lucide-react";
 import { getSectionTitle } from "@/utils/navigation";
 import { usePathname } from "next/navigation";
-import { AppSection } from "@/types/common";
+import { AppSection } from "@/types/navigation";
 import { useSessionUser } from "@/components/common/auth-gate";
 import { logoutUser } from "@/services/auth.service";
 import { ChangePasswordModal } from "@/components/common/change-password-modal";

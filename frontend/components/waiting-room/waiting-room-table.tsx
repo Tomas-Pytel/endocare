@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Doctor, Patient, Encounter } from "@/types/common";
+import { Patient } from "@/types/patient";
+import { Doctor } from "@/types/user";
+import { Encounter } from "@/types/encounter";
 import type { RoleCode } from "@/types/auth";
 import {
   formatTime,

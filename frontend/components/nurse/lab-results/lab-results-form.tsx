@@ -10,13 +10,9 @@ import {
   type LabResultsFormValues,
 } from "@/schemas/lab.schema";
 import { submitLabResults } from "@/services/lab-result.service";
-import type {
-  LabOrder,
-  ObservationCode,
-  ObservationInterpretation,
-  Patient,
-  ReferenceRange,
-} from "@/types/common";
+import type { Patient } from "@/types/patient";
+import type { ObservationCode, ObservationInterpretation, ReferenceRange } from "@/types/observation";
+import type { LabOrder } from "@/types/lab-order";
 
 interface LabResultsFormProps {
   order: LabOrder;

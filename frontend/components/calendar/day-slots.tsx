@@ -5,7 +5,9 @@ import {
   getAppointmentStatusLabel,
   maskRc,
 } from "@/utils/formatters";
-import type { Appointment, Doctor, Patient, Slot } from "@/types/common";
+import type { Patient } from "@/types/patient";
+import type { Doctor } from "@/types/user";
+import type { Appointment, Slot } from "@/types/appointment";
 
 interface DaySlotsProps {
   selectedDate: string;

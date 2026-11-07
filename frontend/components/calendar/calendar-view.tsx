@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import type { Appointment, Doctor, Patient, Slot } from "@/types/common";
+import type { Patient } from "@/types/patient";
+import type { Doctor } from "@/types/user";
+import type { Appointment, Slot } from "@/types/appointment";
 import { getLocalDateKey } from "@/utils/formatters";
 import { CalendarHeader } from "@/components/calendar/calendar-header";
 import { MonthCalendar } from "@/components/calendar/month-calendar";

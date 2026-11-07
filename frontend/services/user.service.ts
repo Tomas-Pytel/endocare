@@ -1,5 +1,5 @@
 import { ApiError, apiGet, apiSend } from "@/lib/api";
-import type { AppUser, Doctor } from "@/types/common";
+import type { AppUser, Doctor } from "@/types/user";
 import type { RoleCode } from "@/types/auth";
 import { signedUser } from "@/mock/data";
 

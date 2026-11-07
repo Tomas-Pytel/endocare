@@ -2,7 +2,7 @@
 
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import type { Patient } from "@/types/common";
+import type { Patient } from "@/types/patient";
 import type {
   CreatePatientRequest,
   PatientRequest,

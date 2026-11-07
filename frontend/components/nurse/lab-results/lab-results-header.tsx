@@ -1,5 +1,6 @@
 import { ClipboardCheck } from "lucide-react";
-import type { LabOrder, Patient } from "@/types/common";
+import type { Patient } from "@/types/patient";
+import type { LabOrder } from "@/types/lab-order";
 
 interface LabResultsHeaderProps {
   pendingOrders: LabOrder[];

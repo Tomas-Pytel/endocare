@@ -1,10 +1,5 @@
 import { ApiError, apiGet, apiSend } from "@/lib/api";
-import type {
-  ConsentScope,
-  InsurerCode,
-  Patient,
-  PatientAddress,
-} from "@/types/common";
+import type { ConsentScope, InsurerCode, Patient, PatientAddress } from "@/types/patient";
 
 export interface PatientRequest {
   given_name: string;

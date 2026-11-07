@@ -1,5 +1,5 @@
 import { apiGet, apiSend, handleWrite } from "@/lib/api";
-import type { Encounter } from "@/types/common";
+import type { Encounter } from "@/types/encounter";
 import { toDayRange } from "@/utils/formatters";
 
 export function getPatientEncounters(

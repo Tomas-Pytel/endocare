@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import type { AuditLogItem } from "@/types/auth";
-import type { AppUser } from "@/types/common";
+import type { AuditLogItem } from "@/types/audit-log";
+import type { AppUser } from "@/types/user";
 import { addAuditLog, getAuditLogs } from "@/services/audit-log.service";
 import { getCurrentUser, getUsers } from "@/services/user.service";
 import { toast } from "sonner";

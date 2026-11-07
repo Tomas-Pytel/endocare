@@ -1,15 +1,10 @@
-import { AuditLogItem } from "@/types/auth";
-import {
-  AppUser,
-  Patient,
-  Appointment,
-  LabOrder,
-  ObservationCode,
-  ReferenceRange,
-  Drug,
-  ICD10,
-  Slot,
-} from "@/types/common";
+import { AuditLogItem } from "@/types/audit-log";
+import { Patient } from "@/types/patient";
+import { AppUser } from "@/types/user";
+import { Appointment, Slot } from "@/types/appointment";
+import { ObservationCode, ReferenceRange } from "@/types/observation";
+import { LabOrder } from "@/types/lab-order";
+import { Drug, ICD10 } from "@/types/reference-data";
 
 export const MOCK_BASE_TIME = new Date("2026-10-11T18:20:00.000Z");
 export const signedUser: AppUser = {

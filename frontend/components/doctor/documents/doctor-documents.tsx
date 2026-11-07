@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import type { ClinicalDocument, Drug, ICD10, Patient } from "@/types/common";
+import type { Patient } from "@/types/patient";
+import type { ClinicalDocument } from "@/types/clinical-document";
+import type { Drug, ICD10 } from "@/types/reference-data";
 import { getAuthorDocuments } from "@/services/clinical-document.service";
 import { getPatients } from "@/services/patient.service";
 import { getDrugs, getICD10List } from "@/services/reference-data.service";

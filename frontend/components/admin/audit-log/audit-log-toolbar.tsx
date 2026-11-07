@@ -1,6 +1,6 @@
 import React, { ReactNode } from "react";
 import { Download, History } from "lucide-react";
-import type { AppUser } from "@/types/common";
+import type { AppUser } from "@/types/user";
 
 interface AuditLogToolbarProps {
   users: AppUser[];

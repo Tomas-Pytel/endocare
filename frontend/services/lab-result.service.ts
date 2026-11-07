@@ -1,7 +1,4 @@
-import type {
-  ReferenceRange,
-  VitalObservation,
-} from "@/types/common";
+import type { ReferenceRange, VitalObservation } from "@/types/observation";
 import { apiGet, apiSend, handleWrite } from "@/lib/api";
 
 export interface LabResultInput {

@@ -1,7 +1,7 @@
 import React from "react";
 import { AlertTriangle, CheckCircle2, Eye, XCircle } from "lucide-react";
 import { formatDateTime, getRoleLabel } from "../../../utils/formatters";
-import type { AuditLogItem } from "@/types/auth";
+import type { AuditLogItem } from "@/types/audit-log";
 
 const auditDateTimeFormatter = new Intl.DateTimeFormat("sk-SK", {
   timeZone: "Europe/Bratislava",

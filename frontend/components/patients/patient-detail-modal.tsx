@@ -1,6 +1,8 @@
 "use client";
 
-import { ConsentScope, Doctor, Encounter, Patient } from "@/types/common";
+import { ConsentScope, Patient } from "@/types/patient";
+import { Doctor } from "@/types/user";
+import { Encounter } from "@/types/encounter";
 import { RoleCode } from "@/types/auth";
 import {
   formatDate,

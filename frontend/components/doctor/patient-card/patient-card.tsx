@@ -13,7 +13,7 @@ import {
   type PatientCardData,
 } from "@/services/patient-card.service";
 import { getPatients } from "@/services/patient.service";
-import type { Patient } from "@/types/common";
+import type { Patient } from "@/types/patient";
 import {
   formatDate,
   maskRc,

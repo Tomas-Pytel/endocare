@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { FlaskConical, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
-import type { LabOrder } from "@/types/common";
+import type { LabOrder } from "@/types/lab-order";
 import { CollectSpecimenModal } from "@/components/nurse/lab-orders/collect-specimen-modal";
 import { NewLabOrderModal } from "@/components/nurse/lab-orders/new-lab-order-modal";
 import { LabOrdersTable } from "@/components/nurse/lab-orders/lab-orders-table";
@@ -13,7 +13,9 @@ import {
 } from "@/services/lab-order.service";
 import { getEncountersForDay } from "@/services/encounter.service";
 import { getPatients } from "@/services/patient.service";
-import type { Encounter, ObservationCode, Patient } from "@/types/common";
+import type { Patient } from "@/types/patient";
+import type { Encounter } from "@/types/encounter";
+import type { ObservationCode } from "@/types/observation";
 import { toast } from "sonner";
 import { getLocalDateKey } from "@/utils/formatters";
 

@@ -6,12 +6,9 @@ import {
   getInterpretationBadge,
   maskRc,
 } from "../../../utils/formatters";
-import type {
-  Encounter,
-  ObservationCode,
-  Patient,
-  VitalObservation,
-} from "@/types/common";
+import type { Patient } from "@/types/patient";
+import type { Encounter } from "@/types/encounter";
+import type { ObservationCode, VitalObservation } from "@/types/observation";
 
 interface PatientSummaryProps {
   patient: Patient;

@@ -1,5 +1,5 @@
 import type { RoleCode } from "@/types/auth";
-import { NavItem } from "@/types/common";
+import { NavItem } from "@/types/navigation";
 import {
   Clock,
   Users,

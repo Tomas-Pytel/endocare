@@ -6,7 +6,9 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { waitingRoomEntrySchema, type WaitingRoomEntryFormValues } from "@/schemas/encounter.schema";
 import { createEncounter } from "@/services/encounter.service";
-import type { Appointment, Doctor, Patient } from "@/types/common";
+import type { Patient } from "@/types/patient";
+import type { Doctor } from "@/types/user";
+import type { Appointment } from "@/types/appointment";
 import { maskRc, formatDate } from "@/utils/formatters";
 
 interface AddPatientModalProps {

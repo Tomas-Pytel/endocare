@@ -1,6 +1,6 @@
 "use client";
 
-import { Patient } from "@/types/common";
+import { Patient } from "@/types/patient";
 import {
   formatDate,
   getInsurerName,

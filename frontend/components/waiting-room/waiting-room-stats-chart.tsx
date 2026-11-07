@@ -23,7 +23,10 @@ import ExpandLessIcon from "@mui/icons-material/ExpandLess";
 import SpeedIcon from "@mui/icons-material/Speed";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 
-import { Encounter, Appointment, Patient, Doctor } from "@/types/common";
+import { Patient } from "@/types/patient";
+import { Doctor } from "@/types/user";
+import { Encounter } from "@/types/encounter";
+import { Appointment } from "@/types/appointment";
 import { formatTime } from "@/utils/formatters";
 
 import { KpiCards } from "@/components/waiting-room/kpi-cards";

@@ -10,7 +10,7 @@ import {
   type SpecimenCollectionFormValues,
 } from "@/schemas/lab.schema";
 import { collectSpecimen } from "@/services/lab-order.service";
-import type { LabOrder } from "@/types/common";
+import type { LabOrder } from "@/types/lab-order";
 
 interface CollectSpecimenModalProps {
   order: LabOrder;

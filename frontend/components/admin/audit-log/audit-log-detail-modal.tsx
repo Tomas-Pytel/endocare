@@ -1,7 +1,7 @@
 import React from "react";
 import { Shield } from "lucide-react";
 import { formatDateTime } from "../../../utils/formatters";
-import type { AuditLogItem } from "@/types/auth";
+import type { AuditLogItem } from "@/types/audit-log";
 
 interface AuditLogDetailModalProps {
   item: AuditLogItem;
