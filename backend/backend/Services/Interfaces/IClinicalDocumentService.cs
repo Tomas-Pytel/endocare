@@ -11,6 +11,12 @@ namespace backend.Services.Interfaces
             long? authorId,
             CancellationToken cancellationToken);
 
+        Task<Result<ClinicalDocumentListResponse>> GetMyClinicalDocumentsAsync(
+            string? search,
+            int? page,
+            int? pageSize,
+            CancellationToken cancellationToken);
+
         Task<Result<ClinicalDocumentResponse>> CreateAmendmentAsync(
             long documentId,
             CreateAmendmentRequest request,

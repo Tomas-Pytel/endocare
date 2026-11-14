@@ -36,6 +36,23 @@ namespace backend.Controllers.v1
             return this.ToActionResult(result);
         }
 
+        [HttpGet("clinical-documents/mine")]
+        [Authorize(Roles = RoleCode.Doctor)]
+        public async Task<ActionResult<ClinicalDocumentListResponse>> GetMyClinicalDocuments(
+            [FromQuery] string? search,
+            [FromQuery] int? page,
+            [FromQuery(Name = "page_size")] int? pageSize,
+            CancellationToken cancellationToken)
+        {
+            Result<ClinicalDocumentListResponse> result =
+                await _clinicalDocumentService.GetMyClinicalDocumentsAsync(
+                    search,
+                    page,
+                    pageSize,
+                    cancellationToken);
+            return this.ToActionResult(result);
+        }
+
         [HttpPost("clinical-documents/{id:long}/amendments")]
         [Authorize(Roles = RoleCode.Doctor)]
         public async Task<ActionResult<ClinicalDocumentResponse>> CreateAmendment(

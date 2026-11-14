@@ -47,6 +47,10 @@ namespace backend.Dtos
         int Version,
         DateTimeOffset CreatedAt);
 
+    public record ClinicalDocumentListResponse(
+        IReadOnlyList<ClinicalDocumentResponse> Items,
+        int TotalCount);
+
     public record PrescriptionItemResponse(
         int DrugId,
         DrugResponse Drug,

@@ -329,6 +329,7 @@ CREATE TABLE clinical_document (
 COMMENT ON TABLE clinical_document IS 'Klinický nález pacienta v rámci návštevy ambulancie.';
 CREATE INDEX idx_clinical_document_patient ON clinical_document(patient_id);
 CREATE INDEX idx_clinical_document_encounter ON clinical_document(encounter_id);
+CREATE INDEX idx_clinical_document_author ON clinical_document(author_id, created_at DESC);
 
 
 -- ===============================================================================
