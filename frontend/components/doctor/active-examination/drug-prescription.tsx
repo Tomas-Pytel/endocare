@@ -88,7 +88,7 @@ export const DrugPrescription = ({
                       {drug.name}
                     </span>
                     <span className="text-[11px] text-slate-400 ml-2 font-mono">
-                      ATC: {drug.atc_code} · {drug.strength}
+                      ATC: {drug.atc_code ?? "-"} · {drug.strength}
                     </span>
                   </span>
                   <span className="text-[11px] text-primary font-medium">

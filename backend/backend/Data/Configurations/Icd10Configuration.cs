@@ -13,6 +13,8 @@ namespace backend.Data.Configurations
             builder.Property(i => i.Id).UseIdentityAlwaysColumn();
             builder.Property(i => i.Code).HasMaxLength(10).IsRequired();
             builder.Property(i => i.DisplaySk).HasMaxLength(255).IsRequired();
+            builder.Property(i => i.DualCodingMark).HasMaxLength(1);
+            builder.Property(i => i.IsActive).HasDefaultValue(true);
 
             builder.HasIndex(i => i.Code).IsUnique();
         }

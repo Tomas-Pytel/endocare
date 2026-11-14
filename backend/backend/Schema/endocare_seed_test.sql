@@ -53,23 +53,6 @@ FROM (
 ) AS rr(code, low, high)
 JOIN observation_code oc ON oc.code = rr.code;
 
-INSERT INTO icd10 (code, display_sk) VALUES
-    ('E03.9', 'Hypotyreóza, nešpecifikovaná'),
-    ('E04.1', 'Netoxický solitárny uzol štítnej žľazy'),
-    ('E05.0', 'Tyreotoxikóza s difúznou strumou'),
-    ('E06.3', 'Autoimunitná tyreoiditída'),
-    ('E10.9', 'Diabetes mellitus 1. typu bez komplikácií'),
-    ('E11.9', 'Diabetes mellitus 2. typu bez komplikácií'),
-    ('E55.9', 'Nedostatok vitamínu D, nešpecifikovaný'),
-    ('E66.9', 'Obezita, nešpecifikovaná');
-
-INSERT INTO drug (sukl_code, name, atc_code, active_substance, strength) VALUES
-    ('0000001', 'Euthyrox 25',   'H03AA01', 'levotyroxín',     '25 µg'),
-    ('0000002', 'Euthyrox 50',   'H03AA01', 'levotyroxín',     '50 µg'),
-    ('0000003', 'Euthyrox 75',   'H03AA01', 'levotyroxín',     '75 µg'),
-    ('0023456', 'Vigantol',      'A11CC05', 'cholekalciferol', '0,5 mg/ml'),
-    ('0034567', 'Metformin 500', 'A10BA02', 'metformín',       '500 mg');
-
 INSERT INTO patient (given_name, family_name, birth_date, sex, insurer_code, birth_number) VALUES
     ('Mária',  'Testovacia',  DATE '1988-04-12', 'female', '24', '885412/0001'),
     ('Ján',    'Testovací',   DATE '1975-11-03', 'male',   '25', '751103/0002'),

@@ -5,7 +5,7 @@ namespace backend.Dtos
         int Id,
         string SuklCode,
         string Name,
-        string AtcCode,
+        string? AtcCode,
         string? ActiveSubstance,
         string? Strength);
     public record ObservationCodeResponse(
