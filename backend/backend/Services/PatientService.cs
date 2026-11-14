@@ -76,11 +76,12 @@ namespace backend.Services
             }
 
             int totalCount = await query.CountAsync(cancellationToken);
+            int skip = (int)Math.Min((long)(currentPage - 1) * currentPageSize, int.MaxValue);
             List<Patient> patients = await query
                 .OrderBy(patient => patient.FamilyName)
                 .ThenBy(patient => patient.GivenName)
                 .ThenBy(patient => patient.Id)
-                .Skip((currentPage - 1) * currentPageSize)
+                .Skip(skip)
                 .Take(currentPageSize)
                 .ToListAsync(cancellationToken);
 
