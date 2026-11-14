@@ -29,14 +29,13 @@ namespace backend.Services
         public async Task<Result<IReadOnlyList<ClinicalDocumentResponse>>> GetClinicalDocumentsAsync(
             long? encounterId,
             long? patientId,
-            long? authorId,
             CancellationToken cancellationToken)
         {
-            if (!encounterId.HasValue && !patientId.HasValue && !authorId.HasValue)
+            if (!encounterId.HasValue && !patientId.HasValue)
             {
                 return Invalid<IReadOnlyList<ClinicalDocumentResponse>>(
                     "encounter_id",
-                    "At least one filter (encounter_id, patient_id, author_id) is required.");
+                    "At least one filter (encounter_id, patient_id) is required.");
             }
 
             long? encounterPatientId = null;
@@ -75,11 +74,6 @@ namespace backend.Services
             if (patientId.HasValue)
             {
                 documentsQuery = documentsQuery.Where(document => document.PatientId == patientId.Value);
-            }
-
-            if (authorId.HasValue)
-            {
-                documentsQuery = documentsQuery.Where(document => document.AuthorId == authorId.Value);
             }
 
             if (IsNurse())

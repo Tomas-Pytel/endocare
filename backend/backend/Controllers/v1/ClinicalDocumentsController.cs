@@ -24,14 +24,12 @@ namespace backend.Controllers.v1
         public async Task<ActionResult<IReadOnlyList<ClinicalDocumentResponse>>> GetClinicalDocuments(
             [FromQuery(Name = "encounter_id")] long? encounterId,
             [FromQuery(Name = "patient_id")] long? patientId,
-            [FromQuery(Name = "author_id")] long? authorId,
             CancellationToken cancellationToken)
         {
             Result<IReadOnlyList<ClinicalDocumentResponse>> result =
                 await _clinicalDocumentService.GetClinicalDocumentsAsync(
                     encounterId,
                     patientId,
-                    authorId,
                     cancellationToken);
             return this.ToActionResult(result);
         }

@@ -8,7 +8,6 @@ namespace backend.Services.Interfaces
         Task<Result<IReadOnlyList<ClinicalDocumentResponse>>> GetClinicalDocumentsAsync(
             long? encounterId,
             long? patientId,
-            long? authorId,
             CancellationToken cancellationToken);
 
         Task<Result<ClinicalDocumentListResponse>> GetMyClinicalDocumentsAsync(
