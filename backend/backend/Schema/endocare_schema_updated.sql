@@ -290,7 +290,7 @@ CREATE TABLE icd10 (
     id          INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     code        VARCHAR(10)  NOT NULL UNIQUE, -- napr. E11.30, bez značky † alebo *
     display_sk  VARCHAR(255) NOT NULL,
-    dual_coding_mark CHAR(1) CHECK (dual_coding_mark IN ('†', '*')), -- † príčina, * prejav
+    dual_coding_mark CHAR(1) CHECK (dual_coding_mark IN ('†', '*', '!')), -- † príčina, * prejav, ! doplnkový kód
     is_active   BOOLEAN NOT NULL DEFAULT TRUE -- FALSE, ak kód chýba v aktuálnej verzii
 );
 COMMENT ON TABLE icd10 IS 'Číselník diagnóz MKCH-10.';
