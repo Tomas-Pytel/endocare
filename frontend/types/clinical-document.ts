@@ -46,6 +46,11 @@ export interface ClinicalDocument {
   created_at: string;
 }
 
+export interface ClinicalDocumentListResponse {
+  items: ClinicalDocument[];
+  total_count: number;
+}
+
 export interface SaveClinicalDocumentRequest {
   content: ClinicalDocumentContent;
   icd10_ids: number[];

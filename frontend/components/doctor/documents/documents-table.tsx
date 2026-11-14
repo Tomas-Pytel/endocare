@@ -1,4 +1,4 @@
-import { Eye } from "lucide-react";
+import { ChevronLeft, ChevronRight, Eye } from "lucide-react";
 import type { ClinicalDocument } from "@/types/clinical-document";
 import {
   formatDate,
@@ -9,11 +9,17 @@ import {
 
 interface DocumentsTableProps {
   documents: ClinicalDocument[];
+  currentPage: number;
+  totalPages: number;
+  onPageChange: (page: number) => void;
   onPreview: (document: ClinicalDocument) => void;
 }
 
 export const DocumentsTable = ({
   documents,
+  currentPage,
+  totalPages,
+  onPageChange,
   onPreview,
 }: DocumentsTableProps) => (
   <div className="bg-white rounded-lg border border-border overflow-hidden shadow-xs">
@@ -84,5 +90,31 @@ export const DocumentsTable = ({
         })}
       </tbody>
     </table>
+    {/** Table Pagination */}
+    <div className="p-3 border-t border-border flex items-center justify-between text-xs text-muted">
+      <div>
+        Strana{" "}
+        <span className="font-semibold text-foreground">{currentPage}</span> z{" "}
+        <span className="font-semibold text-foreground">{totalPages}</span>
+      </div>
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          disabled={currentPage <= 1}
+          onClick={() => onPageChange(Math.max(1, currentPage - 1))}
+          className="p-1.5 border border-border rounded disabled:opacity-40 hover:bg-background cursor-pointer"
+        >
+          <ChevronLeft className="w-4 h-4" />
+        </button>
+        <button
+          type="button"
+          disabled={currentPage >= totalPages}
+          onClick={() => onPageChange(Math.min(totalPages, currentPage + 1))}
+          className="p-1.5 border border-border rounded disabled:opacity-40 hover:bg-background cursor-pointer"
+        >
+          <ChevronRight className="w-4 h-4" />
+        </button>
+      </div>
+    </div>
   </div>
 );
