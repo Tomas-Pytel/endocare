@@ -99,7 +99,7 @@ namespace backend.Services
             await _context.SaveChangesAsync(cancellationToken);
 
             var response = ToUserResponse(user, role.Code);
-            return Result<CreateUserResponse>.Success(new CreateUserResponse(response, initialPassword));
+            return Result<CreateUserResponse>.Created(new CreateUserResponse(response, initialPassword));
         }
 
         public async Task<Result<UserResponse>> UpdateUserAsync(

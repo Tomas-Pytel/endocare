@@ -92,7 +92,7 @@ namespace backend.Services
                 });
             await _context.SaveChangesAsync(cancellationToken);
 
-            return Result<IEnumerable<ObservationResponse>>.Success(
+            return Result<IEnumerable<ObservationResponse>>.Created(
                 observations.Select(observation =>
                     ToResponse(observation, codes[observation.CodeId].Code))
                     .ToArray());
@@ -166,7 +166,7 @@ namespace backend.Services
                 });
             await _context.SaveChangesAsync(cancellationToken);
 
-            return Result<IEnumerable<ObservationResponse>>.Success(
+            return Result<IEnumerable<ObservationResponse>>.Created(
                 observations.Select(observation =>
                     ToResponse(observation, labOrder.Items
                         .Single(item => item.CodeId == observation.CodeId)

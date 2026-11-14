@@ -21,16 +21,24 @@ namespace backend.Controllers.v1
         }
 
         [HttpGet("icd10")]
-        public async Task<ActionResult<IEnumerable<Icd10Response>>> GetIcd10(CancellationToken cancellationToken)
+        public async Task<ActionResult<IEnumerable<Icd10Response>>> GetIcd10(
+            [FromQuery] string? search,
+            [FromQuery] int? limit,
+            CancellationToken cancellationToken)
         {
-            Result<IEnumerable<Icd10Response>> result = await _codeListService.GetIcd10Async(cancellationToken);
+            Result<IEnumerable<Icd10Response>> result =
+                await _codeListService.GetIcd10Async(search, limit, cancellationToken);
             return this.ToActionResult(result);
         }
 
         [HttpGet("drugs")]
-        public async Task<ActionResult<IEnumerable<DrugResponse>>> GetDrugs(CancellationToken cancellationToken)
+        public async Task<ActionResult<IEnumerable<DrugResponse>>> GetDrugs(
+            [FromQuery] string? search,
+            [FromQuery] int? limit,
+            CancellationToken cancellationToken)
         {
-            Result<IEnumerable<DrugResponse>> result = await _codeListService.GetDrugsAsync(cancellationToken);
+            Result<IEnumerable<DrugResponse>> result =
+                await _codeListService.GetDrugsAsync(search, limit, cancellationToken);
             return this.ToActionResult(result);
         }
 
