@@ -20,21 +20,7 @@ namespace backend.Services
             int? limit,
             CancellationToken cancellationToken)
         {
-            string? normalizedSearch = search?.Trim();
-            if (string.IsNullOrEmpty(normalizedSearch))
-            {
-                IEnumerable<Icd10Response> allCodes = await _context.Icd10Codes
-                    .AsNoTracking()
-                    .OrderBy(code => code.Code)
-                    .Select(code => new Icd10Response(
-                        code.Id,
-                        code.Code,
-                        code.DisplaySk,
-                        code.DualCodingMark))
-                    .ToListAsync(cancellationToken);
-
-                return Result<IEnumerable<Icd10Response>>.Success(allCodes);
-            }
+            string normalizedSearch = search?.Trim() ?? "";
 
             if (normalizedSearch.Length < 2)
             {
@@ -74,25 +60,7 @@ namespace backend.Services
             int? limit,
             CancellationToken cancellationToken)
         {
-            string? normalizedSearch = search?.Trim();
-            if (string.IsNullOrEmpty(normalizedSearch))
-            {
-                IEnumerable<DrugResponse> allDrugs = await _context.Drugs
-                    .AsNoTracking()
-                    .OrderBy(drug => drug.Name)
-                    .Select(drug => new DrugResponse(
-                        drug.Id,
-                        drug.SuklCode,
-                        drug.Name,
-                        drug.Supplement,
-                        drug.AtcCode,
-                        drug.ActiveSubstance,
-                        drug.Strength,
-                        drug.IsActive))
-                    .ToListAsync(cancellationToken);
-
-                return Result<IEnumerable<DrugResponse>>.Success(allDrugs);
-            }
+            string normalizedSearch = search?.Trim() ?? "";
 
             if (normalizedSearch.Length < 2)
             {
