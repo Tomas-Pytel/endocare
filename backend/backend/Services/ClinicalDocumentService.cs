@@ -29,14 +29,13 @@ namespace backend.Services
         public async Task<Result<IReadOnlyList<ClinicalDocumentResponse>>> GetClinicalDocumentsAsync(
             long? encounterId,
             long? patientId,
-            long? authorId,
             CancellationToken cancellationToken)
         {
-            if (!encounterId.HasValue && !patientId.HasValue && !authorId.HasValue)
+            if (!encounterId.HasValue && !patientId.HasValue)
             {
                 return Invalid<IReadOnlyList<ClinicalDocumentResponse>>(
                     "encounter_id",
-                    "At least one filter (encounter_id, patient_id, author_id) is required.");
+                    "At least one filter (encounter_id, patient_id) is required.");
             }
 
             long? encounterPatientId = null;
@@ -77,11 +76,6 @@ namespace backend.Services
                 documentsQuery = documentsQuery.Where(document => document.PatientId == patientId.Value);
             }
 
-            if (authorId.HasValue)
-            {
-                documentsQuery = documentsQuery.Where(document => document.AuthorId == authorId.Value);
-            }
-
             if (IsNurse())
             {
                 documentsQuery = documentsQuery.Where(document => document.Status == ClinicalDocumentStatus.Final);
@@ -91,7 +85,7 @@ namespace backend.Services
                 .OrderByDescending(document => document.CreatedAt)
                 .ThenByDescending(document => document.Id)
                 .ToListAsync(cancellationToken);
-            var codeLists = await GetResponseCodeListsAsync(documents, cancellationToken);
+            ClinicalDocumentResponse[] items = await ToResponsesAsync(documents, cancellationToken);
 
             AddAuditLog(
                 AuditAction.Read,
@@ -99,18 +93,62 @@ namespace backend.Services
                 patientId: patientId ?? encounterPatientId);
             await _context.SaveChangesAsync(cancellationToken);
 
-            return Result<IReadOnlyList<ClinicalDocumentResponse>>.Success(
-                documents.Select((document, index) => ToResponse(
-                    document,
-                    document.Author!.GivenName + " " + document.Author.FamilyName,
-                    new PatientSummaryResponse(
-                        document.Patient!.GivenName,
-                        document.Patient.FamilyName,
-                        document.Patient.BirthNumber,
-                        document.Patient.BirthDate),
-                    codeLists.StoredDocuments[index],
-                    codeLists.Icd10ById,
-                    codeLists.DrugsById)).ToArray());
+            return Result<IReadOnlyList<ClinicalDocumentResponse>>.Success(items);
+        }
+
+        public async Task<Result<ClinicalDocumentListResponse>> GetMyClinicalDocumentsAsync(
+            string? search,
+            int? page,
+            int? pageSize,
+            CancellationToken cancellationToken)
+        {
+            int currentPage = page ?? 1;
+            if (currentPage < 1)
+            {
+                return Invalid<ClinicalDocumentListResponse>(
+                    "page",
+                    "Page must be greater than or equal to 1.");
+            }
+
+            int currentPageSize = pageSize ?? 10;
+            if (currentPageSize is < 1 or > 50)
+            {
+                return Invalid<ClinicalDocumentListResponse>(
+                    "page_size",
+                    "Page size must be between 1 and 50.");
+            }
+
+            long authorId = GetUserId();
+            IQueryable<ClinicalDocument> documentsQuery = _context.ClinicalDocuments
+                .AsNoTracking()
+                .Include(document => document.Author)
+                .Include(document => document.Patient)
+                .Where(document => document.AuthorId == authorId);
+
+            string? normalizedSearch = search?.Trim();
+            if (!string.IsNullOrEmpty(normalizedSearch))
+            {
+                string lowered = normalizedSearch.ToLower();
+                documentsQuery = documentsQuery.Where(document =>
+                    (document.Patient!.FamilyName + " " + document.Patient.GivenName).ToLower().Contains(lowered)
+                    || document.Patient.GivenName.ToLower().Contains(lowered));
+            }
+
+            int totalCount = await documentsQuery.CountAsync(cancellationToken);
+            int skip = (int)Math.Min((long)(currentPage - 1) * currentPageSize, int.MaxValue);
+            List<ClinicalDocument> documents = await documentsQuery
+                .OrderByDescending(document => document.CreatedAt)
+                .ThenByDescending(document => document.Id)
+                .Skip(skip)
+                .Take(currentPageSize)
+                .ToListAsync(cancellationToken);
+            ClinicalDocumentResponse[] items = await ToResponsesAsync(documents, cancellationToken);
+
+            AddAuditLog(AuditAction.Read, "clinical_document");
+            await _context.SaveChangesAsync(cancellationToken);
+
+            return Result<ClinicalDocumentListResponse>.Success(
+                new ClinicalDocumentListResponse(items, totalCount));
         }
 
         public async Task<Result<ClinicalDocumentResponse>> CreateAmendmentAsync(
@@ -818,6 +856,24 @@ namespace backend.Services
                 storedDocuments,
                 icd10Codes.ToDictionary(code => code.Id, MapIcd10),
                 drugs.ToDictionary(drug => drug.Id, MapDrug));
+        }
+
+        private async Task<ClinicalDocumentResponse[]> ToResponsesAsync(
+            IReadOnlyList<ClinicalDocument> documents,
+            CancellationToken cancellationToken)
+        {
+            var codeLists = await GetResponseCodeListsAsync(documents, cancellationToken);
+            return documents.Select((document, index) => ToResponse(
+                document,
+                document.Author!.GivenName + " " + document.Author.FamilyName,
+                new PatientSummaryResponse(
+                    document.Patient!.GivenName,
+                    document.Patient.FamilyName,
+                    document.Patient.BirthNumber,
+                    document.Patient.BirthDate),
+                codeLists.StoredDocuments[index],
+                codeLists.Icd10ById,
+                codeLists.DrugsById)).ToArray();
         }
 
         private async Task<string> GetUserFullNameAsync(
