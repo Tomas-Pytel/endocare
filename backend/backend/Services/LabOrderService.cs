@@ -127,7 +127,7 @@ namespace backend.Services
                 });
             await _context.SaveChangesAsync(cancellationToken);
 
-            return Result<LabOrderResponse>.Success(
+            return Result<LabOrderResponse>.Created(
                 ToResponse(labOrder, new PatientSummaryResponse(
                     encounter.Patient!.GivenName,
                     encounter.Patient.FamilyName,

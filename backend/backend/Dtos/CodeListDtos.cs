@@ -1,13 +1,15 @@
 namespace backend.Dtos
 {
-    public record Icd10Response(int Id, string Code, string DisplaySk);
+    public record Icd10Response(int Id, string Code, string DisplaySk, string? DualCodingMark);
     public record DrugResponse(
         int Id,
         string SuklCode,
         string Name,
-        string AtcCode,
+        string? Supplement,
+        string? AtcCode,
         string? ActiveSubstance,
-        string? Strength);
+        string? Strength,
+        bool IsActive);
     public record ObservationCodeResponse(
         short Id,
         string Code,

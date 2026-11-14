@@ -1,6 +1,5 @@
 import type { Patient } from "@/types/patient";
 import type { ClinicalDocument } from "@/types/clinical-document";
-import type { Drug, ICD10 } from "@/types/reference-data";
 import {
   formatAddress,
   formatDate,
@@ -19,10 +18,8 @@ export async function downloadDocumentPdf(params: {
   patient: Patient;
   document: ClinicalDocument;
   authorName: string | null;
-  icd10List: ICD10[];
-  drugs: Drug[];
 }): Promise<void> {
-  const { patient, document, authorName, icd10List, drugs } = params;
+  const { patient, document, authorName } = params;
 
   if (document.status !== "final") {
     throw new Error("PDF je možné vytvoriť len z uzavretého záznamu.");
@@ -168,16 +165,11 @@ export async function downloadDocumentPdf(params: {
   }
 
   drawSectionTitle("Diagnozy (MKCH-10)");
-  if (document.icd10_ids.length === 0) {
+  if (document.diagnoses.length === 0) {
     drawParagraph("-");
   } else {
-    document.icd10_ids.forEach((id) => {
-      const diagnosis = icd10List.find((item) => item.id === id);
-      drawParagraph(
-        diagnosis
-          ? `${diagnosis.code} – ${diagnosis.display_sk}`
-          : `Neznamy kod (${id})`,
-      );
+    document.diagnoses.forEach((diagnosis) => {
+      drawParagraph(`${diagnosis.code} – ${diagnosis.display_sk}`);
     });
   }
 
@@ -186,7 +178,6 @@ export async function downloadDocumentPdf(params: {
     drawParagraph("-");
   } else {
     document.prescriptions.forEach((prescription) => {
-      const drug = drugs.find((item) => item.id === prescription.drug_id);
       const chronicLabel = prescription.is_chronic
         ? " (chronicka liecba)"
         : "";
@@ -194,8 +185,11 @@ export async function downloadDocumentPdf(params: {
         prescription.previous_request_id !== null
           ? " · opakovany predpis"
           : "";
+      const supplement = prescription.drug.supplement
+        ? ` (${prescription.drug.supplement})`
+        : "";
       drawParagraph(
-        `${drug?.name ?? `Neznamy liek (${prescription.drug_id})`} – ${prescription.dosage_text}, ${prescription.packs} bal.${chronicLabel}${repeatLabel}`,
+        `${prescription.drug.name}${supplement} – ${prescription.dosage_text}, ${prescription.packs} bal.${chronicLabel}${repeatLabel}`,
       );
     });
   }

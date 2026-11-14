@@ -191,7 +191,7 @@ namespace backend.Services
                 new { consent_scopes = consentScopes });
             await _context.SaveChangesAsync(cancellationToken);
 
-            return Result<PatientResponse>.Success(
+            return Result<PatientResponse>.Created(
                 await GetPatientResponseAsync(patient, cancellationToken));
         }
 

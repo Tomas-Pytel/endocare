@@ -24,7 +24,6 @@ import { getPatient } from "@/services/patient.service";
 import { getPatientVitals } from "@/services/vitals.service";
 import { getPatientLabObservations } from "@/services/lab-result.service";
 import { getObservationCodes } from "@/services/lab-order.service";
-import { getDrugs, getICD10List } from "@/services/reference-data.service";
 import { getEncountersForDay } from "@/services/encounter.service";
 import { useSessionUser } from "@/components/common/auth-gate";
 import {
@@ -44,8 +43,6 @@ type ActiveExaminationData = {
   encounter: Encounter;
   patient: Patient;
   existingDoc?: ClinicalDocument;
-  icd10List: ICD10[];
-  drugsList: Drug[];
   conditions: PatientCondition[];
   prescriptions: PatientMedicationRequest[];
   vitals: VitalObservation[];
@@ -98,8 +95,6 @@ async function getActiveExaminationData(
     documents,
     conditions,
     prescriptions,
-    icd10List,
-    drugsList,
     observationCodes,
     vitals,
     labs,
@@ -108,8 +103,6 @@ async function getActiveExaminationData(
     getEncounterDocuments(encounter.id),
     getPatientConditions(encounter.patient_id),
     getPatientMedicationRequests(encounter.patient_id),
-    getICD10List(),
-    getDrugs(),
     getObservationCodes(),
     getPatientVitals(encounter.patient_id),
     getPatientLabObservations(encounter.patient_id),
@@ -127,8 +120,6 @@ async function getActiveExaminationData(
       encounter,
       patient,
       existingDoc,
-      icd10List,
-      drugsList,
       conditions,
       prescriptions,
       observationCodes,
@@ -145,8 +136,6 @@ type ActiveExaminationFormProps = {
   existingDoc: ClinicalDocument | undefined;
   isLocked: boolean;
   medicationRequests: PatientMedicationRequest[];
-  icd10List: ICD10[];
-  drugsList: Drug[];
   conditions: PatientCondition[];
   vitals: VitalObservation[];
   labs: VitalObservation[];
@@ -162,8 +151,6 @@ const ActiveExaminationForm = ({
   existingDoc,
   isLocked,
   medicationRequests,
-  icd10List,
-  drugsList,
   conditions,
   vitals,
   labs,
@@ -178,6 +165,28 @@ const ActiveExaminationForm = ({
     useState<ExaminationFormValues | null>(null);
   const [diagSearch, setDiagSearch] = useState("");
   const [drugSearch, setDrugSearch] = useState("");
+  const [knownDiagnoses, setKnownDiagnoses] = useState<
+    Record<number, ICD10>
+  >(() => {
+    const diagnosesById: Record<number, ICD10> = {};
+    conditions.forEach((condition) => {
+      diagnosesById[condition.icd10.id] = condition.icd10;
+    });
+    existingDoc?.diagnoses.forEach((diagnosis) => {
+      diagnosesById[diagnosis.id] = diagnosis;
+    });
+    return diagnosesById;
+  });
+  const [knownDrugs, setKnownDrugs] = useState<Record<number, Drug>>(() => {
+    const drugsById: Record<number, Drug> = {};
+    medicationRequests.forEach((request) => {
+      drugsById[request.drug.id] = request.drug;
+    });
+    existingDoc?.prescriptions.forEach((prescription) => {
+      drugsById[prescription.drug.id] = prescription.drug;
+    });
+    return drugsById;
+  });
 
   const {
     control,
@@ -214,8 +223,11 @@ const ActiveExaminationForm = ({
           .map((condition) => condition.icd10_id),
       prescriptions:
         existingDoc?.prescriptions.map((prescription) => ({
-          ...prescription,
-          packs: prescription.packs.toString(),
+          drug_id: prescription.drug_id,
+          dosage_text: prescription.dosage_text,
+          packs: String(prescription.packs),
+          is_chronic: prescription.is_chronic,
+          previous_request_id: prescription.previous_request_id,
         })) ?? [],
     },
   });
@@ -225,9 +237,13 @@ const ActiveExaminationForm = ({
   });
   const activeDiagnoses = useWatch({ control, name: "icd10_ids" }) ?? [];
 
-  const handleAddDiagnosis = (icd10Id: number) => {
-    if (!activeDiagnoses.includes(icd10Id)) {
-      setValue("icd10_ids", [...activeDiagnoses, icd10Id], {
+  const handleAddDiagnosis = (diagnosis: ICD10) => {
+    setKnownDiagnoses((current) => ({
+      ...current,
+      [diagnosis.id]: diagnosis,
+    }));
+    if (!activeDiagnoses.includes(diagnosis.id)) {
+      setValue("icd10_ids", [...activeDiagnoses, diagnosis.id], {
         shouldDirty: true,
       });
     }
@@ -242,14 +258,19 @@ const ActiveExaminationForm = ({
     );
   };
 
-  const handleAddPrescription = (drugId: number) => {
-    if (getValues("prescriptions").some(({ drug_id }) => drug_id === drugId)) {
+  const handleAddPrescription = (drug: Drug) => {
+    if (
+      getValues("prescriptions").some(
+        ({ drug_id }) => drug_id === drug.id,
+      )
+    ) {
       toast.error("Liek už je v predpise.");
       return;
     }
 
+    setKnownDrugs((current) => ({ ...current, [drug.id]: drug }));
     append({
-      drug_id: drugId,
+      drug_id: drug.id,
       dosage_text: "",
       packs: "1",
       is_chronic: false,
@@ -279,15 +300,24 @@ const ActiveExaminationForm = ({
       getValues("prescriptions").map(({ drug_id }) => drug_id),
     );
     const skippedDrugNames: string[] = [];
+    const unregisteredDrugNames: string[] = [];
     let addedCount = 0;
 
     lastEncounterRequests.forEach((request) => {
-      if (existingDrugIds.has(request.drug_id)) {
-        const drug = drugsList.find((item) => item.id === request.drug_id);
-        skippedDrugNames.push(drug?.name ?? String(request.drug_id));
+      if (request.drug.is_active === false) {
+        unregisteredDrugNames.push(request.drug.name);
         return;
       }
 
+      if (existingDrugIds.has(request.drug_id)) {
+        skippedDrugNames.push(request.drug.name);
+        return;
+      }
+
+      setKnownDrugs((current) => ({
+        ...current,
+        [request.drug.id]: request.drug,
+      }));
       append({
         drug_id: request.drug_id,
         dosage_text: request.dosage_text,
@@ -305,6 +335,11 @@ const ActiveExaminationForm = ({
     if (skippedDrugNames.length > 0) {
       toast.error(
         `Už v predpise (preskočené): ${skippedDrugNames.join(", ")}.`,
+      );
+    }
+    if (unregisteredDrugNames.length > 0) {
+      toast.error(
+        `Bez platnej registrácie (preskočené): ${unregisteredDrugNames.join(", ")}`,
       );
     }
   };
@@ -357,8 +392,6 @@ const ActiveExaminationForm = ({
         patient,
         document: existingDoc,
         authorName: doctorName,
-        icd10List,
-        drugs: drugsList,
       });
       toast.success("PDF bolo stiahnuté.");
     } catch (error: unknown) {
@@ -380,12 +413,10 @@ const ActiveExaminationForm = ({
               condition.clinical_status === "active" &&
               !pendingFinish.icd10_ids.includes(condition.icd10_id),
           )
-          .flatMap((condition) => {
-            const diagnosis = icd10List.find(
-              (item) => item.id === condition.icd10_id,
-            );
-            return diagnosis ? [{ id: condition.id, diagnosis }] : [];
-          });
+          .map((condition) => ({
+            id: condition.id,
+            diagnosis: condition.icd10,
+          }));
 
   return (
     <div className="space-y-5">
@@ -435,7 +466,7 @@ const ActiveExaminationForm = ({
           />
           <Diagnoses
             isLocked={isLocked}
-            icd10List={icd10List}
+            knownDiagnoses={knownDiagnoses}
             diagnoses={activeDiagnoses}
             search={diagSearch}
             onSearchChange={setDiagSearch}
@@ -461,7 +492,7 @@ const ActiveExaminationForm = ({
           />
           <DrugPrescription
             isLocked={isLocked}
-            drugs={drugsList}
+            knownDrugs={knownDrugs}
             fields={fields}
             register={register}
             errors={errors}
@@ -633,8 +664,6 @@ export const ActiveExamination = () => {
       existingDoc={data.existingDoc}
       isLocked={isLocked}
       medicationRequests={data.prescriptions}
-      icd10List={data.icd10List}
-      drugsList={data.drugsList}
       conditions={data.conditions}
       vitals={data.vitals}
       labs={data.labs}

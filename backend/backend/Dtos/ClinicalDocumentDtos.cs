@@ -41,15 +41,25 @@ namespace backend.Dtos
         string Status,
         ClinicalDocumentContentDto Content,
         IReadOnlyList<int> Icd10Ids,
-        IReadOnlyList<PrescriptionItemRequest> Prescriptions,
+        IReadOnlyList<Icd10Response> Diagnoses,
+        IReadOnlyList<PrescriptionItemResponse> Prescriptions,
         DateTimeOffset? SignedAt,
         int Version,
         DateTimeOffset CreatedAt);
+
+    public record PrescriptionItemResponse(
+        int DrugId,
+        DrugResponse Drug,
+        string? DosageText,
+        short? Packs,
+        bool IsChronic,
+        long? PreviousRequestId);
 
     public record ConditionResponse(
         long Id,
         long PatientId,
         int Icd10Id,
+        Icd10Response Icd10,
         string ClinicalStatus,
         DateOnly? OnsetDate,
         string? Note,
@@ -62,6 +72,7 @@ namespace backend.Dtos
         long EncounterId,
         long PrescriberId,
         int DrugId,
+        DrugResponse Drug,
         long? PreviousRequestId,
         string Status,
         string DosageText,

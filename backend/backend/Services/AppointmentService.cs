@@ -168,7 +168,7 @@ namespace backend.Services
                 appointment.PatientId);
             await _context.SaveChangesAsync(cancellationToken);
 
-            return Result<AppointmentResponse>.Success(
+            return Result<AppointmentResponse>.Created(
                 ToResponse(
                     appointment,
                     slot.DoctorId,

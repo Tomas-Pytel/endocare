@@ -189,7 +189,7 @@ namespace backend.Services
 
             await _context.SaveChangesAsync(cancellationToken);
 
-            return Result<EncounterResponse>.Success(
+            return Result<EncounterResponse>.Created(
                 ToResponse(encounter, new PatientSummaryResponse(
                     patient.GivenName,
                     patient.FamilyName,

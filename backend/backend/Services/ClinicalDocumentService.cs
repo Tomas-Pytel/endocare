@@ -91,6 +91,7 @@ namespace backend.Services
                 .OrderByDescending(document => document.CreatedAt)
                 .ThenByDescending(document => document.Id)
                 .ToListAsync(cancellationToken);
+            var codeLists = await GetResponseCodeListsAsync(documents, cancellationToken);
 
             AddAuditLog(
                 AuditAction.Read,
@@ -99,14 +100,17 @@ namespace backend.Services
             await _context.SaveChangesAsync(cancellationToken);
 
             return Result<IReadOnlyList<ClinicalDocumentResponse>>.Success(
-                documents.Select(document => ToResponse(
+                documents.Select((document, index) => ToResponse(
                     document,
                     document.Author!.GivenName + " " + document.Author.FamilyName,
                     new PatientSummaryResponse(
                         document.Patient!.GivenName,
                         document.Patient.FamilyName,
                         document.Patient.BirthNumber,
-                        document.Patient.BirthDate))).ToArray());
+                        document.Patient.BirthDate),
+                    codeLists.StoredDocuments[index],
+                    codeLists.Icd10ById,
+                    codeLists.DrugsById)).ToArray());
         }
 
         public async Task<Result<ClinicalDocumentResponse>> CreateAmendmentAsync(
@@ -210,11 +214,17 @@ namespace backend.Services
             await _context.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
 
-            return Result<ClinicalDocumentResponse>.Success(
+            var codeLists = await GetResponseCodeListsAsync(
+                new[] { amendedDocument },
+                cancellationToken);
+            return Result<ClinicalDocumentResponse>.Created(
                 ToResponse(
                     amendedDocument,
                     await GetUserFullNameAsync(amendedDocument.AuthorId, cancellationToken),
-                    await GetPatientSummaryAsync(amendedDocument.PatientId, cancellationToken)));
+                    await GetPatientSummaryAsync(amendedDocument.PatientId, cancellationToken),
+                    codeLists.StoredDocuments[0],
+                    codeLists.Icd10ById,
+                    codeLists.DrugsById));
         }
 
         public async Task<Result<ClinicalDocumentResponse>> SaveDraftAsync(
@@ -295,11 +305,15 @@ namespace backend.Services
             await _context.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
 
+            var codeLists = await GetResponseCodeListsAsync(new[] { document }, cancellationToken);
             return Result<ClinicalDocumentResponse>.Success(
                 ToResponse(
                     document,
                     await GetUserFullNameAsync(document.AuthorId, cancellationToken),
-                    await GetPatientSummaryAsync(document.PatientId, cancellationToken)));
+                    await GetPatientSummaryAsync(document.PatientId, cancellationToken),
+                    codeLists.StoredDocuments[0],
+                    codeLists.Icd10ById,
+                    codeLists.DrugsById));
         }
 
         public async Task<Result<ClinicalDocumentResponse>> FinishEncounterAsync(
@@ -503,11 +517,15 @@ namespace backend.Services
             await _context.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
 
+            var codeLists = await GetResponseCodeListsAsync(new[] { document }, cancellationToken);
             return Result<ClinicalDocumentResponse>.Success(
                 ToResponse(
                     document,
                     await GetUserFullNameAsync(document.AuthorId, cancellationToken),
-                    await GetPatientSummaryAsync(document.PatientId, cancellationToken)));
+                    await GetPatientSummaryAsync(document.PatientId, cancellationToken),
+                    codeLists.StoredDocuments[0],
+                    codeLists.Icd10ById,
+                    codeLists.DrugsById));
         }
 
         public async Task<Result<IReadOnlyList<ConditionResponse>>> GetPatientConditionsAsync(
@@ -523,6 +541,7 @@ namespace backend.Services
 
             List<Condition> conditions = await _context.Conditions
                 .AsNoTracking()
+                .Include(condition => condition.Icd10)
                 .Where(condition => condition.PatientId == patientId)
                 .OrderByDescending(condition => condition.RecordedAt)
                 .ToListAsync(cancellationToken);
@@ -547,6 +566,7 @@ namespace backend.Services
 
             List<MedicationRequest> medicationRequests = await _context.MedicationRequests
                 .AsNoTracking()
+                .Include(request => request.Drug)
                 .Where(request => request.PatientId == patientId)
                 .OrderByDescending(request => request.CreatedAt)
                 .ToListAsync(cancellationToken);
@@ -630,13 +650,18 @@ namespace backend.Services
                 return ("prescriptions.drug_id", "Drug IDs must be unique.");
             }
 
-            int[] existingDrugIds = await _context.Drugs
+            List<Drug> existingDrugs = await _context.Drugs
+                .AsNoTracking()
                 .Where(drug => drugIds.Contains(drug.Id))
-                .Select(drug => drug.Id)
-                .ToArrayAsync(cancellationToken);
-            if (existingDrugIds.Length != drugIds.Length)
+                .ToListAsync(cancellationToken);
+            if (existingDrugs.Count != drugIds.Length)
             {
                 return ("prescriptions.drug_id", "One or more drugs do not exist.");
+            }
+
+            if (existingDrugs.Any(drug => !drug.IsActive))
+            {
+                return ("prescriptions.drug_id", "One or more drugs are not active.");
             }
 
             if (request.Prescriptions.Any(
@@ -750,6 +775,51 @@ namespace backend.Services
             return Result<T>.Invalid(new ValidationError(identifier, errorMessage));
         }
 
+        private async Task<(
+            IReadOnlyList<StoredClinicalDocument> StoredDocuments,
+            Dictionary<int, Icd10Response> Icd10ById,
+            Dictionary<int, DrugResponse> DrugsById)> GetResponseCodeListsAsync(
+                IReadOnlyCollection<ClinicalDocument> documents,
+                CancellationToken cancellationToken)
+        {
+            StoredClinicalDocument[] storedDocuments = documents
+                .Select(document => DeserializeStoredDocument(document.Content))
+                .ToArray();
+
+            List<int> icd10Ids = [];
+            List<int> drugIds = [];
+            foreach (StoredClinicalDocument storedDocument in storedDocuments)
+            {
+                icd10Ids.AddRange(
+                    storedDocument.Icd10Ids
+                    ?? throw new InvalidOperationException("The clinical document ICD-10 list is missing."));
+
+                List<PrescriptionItemRequest> prescriptions = storedDocument.Prescriptions
+                    ?? throw new InvalidOperationException("The clinical document prescription list is missing.");
+                foreach (PrescriptionItemRequest prescription in prescriptions)
+                {
+                    drugIds.Add(prescription.DrugId
+                        ?? throw new InvalidOperationException("A clinical document prescription drug ID is missing."));
+                }
+            }
+
+            int[] distinctIcd10Ids = icd10Ids.Distinct().ToArray();
+            int[] distinctDrugIds = drugIds.Distinct().ToArray();
+            List<Icd10> icd10Codes = await _context.Icd10Codes
+                .AsNoTracking()
+                .Where(code => distinctIcd10Ids.Contains(code.Id))
+                .ToListAsync(cancellationToken);
+            List<Drug> drugs = await _context.Drugs
+                .AsNoTracking()
+                .Where(drug => distinctDrugIds.Contains(drug.Id))
+                .ToListAsync(cancellationToken);
+
+            return (
+                storedDocuments,
+                icd10Codes.ToDictionary(code => code.Id, MapIcd10),
+                drugs.ToDictionary(drug => drug.Id, MapDrug));
+        }
+
         private async Task<string> GetUserFullNameAsync(
             long userId,
             CancellationToken cancellationToken)
@@ -779,12 +849,11 @@ namespace backend.Services
         private static ClinicalDocumentResponse ToResponse(
             ClinicalDocument document,
             string authorName,
-            PatientSummaryResponse patient)
+            PatientSummaryResponse patient,
+            StoredClinicalDocument storedDocument,
+            IReadOnlyDictionary<int, Icd10Response> icd10ById,
+            IReadOnlyDictionary<int, DrugResponse> drugsById)
         {
-            StoredClinicalDocument storedDocument =
-                JsonSerializer.Deserialize<StoredClinicalDocument>(document.Content, JsonOptions)
-                ?? throw new InvalidOperationException("The clinical document content is invalid.");
-
             ClinicalDocumentContentDto content = new(
                 storedDocument.Anamnesis,
                 storedDocument.Objective,
@@ -802,10 +871,27 @@ namespace backend.Services
                 document.PreviousId,
                 document.Status,
                 content,
-                storedDocument.Icd10Ids
-                    ?? throw new InvalidOperationException("The clinical document ICD-10 list is missing."),
-                storedDocument.Prescriptions
-                    ?? throw new InvalidOperationException("The clinical document prescription list is missing."),
+                storedDocument.Icd10Ids!,
+                storedDocument.Icd10Ids!.Select(id => icd10ById.TryGetValue(id, out Icd10Response? diagnosis)
+                    ? diagnosis
+                    : throw new InvalidOperationException($"ICD-10 code {id} referenced by the clinical document does not exist."))
+                    .ToArray(),
+                storedDocument.Prescriptions!.Select(prescription =>
+                {
+                    int drugId = prescription.DrugId
+                        ?? throw new InvalidOperationException("A clinical document prescription drug ID is missing.");
+                    DrugResponse drug = drugsById.TryGetValue(drugId, out DrugResponse? responseDrug)
+                        ? responseDrug
+                        : throw new InvalidOperationException($"Drug {drugId} referenced by the clinical document does not exist.");
+
+                    return new PrescriptionItemResponse(
+                        drugId,
+                        drug,
+                        prescription.DosageText,
+                        prescription.Packs,
+                        prescription.IsChronic,
+                        prescription.PreviousRequestId);
+                }).ToArray(),
                 document.SignedAt,
                 document.Version,
                 document.CreatedAt);
@@ -817,6 +903,8 @@ namespace backend.Services
                 condition.Id,
                 condition.PatientId,
                 condition.Icd10Id,
+                MapIcd10(condition.Icd10
+                    ?? throw new InvalidOperationException("The condition ICD-10 code is missing.")),
                 condition.ClinicalStatus,
                 condition.OnsetDate,
                 condition.Note,
@@ -832,12 +920,38 @@ namespace backend.Services
                 request.EncounterId,
                 request.PrescriberId,
                 request.DrugId,
+                MapDrug(request.Drug
+                    ?? throw new InvalidOperationException("The medication request drug is missing.")),
                 request.PreviousRequestId,
                 request.Status,
                 request.DosageText,
                 request.Packs,
                 request.IsChronic,
                 request.CreatedAt);
+        }
+
+        private static Icd10Response MapIcd10(Icd10 code)
+        {
+            return new Icd10Response(code.Id, code.Code, code.DisplaySk, code.DualCodingMark);
+        }
+
+        private static DrugResponse MapDrug(Drug drug)
+        {
+            return new DrugResponse(
+                drug.Id,
+                drug.SuklCode,
+                drug.Name,
+                drug.Supplement,
+                drug.AtcCode,
+                drug.ActiveSubstance,
+                drug.Strength,
+                drug.IsActive);
+        }
+
+        private static StoredClinicalDocument DeserializeStoredDocument(string content)
+        {
+            return JsonSerializer.Deserialize<StoredClinicalDocument>(content, JsonOptions)
+                ?? throw new InvalidOperationException("The clinical document content is invalid.");
         }
 
         private sealed class StoredClinicalDocument
