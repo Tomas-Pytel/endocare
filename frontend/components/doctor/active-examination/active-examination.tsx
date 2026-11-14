@@ -357,8 +357,6 @@ const ActiveExaminationForm = ({
         patient,
         document: existingDoc,
         authorName: doctorName,
-        icd10List,
-        drugs: drugsList,
       });
       toast.success("PDF bolo stiahnuté.");
     } catch (error: unknown) {

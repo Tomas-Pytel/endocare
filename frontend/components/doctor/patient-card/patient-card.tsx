@@ -256,7 +256,6 @@ export const PatientCard = () => {
             patientConditions={patientConditions}
             latestLabMap={latestLabMap}
             observationCodes={data.observationCodes}
-            icd10List={data.icd10List}
             activeEncounter={activeEncounter}
             onStartEncounter={(encounter) => {
               router.push(`/vysetrenie?encounter_id=${encounter.id}`);
@@ -278,8 +277,6 @@ export const PatientCard = () => {
             patientObs={data.observations}
             vitalsObs={vitalsObs}
             observationCodes={data.observationCodes}
-            icd10List={data.icd10List}
-            drugs={data.drugs}
           />
         </>
       )}

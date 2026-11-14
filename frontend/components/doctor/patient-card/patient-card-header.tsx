@@ -6,7 +6,6 @@ import type { Patient } from "@/types/patient";
 import type { Encounter } from "@/types/encounter";
 import type { ObservationCode, VitalObservation } from "@/types/observation";
 import type { PatientCondition } from "@/types/clinical-document";
-import type { ICD10 } from "@/types/reference-data";
 import {
   formatDate,
   formatReferenceRange,
@@ -20,7 +19,6 @@ interface PatientCardHeaderProps {
   patientConditions: PatientCondition[];
   latestLabMap: Map<number, VitalObservation>;
   observationCodes: ObservationCode[];
-  icd10List: ICD10[];
   activeEncounter?: Encounter;
   onStartEncounter: (encounter: Encounter) => void;
 }
@@ -30,7 +28,6 @@ export const PatientCardHeader = ({
   patientConditions,
   latestLabMap,
   observationCodes,
-  icd10List,
   activeEncounter,
   onStartEncounter,
 }: PatientCardHeaderProps) => {
@@ -65,18 +62,16 @@ export const PatientCardHeader = ({
               </span>
             ) : (
               patientConditions.map((condition) => {
-                const diagnosis = icd10List.find(
-                  (item) => item.id === condition.icd10_id,
-                );
                 return (
                   <span
                     key={condition.id}
                     className="inline-flex items-center gap-1 bg-primary-light text-primary border border-primary/20 text-xs px-2 py-0.5 rounded font-medium"
                   >
                     <span className="font-mono font-bold">
-                      {diagnosis?.code ?? "-"}
+                      {condition.icd10.code}
+                      {condition.icd10.dual_coding_mark}
                     </span>
-                    <span>{diagnosis?.display_sk ?? "-"}</span>
+                    <span>{condition.icd10.display_sk}</span>
                   </span>
                 );
               })

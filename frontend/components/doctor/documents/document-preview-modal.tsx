@@ -2,7 +2,6 @@ import React from "react";
 import { useState } from "react";
 import { FileDown, Printer, X } from "lucide-react";
 import type { ClinicalDocument } from "@/types/clinical-document";
-import type { Drug, ICD10 } from "@/types/reference-data";
 import { getPatient } from "@/services/patient.service";
 import { downloadDocumentPdf } from "@/utils/pdf-export";
 import { toast } from "sonner";
@@ -11,16 +10,12 @@ import { formatDate, formatTime, getDocumentTitle } from "@/utils/formatters";
 interface DocumentPreviewModalProps {
   document: ClinicalDocument;
   onClose: () => void;
-  icd10List: ICD10[];
-  drugs: Drug[];
   authorName: string | null;
 }
 
 export const DocumentPreviewModal = ({
   document,
   onClose,
-  icd10List,
-  drugs,
   authorName,
 }: DocumentPreviewModalProps) => {
   const [isExporting, setIsExporting] = useState(false);
@@ -33,8 +28,6 @@ export const DocumentPreviewModal = ({
         patient,
         document,
         authorName,
-        icd10List,
-        drugs,
       });
       toast.success("PDF bolo stiahnuté.");
     } catch (error: unknown) {
@@ -109,16 +102,12 @@ export const DocumentPreviewModal = ({
             <PreviewSection
               title="Diagnózy"
               content={
-                document.icd10_ids.length > 0
-                  ? document.icd10_ids
-                      .map((id) => {
-                        const diagnosis = icd10List.find(
-                          (item) => item.id === id,
-                        );
-                        return diagnosis
-                          ? `${diagnosis.code} – ${diagnosis.display_sk}`
-                          : `Neznámy kód (${id})`;
-                      })
+                document.diagnoses.length > 0
+                  ? document.diagnoses
+                      .map(
+                        (diagnosis) =>
+                          `${diagnosis.code}${diagnosis.dual_coding_mark ?? ""} – ${diagnosis.display_sk}`,
+                      )
                       .join("\n")
                   : "—"
               }
@@ -129,9 +118,6 @@ export const DocumentPreviewModal = ({
                 document.prescriptions.length > 0
                   ? document.prescriptions
                       .map((prescription) => {
-                        const drug = drugs.find(
-                          (item) => item.id === prescription.drug_id,
-                        );
                         const chronicLabel = prescription.is_chronic
                           ? " (chronická liečba)"
                           : "";
@@ -139,7 +125,10 @@ export const DocumentPreviewModal = ({
                           prescription.previous_request_id !== null
                             ? " · opakovaný predpis"
                             : "";
-                        return `${drug?.name ?? `Neznámy liek (${prescription.drug_id})`} – ${prescription.dosage_text}, ${prescription.packs} bal.${chronicLabel}${repeatLabel}`;
+                        const supplement = prescription.drug.supplement
+                          ? ` (${prescription.drug.supplement})`
+                          : "";
+                        return `${prescription.drug.name}${supplement} – ${prescription.dosage_text}, ${prescription.packs} bal.${chronicLabel}${repeatLabel}`;
                       })
                       .join("\n")
                   : "—"

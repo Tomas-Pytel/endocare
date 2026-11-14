@@ -2,9 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import type { ClinicalDocument } from "@/types/clinical-document";
-import type { Drug, ICD10 } from "@/types/reference-data";
 import { getAuthorDocuments } from "@/services/clinical-document.service";
-import { getDrugs, getICD10List } from "@/services/reference-data.service";
 import { useSessionUser } from "@/components/common/auth-gate";
 import { DocumentHeader } from "./document-header";
 import { DocumentsTable } from "./documents-table";
@@ -16,8 +14,6 @@ export const DoctorDocuments = () => {
   const [clinicalDocuments, setClinicalDocuments] = useState<
     ClinicalDocument[]
   >([]);
-  const [icd10List, setIcd10List] = useState<ICD10[]>([]);
-  const [drugs, setDrugs] = useState<Drug[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [loadAttempt, setLoadAttempt] = useState(0);
@@ -28,16 +24,10 @@ export const DoctorDocuments = () => {
   useEffect(() => {
     let isActive = true;
 
-    void Promise.all([
-      getAuthorDocuments(Number(sessionUser.id)),
-      getICD10List(),
-      getDrugs(),
-    ])
-      .then(([loadedDocuments, loadedIcd10List, loadedDrugs]) => {
+    void getAuthorDocuments(Number(sessionUser.id))
+      .then((loadedDocuments) => {
         if (!isActive) return;
         setClinicalDocuments(loadedDocuments);
-        setIcd10List(loadedIcd10List);
-        setDrugs(loadedDrugs);
       })
       .catch((error: unknown) => {
         if (!isActive) return;
@@ -110,8 +100,6 @@ export const DoctorDocuments = () => {
         <DocumentPreviewModal
           document={selectedDocument}
           onClose={() => setSelectedDocument(null)}
-          icd10List={icd10List}
-          drugs={drugs}
           authorName={sessionUser.name}
         />
       )}
