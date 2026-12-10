@@ -68,7 +68,7 @@ namespace backend.Services
 
                 query = query.Where(patient =>
                     (patient.FamilyName + " " + patient.GivenName).ToLower().Contains(lowered)
-                    || patient.GivenName.ToLower().Contains(lowered)
+                    || (patient.GivenName + " " + patient.FamilyName).ToLower().Contains(lowered)
                     || (digits.Length > 0
                         && patient.BirthNumber != null
                         && patient.BirthNumber.Replace("/", "").Contains(digits))
@@ -397,12 +397,40 @@ namespace backend.Services
                 return new ValidationError("birth_number", "Birth number must match the format 123456/1234.");
             }
 
+            if (birthNumber is not null && !BirthNumberMatches(birthNumber, birthDate, sex))
+            {
+                return new ValidationError(
+                    "birth_number",
+                    "Birth number must match the birth date and sex (female month + 50).");
+            }
+
             if (birthDate > DateOnly.FromDateTime(DateTime.UtcNow))
             {
                 return new ValidationError("birth_date", "Birth date cannot be in the future.");
             }
 
             return null;
+        }
+
+        // Prvých 6 číslic RČ = RRMMDD z dátumu narodenia; žena má k mesiacu pripočítaných 50.
+        // Pri pohlaví other/unknown sa pripúšťajú obe možnosti.
+        private static bool BirthNumberMatches(string birthNumber, DateOnly birthDate, string sex)
+        {
+            int year = int.Parse(birthNumber[..2]);
+            int month = int.Parse(birthNumber[2..4]);
+            int day = int.Parse(birthNumber[4..6]);
+
+            if (year != birthDate.Year % 100 || day != birthDate.Day)
+            {
+                return false;
+            }
+
+            return sex switch
+            {
+                SexValues.Male => month == birthDate.Month,
+                SexValues.Female => month == birthDate.Month + 50,
+                _ => month == birthDate.Month || month == birthDate.Month + 50,
+            };
         }
 
         private static bool IsValidScope(string scope)
