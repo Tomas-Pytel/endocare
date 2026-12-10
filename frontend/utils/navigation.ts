@@ -34,7 +34,7 @@ export function getSectionTitle(section: AppSection, role: RoleCode): string {
       return "Správa používateľov a rolí";
 
     case "audit":
-      return "Bezpečnostný audit log (Audit Trail)";
+      return "Bezpečnostný audit log";
 
     default:
       return "EndoCare";
