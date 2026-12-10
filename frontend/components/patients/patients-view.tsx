@@ -339,6 +339,7 @@ export const PatientsView = () => {
         patients={patients}
         isLoading={isLoading}
         currentPage={currentPage}
+        pageSize={pageSize}
         totalPages={totalPages}
         isDoctor={isDoctor}
         canOpenPatientCard={canOpenPatientCard}
