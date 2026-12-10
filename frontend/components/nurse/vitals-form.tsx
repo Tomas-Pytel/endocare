@@ -222,10 +222,7 @@ export const VitalsForm = () => {
 
     setIsSaving(true);
     try {
-      const items = VITAL_FIELD_CODES.flatMap(({ field, code }) => {
-        const value = values[field];
-        if (value === undefined) return [];
-
+      const items = VITAL_FIELD_CODES.map(({ field, code }) => {
         const observationCode = vitalCodes.find(
           (item) => item.code === code,
         );
@@ -233,12 +230,8 @@ export const VitalsForm = () => {
           throw new Error(`Kód vitálnej funkcie ${code} sa nenačítal.`);
         }
 
-        return [{ code_id: observationCode.id, value_num: value }];
+        return { code_id: observationCode.id, value_num: values[field] };
       });
-      if (items.length === 0) {
-        toast.error("Zadajte aspoň jednu vitálnu hodnotu.");
-        return;
-      }
 
       const newObservations = await recordVitals(currentEncounter.id, items);
       const key = `${currentEncounter.id}:${currentEncounter.patient_id}:${historyAttempt}`;
@@ -448,7 +441,7 @@ export const VitalsForm = () => {
                 Vypočítané BMI index
               </label>
               <div className="p-2 bg-background rounded-md border border-border font-mono text-xs tabular-nums text-foreground flex items-center justify-between">
-                <span className="font-bold">{bmi ? `${bmi} kg/m²` : "-"}</span>
+                <span className="font-bold">{bmi ?? "-"}</span>
                 {bmi && (
                   <span className="text-[10px] text-muted">
                     {parseFloat(bmi) < 18.5

@@ -1,6 +1,7 @@
 import { z } from "zod";
 
-const optionalMeasurement = (
+// Všetky vitálne funkcie sú povinné, aby každý záznam obsahoval úplnú sadu meraní.
+const requiredMeasurement = (
   min: number,
   max: number,
   message: string,
@@ -8,11 +9,10 @@ const optionalMeasurement = (
 ) =>
   z
     .string()
+    .trim()
+    .min(1, "Hodnota je povinná")
     .refine((value) => {
-      const normalized = value.trim();
-      if (normalized === "") return true;
-
-      const number = Number(normalized);
+      const number = Number(value);
       if (!Number.isFinite(number) || number < min || number > max) {
         return false;
       }
@@ -28,38 +28,35 @@ const optionalMeasurement = (
 
       return true;
     }, message)
-    .transform((value) => {
-      const normalized = value.trim();
-      return normalized === "" ? undefined : Number(normalized);
-    });
+    .transform((value) => Number(value));
 
 export const vitalsSchema = z
   .object({
-    weight: optionalMeasurement(
+    weight: requiredMeasurement(
       2,
       300,
       "Hmotnosť musí byť v rozsahu 2,0 – 300,0 kg",
       { step: 0.1 },
     ),
-    height: optionalMeasurement(
+    height: requiredMeasurement(
       40,
       250,
       "Výška musí byť v rozsahu 40 – 250 cm",
       { integer: true },
     ),
-    sys: optionalMeasurement(
+    sys: requiredMeasurement(
       40,
       300,
       "Systolický tlak musí byť v rozsahu 40 – 300 mm Hg",
       { integer: true },
     ),
-    dia: optionalMeasurement(
+    dia: requiredMeasurement(
       20,
       200,
       "Diastolický tlak musí byť v rozsahu 20 – 200 mm Hg",
       { integer: true },
     ),
-    pulse: optionalMeasurement(
+    pulse: requiredMeasurement(
       20,
       250,
       "Tepová frekvencia musí byť v rozsahu 20 – 250 /min",
@@ -68,8 +65,6 @@ export const vitalsSchema = z
   })
   .superRefine((values, context) => {
     if (
-      values.sys !== undefined &&
-      values.dia !== undefined &&
       values.sys >= 40 &&
       values.sys <= 300 &&
       Number.isInteger(values.sys) &&
