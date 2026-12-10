@@ -61,6 +61,14 @@ namespace backend.Services
                     "One or more codes are not vital-sign observation codes.");
             }
 
+            // Vitály sa zapisujú len ako úplná sada – všetky kódy kategórie vital-signs z DB.
+            int vitalCodeCount = await _context.ObservationCodes
+                .CountAsync(code => code.Category == ObservationCategory.VitalSigns, cancellationToken);
+            if (codeIds.Length != vitalCodeCount)
+            {
+                return Invalid("items", "All vital-sign observation codes must be recorded.");
+            }
+
             DateTimeOffset effectiveAt = DateTimeOffset.UtcNow;
             long performerId = _httpContextAccessor.HttpContext?.User.GetUserId()
                 ?? throw new InvalidOperationException("An HTTP context is required to record observations.");
