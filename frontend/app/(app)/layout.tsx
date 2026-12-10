@@ -1,6 +1,7 @@
 import { Header } from "@/components/common/header";
 import { Sidebar } from "@/components/common/sidebar";
 import { AuthGate } from "@/components/common/auth-gate";
+import { RouteAccessGuard } from "@/components/common/route-access-guard";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -10,7 +11,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <div className="flex-1 flex overflow-hidden">
           <Sidebar />
           <main className="flex-1 overflow-y-auto p-5 md:p-7">
-            <div className="max-w-7xl mx-auto pb-10">{children}</div>
+            <div className="max-w-7xl mx-auto pb-10">
+              <RouteAccessGuard>{children}</RouteAccessGuard>
+            </div>
           </main>
         </div>
       </div>
