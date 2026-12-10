@@ -61,7 +61,6 @@ namespace backend.Services
                     "One or more codes are not vital-sign observation codes.");
             }
 
-            // Vitály sa zapisujú len ako úplná sada – všetky kódy kategórie vital-signs z DB.
             int vitalCodeCount = await _context.ObservationCodes
                 .CountAsync(code => code.Category == ObservationCategory.VitalSigns, cancellationToken);
             if (codeIds.Length != vitalCodeCount)

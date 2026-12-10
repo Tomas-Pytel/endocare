@@ -1,6 +1,5 @@
 import { z } from "zod";
 
-// Všetky vitálne funkcie sú povinné, aby každý záznam obsahoval úplnú sadu meraní.
 const requiredMeasurement = (
   min: number,
   max: number,

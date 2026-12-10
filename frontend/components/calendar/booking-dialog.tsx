@@ -129,54 +129,54 @@ export function BookingDialog({
               />
             </div>
 
-            {/* Po výbere pacienta sa zoznam zavrie; písanie výber zruší a zoznam znovu otvorí. */}
             {selectedPatientId === 0 &&
               patientSearch.trim().length >= PATIENT_SEARCH_MIN_LENGTH && (
-              <div className="mt-1 border border-border rounded-md max-h-36 overflow-y-auto divide-y divide-border bg-white">
-                {currentSearch === null ? (
-                  <p className="p-2 text-xs text-muted">Hľadám…</p>
-                ) : currentSearch.error ? (
-                  <p className="p-2 text-xs text-muted">
-                    {currentSearch.error}
-                  </p>
-                ) : currentSearch.items.length === 0 ? (
-                  <p className="p-2 text-xs text-muted">
-                    Žiadny aktívny pacient nevyhovuje hľadaniu.
-                  </p>
-                ) : (
-                  <>
-                    {currentSearch.items.map((patient) => (
-                      <button
-                        key={patient.id}
-                        type="button"
-                        onClick={() => {
-                          setValue("patient_id", patient.id, {
-                            shouldValidate: true,
-                          });
-                          setPatientSearch(
-                            `${patient.family_name} ${patient.given_name}`,
-                          );
-                        }}
-                        className="w-full text-left p-2 text-xs cursor-pointer flex items-center justify-between hover:bg-primary-light/40"
-                      >
-                        <span>
-                          {patient.family_name} {patient.given_name}
-                        </span>
-                        <span className="text-[11px] text-slate-400 font-mono">
-                          {maskRc(patient.birth_number)}
-                        </span>
-                      </button>
-                    ))}
-                    {currentSearch.total_count > currentSearch.items.length && (
-                      <p className="p-2 text-xs text-muted">
-                        Zobrazených {currentSearch.items.length} z{" "}
-                        {currentSearch.total_count} – spresnite hľadanie.
-                      </p>
-                    )}
-                  </>
-                )}
-              </div>
-            )}
+                <div className="mt-1 border border-border rounded-md max-h-36 overflow-y-auto divide-y divide-border bg-white">
+                  {currentSearch === null ? (
+                    <p className="p-2 text-xs text-muted">Hľadám…</p>
+                  ) : currentSearch.error ? (
+                    <p className="p-2 text-xs text-muted">
+                      {currentSearch.error}
+                    </p>
+                  ) : currentSearch.items.length === 0 ? (
+                    <p className="p-2 text-xs text-muted">
+                      Žiadny aktívny pacient nevyhovuje hľadaniu.
+                    </p>
+                  ) : (
+                    <>
+                      {currentSearch.items.map((patient) => (
+                        <button
+                          key={patient.id}
+                          type="button"
+                          onClick={() => {
+                            setValue("patient_id", patient.id, {
+                              shouldValidate: true,
+                            });
+                            setPatientSearch(
+                              `${patient.family_name} ${patient.given_name}`,
+                            );
+                          }}
+                          className="w-full text-left p-2 text-xs cursor-pointer flex items-center justify-between hover:bg-primary-light/40"
+                        >
+                          <span>
+                            {patient.family_name} {patient.given_name}
+                          </span>
+                          <span className="text-[11px] text-slate-400 font-mono">
+                            {maskRc(patient.birth_number)}
+                          </span>
+                        </button>
+                      ))}
+                      {currentSearch.total_count >
+                        currentSearch.items.length && (
+                        <p className="p-2 text-xs text-muted">
+                          Zobrazených {currentSearch.items.length} z{" "}
+                          {currentSearch.total_count} – spresnite hľadanie.
+                        </p>
+                      )}
+                    </>
+                  )}
+                </div>
+              )}
             {errors.patient_id && (
               <p className="text-[11px] text-danger mt-1">
                 {errors.patient_id.message}

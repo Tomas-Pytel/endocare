@@ -7,12 +7,13 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { getEncountersForDay } from "@/services/encounter.service";
 import { getObservationCodes } from "@/services/lab-order.service";
-import {
-  getPatientVitals,
-  recordVitals,
-} from "@/services/vitals.service";
+import { getPatientVitals, recordVitals } from "@/services/vitals.service";
 import type { Encounter } from "@/types/encounter";
-import type { ObservationCode, ObservationInterpretation, VitalObservation } from "@/types/observation";
+import type {
+  ObservationCode,
+  ObservationInterpretation,
+  VitalObservation,
+} from "@/types/observation";
 import {
   formatDate,
   formatTime,
@@ -68,17 +69,16 @@ export const VitalsForm = () => {
       : null;
   const [encounters, setEncounters] = useState<Encounter[]>([]);
   const [vitalCodes, setVitalCodes] = useState<ObservationCode[]>([]);
-  const [historyResult, setHistoryResult] =
-    useState<VitalHistoryResult | null>(null);
+  const [historyResult, setHistoryResult] = useState<VitalHistoryResult | null>(
+    null,
+  );
   const [activeEncId, setActiveEncId] = useState<number | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [historyAttempt, setHistoryAttempt] = useState(0);
-  const [encounterWarning, setEncounterWarning] = useState<string | null>(
-    null,
-  );
+  const [encounterWarning, setEncounterWarning] = useState<string | null>(null);
 
   useEffect(() => {
     let isActive = true;
@@ -206,7 +206,6 @@ export const VitalsForm = () => {
   });
   const { weight, height, sys, dia, pulse } = useWatch({ control });
 
-  // Calculate BMI
   const weightNum = Number(weight);
   const heightNum = Number(height);
   const bmi =
@@ -223,9 +222,7 @@ export const VitalsForm = () => {
     setIsSaving(true);
     try {
       const items = VITAL_FIELD_CODES.map(({ field, code }) => {
-        const observationCode = vitalCodes.find(
-          (item) => item.code === code,
-        );
+        const observationCode = vitalCodes.find((item) => item.code === code);
         if (!observationCode) {
           throw new Error(`Kód vitálnej funkcie ${code} sa nenačítal.`);
         }
@@ -323,8 +320,8 @@ export const VitalsForm = () => {
               {encounters.map((enc) => {
                 return (
                   <option key={enc.id} value={enc.id}>
-                    {enc.patient.family_name} {enc.patient.given_name}{" "}
-                    ({enc.reason || "Kontrola"})
+                    {enc.patient.family_name} {enc.patient.given_name} (
+                    {enc.reason || "Kontrola"})
                   </option>
                 );
               })}
@@ -615,10 +612,7 @@ export const VitalsForm = () => {
             Načítavam históriu vitálnych funkcií…
           </p>
         ) : historyError ? (
-          <div
-            role="alert"
-            className="py-4 text-center text-xs text-rose-800"
-          >
+          <div role="alert" className="py-4 text-center text-xs text-rose-800">
             <p>{historyError}</p>
             <button
               type="button"
@@ -653,8 +647,7 @@ export const VitalsForm = () => {
             });
 
             const groups = Array.from(groupedMap.values()).sort(
-              (a, b) =>
-                new Date(b.time).getTime() - new Date(a.time).getTime(),
+              (a, b) => new Date(b.time).getTime() - new Date(a.time).getTime(),
             );
 
             if (groups.length === 0) {
@@ -691,8 +684,7 @@ export const VitalsForm = () => {
                         group.height !== undefined &&
                         group.height > 0
                           ? (
-                              group.weight /
-                              Math.pow(group.height / 100, 2)
+                              group.weight / Math.pow(group.height / 100, 2)
                             ).toFixed(1)
                           : "-";
                       const bpAbnormal =

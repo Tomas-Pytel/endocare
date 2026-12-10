@@ -412,8 +412,6 @@ namespace backend.Services
             return null;
         }
 
-        // Prvých 6 číslic RČ = RRMMDD z dátumu narodenia; žena má k mesiacu pripočítaných 50.
-        // Pri pohlaví other/unknown sa pripúšťajú obe možnosti.
         private static bool BirthNumberMatches(string birthNumber, DateOnly birthDate, string sex)
         {
             int year = int.Parse(birthNumber[..2]);
