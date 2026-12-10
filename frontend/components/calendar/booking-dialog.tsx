@@ -129,7 +129,9 @@ export function BookingDialog({
               />
             </div>
 
-            {patientSearch.trim().length >= PATIENT_SEARCH_MIN_LENGTH && (
+            {/* Po výbere pacienta sa zoznam zavrie; písanie výber zruší a zoznam znovu otvorí. */}
+            {selectedPatientId === 0 &&
+              patientSearch.trim().length >= PATIENT_SEARCH_MIN_LENGTH && (
               <div className="mt-1 border border-border rounded-md max-h-36 overflow-y-auto divide-y divide-border bg-white">
                 {currentSearch === null ? (
                   <p className="p-2 text-xs text-muted">Hľadám…</p>
@@ -155,11 +157,7 @@ export function BookingDialog({
                             `${patient.family_name} ${patient.given_name}`,
                           );
                         }}
-                        className={`w-full text-left p-2 text-xs cursor-pointer flex items-center justify-between hover:bg-primary-light/40 ${
-                          selectedPatientId === patient.id
-                            ? "bg-primary-light text-primary font-semibold"
-                            : ""
-                        }`}
+                        className="w-full text-left p-2 text-xs cursor-pointer flex items-center justify-between hover:bg-primary-light/40"
                       >
                         <span>
                           {patient.family_name} {patient.given_name}
