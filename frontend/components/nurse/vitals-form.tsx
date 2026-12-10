@@ -467,57 +467,61 @@ export const VitalsForm = () => {
               <label className="block text-xs font-medium text-foreground mb-1">
                 Krvný tlak (systolický / diastolický v mm Hg)
               </label>
-              <div className="flex items-center gap-2">
-                <div className="relative flex-1">
-                  <input
-                    type="number"
-                    step="1"
-                    min="40"
-                    max="300"
-                    {...register("sys")}
-                    placeholder="120"
-                    aria-invalid={!!errors.sys}
-                    className={`w-full text-xs rounded-md border p-2 font-mono tabular-nums ${
-                      errors.sys
-                        ? "border-rose-300 ring-1 ring-rose-300"
-                        : "border-border"
-                    }`}
-                  />
-                  <span className="absolute right-3 top-2 text-[10px] text-muted">
-                    SYS
-                  </span>
+              <div className="flex items-start gap-2">
+                <div className="flex-1">
+                  <div className="relative">
+                    <input
+                      type="number"
+                      step="1"
+                      min="40"
+                      max="300"
+                      {...register("sys")}
+                      placeholder="120"
+                      aria-invalid={!!errors.sys}
+                      className={`w-full text-xs rounded-md border p-2 font-mono tabular-nums ${
+                        errors.sys
+                          ? "border-rose-300 ring-1 ring-rose-300"
+                          : "border-border"
+                      }`}
+                    />
+                    <span className="absolute right-3 top-2 text-[10px] text-muted">
+                      SYS
+                    </span>
+                  </div>
+                  {errors.sys?.message && (
+                    <p className="text-[11px] text-danger mt-1">
+                      {errors.sys.message}
+                    </p>
+                  )}
                 </div>
-                <span className="text-slate-400 font-bold">/</span>
-                <div className="relative flex-1">
-                  <input
-                    type="number"
-                    step="1"
-                    min="20"
-                    max="200"
-                    {...register("dia")}
-                    placeholder="80"
-                    aria-invalid={!!errors.dia}
-                    className={`w-full text-xs rounded-md border p-2 font-mono tabular-nums ${
-                      errors.dia
-                        ? "border-rose-300 ring-1 ring-rose-300"
-                        : "border-border"
-                    }`}
-                  />
-                  <span className="absolute right-3 top-2 text-[10px] text-muted">
-                    DIA
-                  </span>
+                <span className="text-slate-400 font-bold mt-2">/</span>
+                <div className="flex-1">
+                  <div className="relative">
+                    <input
+                      type="number"
+                      step="1"
+                      min="20"
+                      max="200"
+                      {...register("dia")}
+                      placeholder="80"
+                      aria-invalid={!!errors.dia}
+                      className={`w-full text-xs rounded-md border p-2 font-mono tabular-nums ${
+                        errors.dia
+                          ? "border-rose-300 ring-1 ring-rose-300"
+                          : "border-border"
+                      }`}
+                    />
+                    <span className="absolute right-3 top-2 text-[10px] text-muted">
+                      DIA
+                    </span>
+                  </div>
+                  {errors.dia?.message && (
+                    <p className="text-[11px] text-danger mt-1">
+                      {errors.dia.message}
+                    </p>
+                  )}
                 </div>
               </div>
-              {errors.sys?.message && (
-                <p className="text-[11px] text-danger mt-1">
-                  {errors.sys.message}
-                </p>
-              )}
-              {errors.dia?.message && (
-                <p className="text-[11px] text-danger mt-1">
-                  {errors.dia.message}
-                </p>
-              )}
               {isBpWarning && !errors.sys && !errors.dia && (
                 <div className="mt-1.5 flex items-center gap-1.5 text-[11px] text-[#EA580C] bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
                   <AlertTriangle className="w-3.5 h-3.5" />
