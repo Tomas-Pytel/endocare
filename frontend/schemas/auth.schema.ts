@@ -15,12 +15,6 @@ export const loginSchema = z.object({
 
 export type LoginFormValues = z.infer<typeof loginSchema>;
 
-export const forgotPasswordSchema = z.object({
-  email: z.string().email("Zadajte platnú e-mailovú adresu."),
-});
-
-export type ForgotPasswordFormValues = z.infer<typeof forgotPasswordSchema>;
-
 export const changePasswordSchema = z
   .object({
     current_password: z

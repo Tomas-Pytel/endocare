@@ -109,10 +109,6 @@ export async function getCurrentUser(): Promise<SessionUser | null> {
   return body;
 }
 
-export async function requestPasswordReset(email: string): Promise<void> {
-  throw new Error("Function not implemented.");
-}
-
 export async function changePassword(
   currentPassword: string,
   newPassword: string,
