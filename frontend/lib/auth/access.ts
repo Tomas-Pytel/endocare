@@ -123,7 +123,6 @@ export function getNavItems(role: RoleCode): NavItem[] {
   return navigation[role] ?? [];
 }
 
-// Rola smie otvoriť len stránky, ktoré má v navigácii.
 export function canAccessSection(role: RoleCode, section: string): boolean {
   return getNavItems(role).some((item) => item.id === section);
 }

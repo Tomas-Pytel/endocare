@@ -6,9 +6,6 @@ import type { ReactNode } from "react";
 import { useSessionUser } from "@/components/common/auth-gate";
 import { canAccessSection, getHomePath } from "@/lib/auth/access";
 
-// Skryje obsah stránky, ktorú rola nemá v navigácii.
-// Dáta chráni backend ([Authorize(Roles)]); toto len zabráni zobrazeniu
-// nefunkčnej stránky a zbytočným volaniam API, ktoré by skončili 403.
 export function RouteAccessGuard({ children }: { children: ReactNode }) {
   const sessionUser = useSessionUser();
   const section = usePathname().split("/")[1];
