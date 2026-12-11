@@ -303,7 +303,8 @@ CREATE TABLE condition (
     onset_date          DATE,                           -- Dátum začiatku ochorenia.
     note                VARCHAR(255),                   -- Poznámka k diagnóze.
     recorded_by_id      BIGINT      NOT NULL REFERENCES app_user(id) ON DELETE RESTRICT,
-    recorded_at         TIMESTAMPTZ NOT NULL DEFAULT now()
+    recorded_at         TIMESTAMPTZ NOT NULL DEFAULT now(),
+    resolved_at         TIMESTAMPTZ
 );
 COMMENT ON TABLE condition IS 'Dlhodobé/chronické diagnózy pacienta nezávislé od jednej návštevy.';
 

@@ -363,6 +363,9 @@ export const PatientCardTabs = ({
                       <div className="text-[11px] text-slate-400 mt-1 font-mono">
                         Začiatok: {formatDate(c.onset_date)} · Zaznamenané:{" "}
                         {formatDate(c.recorded_at)}
+                        {!isActive && (
+                          <> · Vyriešená: {formatDate(c.resolved_at)}</>
+                        )}
                       </div>
                     </div>
                     {isActive ? (

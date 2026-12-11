@@ -412,9 +412,11 @@ namespace backend.Services
             List<Condition> resolvedConditions = activeConditions
                 .Where(condition => !selectedIcd10Ids.Contains(condition.Icd10Id))
                 .ToList();
+            DateTimeOffset resolvedAt = DateTimeOffset.UtcNow;
             foreach (Condition condition in resolvedConditions)
             {
                 condition.ClinicalStatus = ConditionStatus.Resolved;
+                condition.ResolvedAt = resolvedAt;
             }
 
             HashSet<int> activeIcd10Ids = activeConditions
@@ -965,7 +967,8 @@ namespace backend.Services
                 condition.OnsetDate,
                 condition.Note,
                 condition.RecordedById,
-                condition.RecordedAt);
+                condition.RecordedAt,
+                condition.ResolvedAt);
         }
 
         private static MedicationRequestResponse ToResponse(MedicationRequest request)

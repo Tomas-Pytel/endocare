@@ -67,6 +67,7 @@ export interface PatientCondition {
   note: string | null;
   recorded_by_id: number;
   recorded_at: string;
+  resolved_at: string | null;
 }
 
 export interface PatientMedicationRequest {

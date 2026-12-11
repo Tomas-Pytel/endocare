@@ -13,6 +13,7 @@
         public DateOnly? OnsetDate { get; set; }
         public string? Note { get; set; }
         public DateTimeOffset RecordedAt { get; set; }
+        public DateTimeOffset? ResolvedAt { get; set; }
 
         // FK
         public long PatientId { get; set; }
