@@ -14,6 +14,7 @@ interface PatientsTableProps {
   isLoading: boolean;
   currentPage: number;
   totalPages: number;
+  pageSize: number;
   isDoctor: boolean;
   canOpenPatientCard: boolean;
   onPageChange: (page: number) => void;
@@ -27,6 +28,7 @@ export const PatientsTable = ({
   isLoading,
   currentPage,
   totalPages,
+  pageSize,
   isDoctor,
   canOpenPatientCard,
   onPageChange,
@@ -40,6 +42,7 @@ export const PatientsTable = ({
       <table className="w-full text-xs text-left border-collapse">
         <thead>
           <tr className="bg-background text-muted border-b border-border">
+            <th className="py-3 px-4 font-semibold w-12 text-center">#</th>
             <th className="py-3 px-4 font-semibold">Priezvisko a meno</th>
             <th className="py-3 px-4 font-semibold">Dátum narodenia</th>
             <th className="py-3 px-4 font-semibold">Rodné číslo</th>
@@ -52,18 +55,21 @@ export const PatientsTable = ({
         <tbody className="divide-y divide-border">
           {patients.length === 0 ? (
             <tr>
-              <td colSpan={7} className="py-12 text-center text-muted">
+              <td colSpan={8} className="py-12 text-center text-muted">
                 {isLoading
                   ? "Načítavam pacientov..."
                   : "Nenašli sa žiadni pacienti zodpovedajúci zadaným kritériám."}
               </td>
             </tr>
           ) : (
-            patients.map((patient) => (
+            patients.map((patient, index) => (
               <tr
                 key={patient.id}
                 className="hover:bg-background transition-colors"
               >
+                <td className="py-3 px-4 text-center font-mono tabular-nums text-muted">
+                  {(currentPage - 1) * pageSize + index + 1}.
+                </td>
                 <td className="py-3 px-4 font-semibold text-foreground">
                   <button
                     type="button"

@@ -24,14 +24,29 @@ namespace backend.Controllers.v1
         public async Task<ActionResult<IReadOnlyList<ClinicalDocumentResponse>>> GetClinicalDocuments(
             [FromQuery(Name = "encounter_id")] long? encounterId,
             [FromQuery(Name = "patient_id")] long? patientId,
-            [FromQuery(Name = "author_id")] long? authorId,
             CancellationToken cancellationToken)
         {
             Result<IReadOnlyList<ClinicalDocumentResponse>> result =
                 await _clinicalDocumentService.GetClinicalDocumentsAsync(
                     encounterId,
                     patientId,
-                    authorId,
+                    cancellationToken);
+            return this.ToActionResult(result);
+        }
+
+        [HttpGet("clinical-documents/mine")]
+        [Authorize(Roles = RoleCode.Doctor)]
+        public async Task<ActionResult<ClinicalDocumentListResponse>> GetMyClinicalDocuments(
+            [FromQuery] string? search,
+            [FromQuery] int? page,
+            [FromQuery(Name = "page_size")] int? pageSize,
+            CancellationToken cancellationToken)
+        {
+            Result<ClinicalDocumentListResponse> result =
+                await _clinicalDocumentService.GetMyClinicalDocumentsAsync(
+                    search,
+                    page,
+                    pageSize,
                     cancellationToken);
             return this.ToActionResult(result);
         }

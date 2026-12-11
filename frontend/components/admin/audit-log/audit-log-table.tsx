@@ -1,5 +1,12 @@
 import React from "react";
-import { AlertTriangle, CheckCircle2, Eye, XCircle } from "lucide-react";
+import {
+  AlertTriangle,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Eye,
+  XCircle,
+} from "lucide-react";
 import { formatDateTime, getRoleLabel } from "../../../utils/formatters";
 import type { AuditLogItem } from "@/types/audit-log";
 
@@ -15,6 +22,9 @@ const auditDateTimeFormatter = new Intl.DateTimeFormat("sk-SK", {
 
 interface AuditLogTableProps {
   logs: AuditLogItem[];
+  currentPage: number;
+  totalPages: number;
+  onPageChange: (page: number) => void;
   onViewDetails: (item: AuditLogItem) => void;
 }
 
@@ -25,7 +35,13 @@ const formatAuditDateTime = (dateString: string) => {
     : auditDateTimeFormatter.format(date);
 };
 
-export const AuditLogTable = ({ logs, onViewDetails }: AuditLogTableProps) => (
+export const AuditLogTable = ({
+  logs,
+  currentPage,
+  totalPages,
+  onPageChange,
+  onViewDetails,
+}: AuditLogTableProps) => (
   <div className="bg-white rounded-lg border border-border overflow-hidden shadow-xs">
     <div className="overflow-x-auto">
       <table className="w-full text-xs text-left border-collapse">
@@ -116,6 +132,35 @@ export const AuditLogTable = ({ logs, onViewDetails }: AuditLogTableProps) => (
           )}
         </tbody>
       </table>
+    </div>
+
+    {/** Table Pagination */}
+    <div className="p-3 border-t border-border flex items-center justify-between text-xs text-muted">
+      <div>
+        Strana{" "}
+        <span className="font-semibold text-foreground">{currentPage}</span> z{" "}
+        <span className="font-semibold text-foreground">{totalPages}</span>
+      </div>
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          disabled={currentPage <= 1}
+          onClick={() => onPageChange(Math.max(1, currentPage - 1))}
+          aria-label="Predchádzajúca strana"
+          className="p-1.5 border border-border rounded disabled:opacity-40 hover:bg-background cursor-pointer"
+        >
+          <ChevronLeft className="w-4 h-4" />
+        </button>
+        <button
+          type="button"
+          disabled={currentPage >= totalPages}
+          onClick={() => onPageChange(Math.min(totalPages, currentPage + 1))}
+          aria-label="Nasledujúca strana"
+          className="p-1.5 border border-border rounded disabled:opacity-40 hover:bg-background cursor-pointer"
+        >
+          <ChevronRight className="w-4 h-4" />
+        </button>
+      </div>
     </div>
   </div>
 );

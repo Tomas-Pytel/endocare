@@ -29,7 +29,7 @@ export const Ultrasound = ({
   <section className="bg-white rounded-lg border border-border p-5 shadow-xs space-y-4">
     <h3 className="text-xs font-bold text-primary uppercase tracking-wider flex items-center gap-2">
       <Scan className="w-4 h-4" />
-      3. Ultrazvukový nález štítnej žľazy (USG_THYROID)
+      3. Ultrazvukový nález štítnej žľazy
     </h3>
 
     <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">

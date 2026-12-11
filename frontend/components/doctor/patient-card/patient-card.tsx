@@ -105,15 +105,24 @@ export const PatientCard = () => {
       ) ?? [],
     [data],
   );
+
+  const allConditions = useMemo(
+    () =>
+      [...(data?.conditions ?? [])].sort(
+        (a, b) =>
+          Number(a.clinical_status !== "active") -
+          Number(b.clinical_status !== "active"),
+      ),
+    [data],
+  );
   const patientObs = useMemo(() => data?.observations ?? [], [data]);
   const latestLabMap = useMemo(() => {
     const latestObservations = new Map<number, (typeof patientObs)[number]>();
     [...patientObs]
       .filter(
         (observation) =>
-          data?.observationCodes.find(
-            (code) => code.id === observation.code_id,
-          )?.category === "laboratory" &&
+          data?.observationCodes.find((code) => code.id === observation.code_id)
+            ?.category === "laboratory" &&
           observation.status !== "entered_in_error",
       )
       .sort((first, second) => {
@@ -134,9 +143,8 @@ export const PatientCard = () => {
   }, [data?.observationCodes, patientObs]);
   const vitalsObs = patientObs.filter(
     (observation) =>
-      data?.observationCodes.find(
-        (code) => code.id === observation.code_id,
-      )?.category === "vital-signs" &&
+      data?.observationCodes.find((code) => code.id === observation.code_id)
+        ?.category === "vital-signs" &&
       observation.status !== "entered_in_error",
   );
   const doctorId = Number(sessionUser.id);
@@ -165,53 +173,53 @@ export const PatientCard = () => {
         />
         {isDropdownOpen &&
           trimmedSearchQuery.length >= PATIENT_SEARCH_MIN_LENGTH && (
-          <div
-            className="absolute z-10 mt-1 w-full overflow-hidden rounded-md border border-border bg-white shadow-lg"
-            onMouseDown={(event) => event.preventDefault()}
-          >
-            {currentSearch === null ? (
-              <p className="px-3 py-2 text-xs text-muted">Hľadám…</p>
-            ) : currentSearch.error ? (
-              <p className="px-3 py-2 text-xs text-muted">
-                {currentSearch.error}
-              </p>
-            ) : currentSearch.items.length === 0 ? (
-              <p className="px-3 py-2 text-xs text-muted">
-                Žiadny pacient nevyhovuje hľadaniu.
-              </p>
-            ) : (
-              <>
-                <ul>
-                  {currentSearch.items.map((item) => (
-                    <li key={item.id}>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          router.replace(
-                            `/pacient-karta?patientId=${item.id}`,
-                          );
-                          setSearchQuery("");
-                          setIsDropdownOpen(false);
-                        }}
-                        className="w-full px-3 py-2 text-left text-xs text-foreground hover:bg-background"
-                      >
-                        {item.family_name} {item.given_name} ·{" "}
-                        {maskRc(item.birth_number)} ·{" "}
-                        {formatDate(item.birth_date)}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-                {currentSearch.total_count > currentSearch.items.length && (
-                  <p className="px-3 py-2 text-xs text-muted">
-                    Zobrazených {currentSearch.items.length} z{" "}
-                    {currentSearch.total_count} – spresnite hľadanie.
-                  </p>
-                )}
-              </>
-            )}
-          </div>
-        )}
+            <div
+              className="absolute z-10 mt-1 w-full overflow-hidden rounded-md border border-border bg-white shadow-lg"
+              onMouseDown={(event) => event.preventDefault()}
+            >
+              {currentSearch === null ? (
+                <p className="px-3 py-2 text-xs text-muted">Hľadám…</p>
+              ) : currentSearch.error ? (
+                <p className="px-3 py-2 text-xs text-muted">
+                  {currentSearch.error}
+                </p>
+              ) : currentSearch.items.length === 0 ? (
+                <p className="px-3 py-2 text-xs text-muted">
+                  Žiadny pacient nevyhovuje hľadaniu.
+                </p>
+              ) : (
+                <>
+                  <ul>
+                    {currentSearch.items.map((item) => (
+                      <li key={item.id}>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            router.replace(
+                              `/pacient-karta?patientId=${item.id}`,
+                            );
+                            setSearchQuery("");
+                            setIsDropdownOpen(false);
+                          }}
+                          className="w-full px-3 py-2 text-left text-xs text-foreground hover:bg-background"
+                        >
+                          {item.family_name} {item.given_name} ·{" "}
+                          {maskRc(item.birth_number)} ·{" "}
+                          {formatDate(item.birth_date)}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                  {currentSearch.total_count > currentSearch.items.length && (
+                    <p className="px-3 py-2 text-xs text-muted">
+                      Zobrazených {currentSearch.items.length} z{" "}
+                      {currentSearch.total_count} – spresnite hľadanie.
+                    </p>
+                  )}
+                </>
+              )}
+            </div>
+          )}
       </div>
     </div>
   );
@@ -256,7 +264,6 @@ export const PatientCard = () => {
             patientConditions={patientConditions}
             latestLabMap={latestLabMap}
             observationCodes={data.observationCodes}
-            icd10List={data.icd10List}
             activeEncounter={activeEncounter}
             onStartEncounter={(encounter) => {
               router.push(`/vysetrenie?encounter_id=${encounter.id}`);
@@ -272,14 +279,12 @@ export const PatientCard = () => {
             patient={data.patient}
             patientEncounters={data.encounters}
             patientLabOrders={data.labOrders}
-            patientConditions={patientConditions}
+            patientConditions={allConditions}
             patientPresc={data.prescriptions}
             patientDocs={data.documents}
             patientObs={data.observations}
             vitalsObs={vitalsObs}
             observationCodes={data.observationCodes}
-            icd10List={data.icd10List}
-            drugs={data.drugs}
           />
         </>
       )}

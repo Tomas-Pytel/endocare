@@ -17,7 +17,6 @@ import {
   FormControlLabel,
 } from "@mui/material";
 import {
-  createPatientSchema,
   NewPatientFormValues,
   patientSchema,
 } from "@/schemas/patient.schema";
@@ -85,7 +84,7 @@ export const PatientFormModal = ({
     unknown,
     z.output<typeof patientSchema>
   >({
-      resolver: zodResolver(patient ? patientSchema : createPatientSchema),
+      resolver: zodResolver(patientSchema),
     defaultValues: {
       given_name: patient?.given_name ?? "",
       family_name: patient?.family_name ?? "",
@@ -98,14 +97,6 @@ export const PatientFormModal = ({
       street: patient?.address?.street ?? "",
       city: patient?.address?.city ?? "",
       postal_code: patient?.address?.postal_code ?? "",
-      consentDataProcessing:
-        patient?.consents.some(
-          (consent) => consent.scope === "data_processing",
-        ) ?? true,
-      consentEzdravie:
-        patient?.consents.some(
-          (consent) => consent.scope === "ezdravie_share",
-        ) ?? true,
       consentResearch:
         patient?.consents.some((consent) => consent.scope === "research") ??
         false,
@@ -144,13 +135,7 @@ export const PatientFormModal = ({
       return;
     }
 
-    const consentScopes: CreatePatientRequest["consent_scopes"] = ["treatment"];
-    if (parsedData.consentDataProcessing) {
-      consentScopes.push("data_processing");
-    }
-    if (parsedData.consentEzdravie) {
-      consentScopes.push("ezdravie_share");
-    }
+    const consentScopes: CreatePatientRequest["consent_scopes"] = [];
     if (parsedData.consentResearch) {
       consentScopes.push("research");
     }
@@ -425,45 +410,13 @@ export const PatientFormModal = ({
           {!patient && (
             <div className="pt-2">
               <h4 className="text-xs font-bold text-primary uppercase tracking-wider mb-2">
-                3. Súhlasy (GDPR, zákon č. 153/2013 Z. z. a EHDS)
+                3. Súhlasy
               </h4>
               <div className="space-y-2 bg-background p-3 rounded-md border border-border text-xs">
-                <Controller
-                  name="consentDataProcessing"
-                  control={control}
-                  render={({ field: { value, ...field } }) => (
-                    <FormControlLabel
-                      control={
-                        <Checkbox {...field} checked={value} sx={checkboxSx} />
-                      }
-                      label={
-                        <span className="text-foreground font-medium text-xs">
-                          Súhlas so spracovaním osobných a zdravotných údajov
-                          pre potreby ambulancie *
-                        </span>
-                      }
-                      sx={{ margin: 0, gap: "8px", display: "flex" }}
-                    />
-                  )}
-                />
-                <Controller
-                  name="consentEzdravie"
-                  control={control}
-                  render={({ field: { value, ...field } }) => (
-                    <FormControlLabel
-                      control={
-                        <Checkbox {...field} checked={value} sx={checkboxSx} />
-                      }
-                      label={
-                        <span className="text-foreground text-xs">
-                          Súhlas so zdieľaním zdravotnej dokumentácie do
-                          Národného portálu eZdravie
-                        </span>
-                      }
-                      sx={{ margin: 0, gap: "8px", display: "flex" }}
-                    />
-                  )}
-                />
+                <p className="text-muted text-xs">
+                  Osobné a zdravotné údaje sa spracúvajú na základe zákona,
+                  súhlas pacienta sa nevyžaduje.
+                </p>
                 <Controller
                   name="consentResearch"
                   control={control}

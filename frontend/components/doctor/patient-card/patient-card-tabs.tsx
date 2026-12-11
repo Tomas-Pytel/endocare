@@ -17,7 +17,6 @@ import type { Encounter } from "@/types/encounter";
 import type { ObservationCode, VitalObservation } from "@/types/observation";
 import type { LabOrder } from "@/types/lab-order";
 import type { ClinicalDocument, PatientCondition, PatientMedicationRequest } from "@/types/clinical-document";
-import type { Drug, ICD10 } from "@/types/reference-data";
 import { downloadDocumentPdf } from "@/utils/pdf-export";
 import { toast } from "sonner";
 import {
@@ -64,8 +63,6 @@ interface PatientCardTabsProps {
   patientObs: VitalObservation[];
   vitalsObs: VitalObservation[];
   observationCodes: ObservationCode[];
-  icd10List: ICD10[];
-  drugs: Drug[];
 }
 
 export const PatientCardTabs = ({
@@ -78,8 +75,6 @@ export const PatientCardTabs = ({
   patientObs,
   vitalsObs,
   observationCodes,
-  icd10List,
-  drugs,
 }: PatientCardTabsProps) => {
   const [activeTab, setActiveTab] = useState<PatientCardTab>("visits");
   const [exportingDocId, setExportingDocId] = useState<number | null>(null);
@@ -340,25 +335,26 @@ export const PatientCardTabs = ({
           <div className="space-y-3">
             {patientConditions.length === 0 ? (
               <div className="text-xs text-slate-400 italic">
-                Pacient nemá aktívne diagnózy.
+                Pacient nemá žiadne diagnózy.
               </div>
             ) : (
               patientConditions.map((c) => {
-                const diagnosis = icd10List.find(
-                  (item) => item.id === c.icd10_id,
-                );
+                const isActive = c.clinical_status === "active";
                 return (
                   <div
                     key={c.id}
-                    className="p-3.5 rounded-lg border border-border bg-white flex items-start justify-between text-xs"
+                    className={`p-3.5 rounded-lg border border-border flex items-start justify-between text-xs ${
+                      isActive ? "bg-white" : "bg-slate-50"
+                    }`}
                   >
                     <div>
                       <div className="flex items-center gap-2">
                         <span className="font-mono font-bold text-xs bg-primary-light text-primary px-2 py-0.5 rounded">
-                          {diagnosis?.code ?? "-"}
+                          {c.icd10.code}
+                          {c.icd10.dual_coding_mark}
                         </span>
                         <span className="font-bold text-foreground">
-                          {diagnosis?.display_sk ?? "-"}
+                          {c.icd10.display_sk}
                         </span>
                       </div>
                       {c.note && (
@@ -367,11 +363,20 @@ export const PatientCardTabs = ({
                       <div className="text-[11px] text-slate-400 mt-1 font-mono">
                         Začiatok: {formatDate(c.onset_date)} · Zaznamenané:{" "}
                         {formatDate(c.recorded_at)}
+                        {!isActive && (
+                          <> · Vyriešená: {formatDate(c.resolved_at)}</>
+                        )}
                       </div>
                     </div>
-                    <span className="text-[11px] font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                      Aktívna chronická
-                    </span>
+                    {isActive ? (
+                      <span className="text-[11px] font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                        Aktívna
+                      </span>
+                    ) : (
+                      <span className="text-[11px] font-medium text-slate-600 bg-slate-100 px-2 py-0.5 rounded border border-slate-200">
+                        Vyriešená
+                      </span>
+                    )}
                   </div>
                 );
               })
@@ -395,7 +400,6 @@ export const PatientCardTabs = ({
             ) : (
               visiblePrescriptions.map((pr) => {
                 const statusBadge = getMedicationStatusBadge(pr.status);
-                const drug = drugs.find((item) => item.id === pr.drug_id);
                 return (
                   <div
                     key={pr.id}
@@ -404,10 +408,10 @@ export const PatientCardTabs = ({
                     <div>
                       <div className="flex items-center gap-2">
                         <span className="font-bold text-sm text-foreground">
-                          {drug?.name ?? "-"}
+                          {pr.drug.name}
                         </span>
                         <span className="text-[10px] font-mono bg-slate-100 px-1.5 py-0.5 rounded text-slate-600">
-                          ATC: {drug?.atc_code ?? "-"}
+                          ATC: {pr.drug.atc_code ?? "-"}
                         </span>
                         {pr.is_chronic && (
                           <span className="text-[10px] text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded font-medium border border-emerald-200">
@@ -415,6 +419,11 @@ export const PatientCardTabs = ({
                           </span>
                         )}
                       </div>
+                      {pr.drug.supplement !== null && (
+                        <div className="text-[11px] text-slate-500 mt-0.5">
+                          {pr.drug.supplement}
+                        </div>
+                      )}
                       <div className="text-xs text-primary font-medium mt-1">
                         Dávkovanie: {pr.dosage_text}
                       </div>
@@ -516,8 +525,6 @@ export const PatientCardTabs = ({
                                 patient,
                                 document: doc,
                                 authorName: doc.author_name,
-                                icd10List,
-                                drugs,
                               });
                               toast.success("PDF bolo stiahnuté.");
                             } catch (error: unknown) {

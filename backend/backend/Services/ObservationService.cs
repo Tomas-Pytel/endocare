@@ -61,6 +61,13 @@ namespace backend.Services
                     "One or more codes are not vital-sign observation codes.");
             }
 
+            int vitalCodeCount = await _context.ObservationCodes
+                .CountAsync(code => code.Category == ObservationCategory.VitalSigns, cancellationToken);
+            if (codeIds.Length != vitalCodeCount)
+            {
+                return Invalid("items", "All vital-sign observation codes must be recorded.");
+            }
+
             DateTimeOffset effectiveAt = DateTimeOffset.UtcNow;
             long performerId = _httpContextAccessor.HttpContext?.User.GetUserId()
                 ?? throw new InvalidOperationException("An HTTP context is required to record observations.");
@@ -92,7 +99,7 @@ namespace backend.Services
                 });
             await _context.SaveChangesAsync(cancellationToken);
 
-            return Result<IEnumerable<ObservationResponse>>.Success(
+            return Result<IEnumerable<ObservationResponse>>.Created(
                 observations.Select(observation =>
                     ToResponse(observation, codes[observation.CodeId].Code))
                     .ToArray());
@@ -166,7 +173,7 @@ namespace backend.Services
                 });
             await _context.SaveChangesAsync(cancellationToken);
 
-            return Result<IEnumerable<ObservationResponse>>.Success(
+            return Result<IEnumerable<ObservationResponse>>.Created(
                 observations.Select(observation =>
                     ToResponse(observation, labOrder.Items
                         .Single(item => item.CodeId == observation.CodeId)

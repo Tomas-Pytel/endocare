@@ -68,7 +68,7 @@ namespace backend.Services
 
                 query = query.Where(patient =>
                     (patient.FamilyName + " " + patient.GivenName).ToLower().Contains(lowered)
-                    || patient.GivenName.ToLower().Contains(lowered)
+                    || (patient.GivenName + " " + patient.FamilyName).ToLower().Contains(lowered)
                     || (digits.Length > 0
                         && patient.BirthNumber != null
                         && patient.BirthNumber.Replace("/", "").Contains(digits))
@@ -76,11 +76,12 @@ namespace backend.Services
             }
 
             int totalCount = await query.CountAsync(cancellationToken);
+            int skip = (int)Math.Min((long)(currentPage - 1) * currentPageSize, int.MaxValue);
             List<Patient> patients = await query
                 .OrderBy(patient => patient.FamilyName)
                 .ThenBy(patient => patient.GivenName)
                 .ThenBy(patient => patient.Id)
-                .Skip((currentPage - 1) * currentPageSize)
+                .Skip(skip)
                 .Take(currentPageSize)
                 .ToListAsync(cancellationToken);
 
@@ -191,7 +192,7 @@ namespace backend.Services
                 new { consent_scopes = consentScopes });
             await _context.SaveChangesAsync(cancellationToken);
 
-            return Result<PatientResponse>.Success(
+            return Result<PatientResponse>.Created(
                 await GetPatientResponseAsync(patient, cancellationToken));
         }
 
@@ -396,6 +397,13 @@ namespace backend.Services
                 return new ValidationError("birth_number", "Birth number must match the format 123456/1234.");
             }
 
+            if (birthNumber is not null && !BirthNumberMatches(birthNumber, birthDate, sex))
+            {
+                return new ValidationError(
+                    "birth_number",
+                    "Birth number must match the birth date and sex (female month + 50).");
+            }
+
             if (birthDate > DateOnly.FromDateTime(DateTime.UtcNow))
             {
                 return new ValidationError("birth_date", "Birth date cannot be in the future.");
@@ -404,12 +412,28 @@ namespace backend.Services
             return null;
         }
 
+        private static bool BirthNumberMatches(string birthNumber, DateOnly birthDate, string sex)
+        {
+            int year = int.Parse(birthNumber[..2]);
+            int month = int.Parse(birthNumber[2..4]);
+            int day = int.Parse(birthNumber[4..6]);
+
+            if (year != birthDate.Year % 100 || day != birthDate.Day)
+            {
+                return false;
+            }
+
+            return sex switch
+            {
+                SexValues.Male => month == birthDate.Month,
+                SexValues.Female => month == birthDate.Month + 50,
+                _ => month == birthDate.Month || month == birthDate.Month + 50,
+            };
+        }
+
         private static bool IsValidScope(string scope)
         {
-            return scope == ConsentScope.Treatment
-                || scope == ConsentScope.DataProcessing
-                || scope == ConsentScope.EzdravieShare
-                || scope == ConsentScope.Research;
+            return scope == ConsentScope.Research;
         }
 
         private static Result<T> Invalid<T>(string identifier, string errorMessage)

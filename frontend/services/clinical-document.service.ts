@@ -1,19 +1,37 @@
-import type { ClinicalDocument, PatientCondition, PatientMedicationRequest, SaveClinicalDocumentRequest } from "@/types/clinical-document";
+import type {
+  ClinicalDocument,
+  ClinicalDocumentListResponse,
+  PatientCondition,
+  PatientMedicationRequest,
+  SaveClinicalDocumentRequest,
+} from "@/types/clinical-document";
 import { apiGet, apiSend, handleWrite } from "@/lib/api";
+
+export function getMyDocuments(
+  query: { search?: string; page?: number; pageSize?: number } = {},
+): Promise<ClinicalDocumentListResponse> {
+  const params = new URLSearchParams();
+  const search = query.search?.trim();
+  if (search) {
+    params.set("search", search);
+  }
+  if (query.page !== undefined) {
+    params.set("page", String(query.page));
+  }
+  if (query.pageSize !== undefined) {
+    params.set("page_size", String(query.pageSize));
+  }
+
+  const searchParams = params.toString();
+  return apiGet<ClinicalDocumentListResponse>(
+    `/api/v1/clinical-documents/mine${searchParams ? `?${searchParams}` : ""}`,
+  );
+}
 
 export function getEncounterDocuments(
   encounterId: number,
 ): Promise<ClinicalDocument[]> {
   const query = new URLSearchParams({ encounter_id: String(encounterId) });
-  return apiGet<ClinicalDocument[]>(
-    `/api/v1/clinical-documents?${query.toString()}`,
-  );
-}
-
-export function getAuthorDocuments(
-  authorId: number,
-): Promise<ClinicalDocument[]> {
-  const query = new URLSearchParams({ author_id: String(authorId) });
   return apiGet<ClinicalDocument[]>(
     `/api/v1/clinical-documents?${query.toString()}`,
   );

@@ -5,6 +5,7 @@
 -- ===============================================================================
 
 -- 1. VYČISTENIE DATABÁZY (pre testovacie účely - zmazanie v správnom poradí)
+DROP TABLE IF EXISTS code_list_version CASCADE;
 DROP TABLE IF EXISTS patient_consent CASCADE;
 DROP TABLE IF EXISTS medication_request CASCADE;
 DROP TABLE IF EXISTS drug CASCADE;
@@ -111,11 +112,11 @@ CREATE INDEX idx_patient_family_name ON patient (lower(family_name) text_pattern
 CREATE TABLE patient_consent (
     id             BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     patient_id     BIGINT      NOT NULL REFERENCES patient(id) ON DELETE RESTRICT,
-    scope          VARCHAR(20) NOT NULL CHECK (scope IN ('treatment', 'data_processing', 'ezdravie_share', 'research')),
+    scope          VARCHAR(20) NOT NULL CHECK (scope IN ('research')),
     granted_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
     withdrawn_at   TIMESTAMPTZ
 );
-COMMENT ON TABLE patient_consent IS 'Evidencia udelených súhlasov podľa GDPR/EHDS.';
+COMMENT ON TABLE patient_consent IS 'Evidencia súhlasov pacienta (výskumné využitie anonymizovaných dát).';
 
 
 -- ===============================================================================
@@ -277,11 +278,22 @@ CREATE TRIGGER trg_observation_interpret
 -- MODUL 5: DIAGNÓZY (MKCH-10)
 -- ===============================================================================
 
+CREATE TABLE code_list_version (
+    code_list   VARCHAR(50) PRIMARY KEY, -- napr. mkch10, sukl_zoznam_liekov
+    version     VARCHAR(20) NOT NULL,    -- verzia z mi-ciselniky data/verzie.csv
+    sha256      CHAR(64)    NOT NULL,
+    imported_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+COMMENT ON TABLE code_list_version IS 'Verzie a kontrolné súčty importovaných číselníkov.';
+
 CREATE TABLE icd10 (
     id          INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    code        VARCHAR(10)  NOT NULL UNIQUE,            -- napr. E03.9
-    display_sk  VARCHAR(255) NOT NULL
+    code        VARCHAR(10)  NOT NULL UNIQUE, -- napr. E11.30, bez značky † alebo *
+    display_sk  VARCHAR(255) NOT NULL,
+    dual_coding_mark CHAR(1) CHECK (dual_coding_mark IN ('†', '*', '!')), -- † príčina, * prejav, ! doplnkový kód
+    is_active   BOOLEAN NOT NULL DEFAULT TRUE -- FALSE, ak kód chýba v aktuálnej verzii
 );
+COMMENT ON TABLE icd10 IS 'Číselník diagnóz MKCH-10.';
 
 CREATE TABLE condition (
     id                  BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -291,7 +303,8 @@ CREATE TABLE condition (
     onset_date          DATE,                           -- Dátum začiatku ochorenia.
     note                VARCHAR(255),                   -- Poznámka k diagnóze.
     recorded_by_id      BIGINT      NOT NULL REFERENCES app_user(id) ON DELETE RESTRICT,
-    recorded_at         TIMESTAMPTZ NOT NULL DEFAULT now()
+    recorded_at         TIMESTAMPTZ NOT NULL DEFAULT now(),
+    resolved_at         TIMESTAMPTZ
 );
 COMMENT ON TABLE condition IS 'Dlhodobé/chronické diagnózy pacienta nezávislé od jednej návštevy.';
 
@@ -317,6 +330,7 @@ CREATE TABLE clinical_document (
 COMMENT ON TABLE clinical_document IS 'Klinický nález pacienta v rámci návštevy ambulancie.';
 CREATE INDEX idx_clinical_document_patient ON clinical_document(patient_id);
 CREATE INDEX idx_clinical_document_encounter ON clinical_document(encounter_id);
+CREATE INDEX idx_clinical_document_author ON clinical_document(author_id, created_at DESC);
 
 
 -- ===============================================================================
@@ -327,10 +341,13 @@ CREATE TABLE drug (
     id               INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     sukl_code        VARCHAR(10)  NOT NULL UNIQUE,
     name             VARCHAR(255) NOT NULL,
-    atc_code         VARCHAR(7)   NOT NULL,
+    supplement       VARCHAR(255), -- forma, sila a veľkosť balenia podľa ŠÚKL
+    atc_code         VARCHAR(7), -- niektoré balenia nemajú ATC kód
     active_substance VARCHAR(255),
-    strength         VARCHAR(50)
+    strength         VARCHAR(100),
+    is_active        BOOLEAN NOT NULL DEFAULT TRUE
 );
+COMMENT ON TABLE drug IS 'Číselník liekov ŠÚKL.';
 
 CREATE TABLE medication_request (
     id                   BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,

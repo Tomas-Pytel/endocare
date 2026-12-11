@@ -29,7 +29,7 @@ export const DocumentHeader = ({
           type="text"
           value={search}
           onChange={(event) => onSearchChange(event.target.value)}
-          placeholder="Vyhľadať v dokumentoch..."
+          placeholder="Vyhľadať podľa pacienta..."
           className="w-full pl-9 pr-3 py-2 text-xs rounded-md border border-border focus:ring-2 focus:ring-[#0F766E]/40"
         />
       </div>

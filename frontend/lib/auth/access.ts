@@ -122,3 +122,7 @@ export function getNavItems(role: RoleCode): NavItem[] {
 
   return navigation[role] ?? [];
 }
+
+export function canAccessSection(role: RoleCode, section: string): boolean {
+  return getNavItems(role).some((item) => item.id === section);
+}
