@@ -2,9 +2,6 @@
 {
     public static class ConsentScope
     {
-        public const string Treatment = "treatment";
-        public const string DataProcessing = "data_processing";
-        public const string EzdravieShare = "ezdravie_share";
         public const string Research = "research";
     }
 

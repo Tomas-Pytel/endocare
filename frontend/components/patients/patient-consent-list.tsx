@@ -11,17 +11,9 @@ interface PatientConsentListProps {
   onGrant: (consentKey: ConsentScope) => void;
 }
 
-const consentScopes: ConsentScope[] = [
-  "treatment",
-  "data_processing",
-  "ezdravie_share",
-  "research",
-];
+const consentScopes: ConsentScope[] = ["research"];
 
 const consentTitles: Record<ConsentScope, string> = {
-  treatment: "Súhlas s poskytovaním zdravotnej starostlivosti",
-  data_processing: "Súhlas so spracovaním osobných údajov (GDPR)",
-  ezdravie_share: "Zdieľanie údajov do Národného eZdravia",
   research: "Súhlas s výskumným využitím anonymizovaných dát",
 };
 

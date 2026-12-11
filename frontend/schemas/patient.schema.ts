@@ -40,8 +40,6 @@ export const patientSchema = z.object({
   street: z.string().trim().default(""),
   city: z.string().trim().default(""),
   postal_code: z.string().trim().default(""),
-  consentDataProcessing: z.boolean(),
-  consentEzdravie: z.boolean(),
   consentResearch: z.boolean(),
 }).superRefine((patient, context) => {
   if (
@@ -79,14 +77,6 @@ function birthNumberMatches(
   if (sex === "female") return month === birthMonth + 50;
   return month === birthMonth || month === birthMonth + 50;
 }
-
-export const createPatientSchema = patientSchema.refine(
-  (patient) => patient.consentDataProcessing,
-  {
-    path: ["consentDataProcessing"],
-    message: "Súhlas so spracovaním osobných údajov je povinný",
-  },
-);
 
 // Use the schema input type so defaultValues and resolver align with optional/defaulted fields.
 export type NewPatientFormValues = z.input<typeof patientSchema>;

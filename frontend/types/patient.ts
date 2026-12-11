@@ -1,10 +1,6 @@
 export type InsurerCode = "24" | "25" | "27"; // 24 = Dôvera, 25 = VšZP, 27 = Union
 
-export type ConsentScope =
-  | "treatment"
-  | "data_processing"
-  | "ezdravie_share"
-  | "research";
+export type ConsentScope = "research";
 
 export interface PatientConsent {
   scope: ConsentScope;

@@ -433,10 +433,7 @@ namespace backend.Services
 
         private static bool IsValidScope(string scope)
         {
-            return scope == ConsentScope.Treatment
-                || scope == ConsentScope.DataProcessing
-                || scope == ConsentScope.EzdravieShare
-                || scope == ConsentScope.Research;
+            return scope == ConsentScope.Research;
         }
 
         private static Result<T> Invalid<T>(string identifier, string errorMessage)
