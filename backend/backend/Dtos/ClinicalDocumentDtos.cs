@@ -68,7 +68,8 @@ namespace backend.Dtos
         DateOnly? OnsetDate,
         string? Note,
         long RecordedById,
-        DateTimeOffset RecordedAt);
+        DateTimeOffset RecordedAt,
+        DateTimeOffset? ResolvedAt);
 
     public record MedicationRequestResponse(
         long Id,

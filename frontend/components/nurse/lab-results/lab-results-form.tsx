@@ -139,7 +139,7 @@ export const LabResultsForm = ({
           className="px-5 py-2.5 bg-primary hover:bg-primary/90 text-white rounded-md text-xs font-semibold shadow-xs transition-colors cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
         >
           <Check className="w-4 h-4" />
-          <span>Uložiť a validovať výsledky</span>
+          <span>Uložiť</span>
         </button>
       </div>
     </form>

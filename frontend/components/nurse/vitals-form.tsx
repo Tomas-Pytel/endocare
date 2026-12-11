@@ -7,12 +7,13 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { getEncountersForDay } from "@/services/encounter.service";
 import { getObservationCodes } from "@/services/lab-order.service";
-import {
-  getPatientVitals,
-  recordVitals,
-} from "@/services/vitals.service";
+import { getPatientVitals, recordVitals } from "@/services/vitals.service";
 import type { Encounter } from "@/types/encounter";
-import type { ObservationCode, ObservationInterpretation, VitalObservation } from "@/types/observation";
+import type {
+  ObservationCode,
+  ObservationInterpretation,
+  VitalObservation,
+} from "@/types/observation";
 import {
   formatDate,
   formatTime,
@@ -68,17 +69,16 @@ export const VitalsForm = () => {
       : null;
   const [encounters, setEncounters] = useState<Encounter[]>([]);
   const [vitalCodes, setVitalCodes] = useState<ObservationCode[]>([]);
-  const [historyResult, setHistoryResult] =
-    useState<VitalHistoryResult | null>(null);
+  const [historyResult, setHistoryResult] = useState<VitalHistoryResult | null>(
+    null,
+  );
   const [activeEncId, setActiveEncId] = useState<number | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [historyAttempt, setHistoryAttempt] = useState(0);
-  const [encounterWarning, setEncounterWarning] = useState<string | null>(
-    null,
-  );
+  const [encounterWarning, setEncounterWarning] = useState<string | null>(null);
 
   useEffect(() => {
     let isActive = true;
@@ -206,7 +206,6 @@ export const VitalsForm = () => {
   });
   const { weight, height, sys, dia, pulse } = useWatch({ control });
 
-  // Calculate BMI
   const weightNum = Number(weight);
   const heightNum = Number(height);
   const bmi =
@@ -222,23 +221,14 @@ export const VitalsForm = () => {
 
     setIsSaving(true);
     try {
-      const items = VITAL_FIELD_CODES.flatMap(({ field, code }) => {
-        const value = values[field];
-        if (value === undefined) return [];
-
-        const observationCode = vitalCodes.find(
-          (item) => item.code === code,
-        );
+      const items = VITAL_FIELD_CODES.map(({ field, code }) => {
+        const observationCode = vitalCodes.find((item) => item.code === code);
         if (!observationCode) {
           throw new Error(`Kód vitálnej funkcie ${code} sa nenačítal.`);
         }
 
-        return [{ code_id: observationCode.id, value_num: value }];
+        return { code_id: observationCode.id, value_num: values[field] };
       });
-      if (items.length === 0) {
-        toast.error("Zadajte aspoň jednu vitálnu hodnotu.");
-        return;
-      }
 
       const newObservations = await recordVitals(currentEncounter.id, items);
       const key = `${currentEncounter.id}:${currentEncounter.patient_id}:${historyAttempt}`;
@@ -330,8 +320,8 @@ export const VitalsForm = () => {
               {encounters.map((enc) => {
                 return (
                   <option key={enc.id} value={enc.id}>
-                    {enc.patient.family_name} {enc.patient.given_name}{" "}
-                    ({enc.reason || "Kontrola"})
+                    {enc.patient.family_name} {enc.patient.given_name} (
+                    {enc.reason || "Kontrola"})
                   </option>
                 );
               })}
@@ -448,7 +438,7 @@ export const VitalsForm = () => {
                 Vypočítané BMI index
               </label>
               <div className="p-2 bg-background rounded-md border border-border font-mono text-xs tabular-nums text-foreground flex items-center justify-between">
-                <span className="font-bold">{bmi ? `${bmi} kg/m²` : "-"}</span>
+                <span className="font-bold">{bmi ?? "-"}</span>
                 {bmi && (
                   <span className="text-[10px] text-muted">
                     {parseFloat(bmi) < 18.5
@@ -477,57 +467,61 @@ export const VitalsForm = () => {
               <label className="block text-xs font-medium text-foreground mb-1">
                 Krvný tlak (systolický / diastolický v mm Hg)
               </label>
-              <div className="flex items-center gap-2">
-                <div className="relative flex-1">
-                  <input
-                    type="number"
-                    step="1"
-                    min="40"
-                    max="300"
-                    {...register("sys")}
-                    placeholder="120"
-                    aria-invalid={!!errors.sys}
-                    className={`w-full text-xs rounded-md border p-2 font-mono tabular-nums ${
-                      errors.sys
-                        ? "border-rose-300 ring-1 ring-rose-300"
-                        : "border-border"
-                    }`}
-                  />
-                  <span className="absolute right-3 top-2 text-[10px] text-muted">
-                    SYS
-                  </span>
+              <div className="flex items-start gap-2">
+                <div className="flex-1">
+                  <div className="relative">
+                    <input
+                      type="number"
+                      step="1"
+                      min="40"
+                      max="300"
+                      {...register("sys")}
+                      placeholder="120"
+                      aria-invalid={!!errors.sys}
+                      className={`w-full text-xs rounded-md border p-2 font-mono tabular-nums ${
+                        errors.sys
+                          ? "border-rose-300 ring-1 ring-rose-300"
+                          : "border-border"
+                      }`}
+                    />
+                    <span className="absolute right-3 top-2 text-[10px] text-muted">
+                      SYS
+                    </span>
+                  </div>
+                  {errors.sys?.message && (
+                    <p className="text-[11px] text-danger mt-1">
+                      {errors.sys.message}
+                    </p>
+                  )}
                 </div>
-                <span className="text-slate-400 font-bold">/</span>
-                <div className="relative flex-1">
-                  <input
-                    type="number"
-                    step="1"
-                    min="20"
-                    max="200"
-                    {...register("dia")}
-                    placeholder="80"
-                    aria-invalid={!!errors.dia}
-                    className={`w-full text-xs rounded-md border p-2 font-mono tabular-nums ${
-                      errors.dia
-                        ? "border-rose-300 ring-1 ring-rose-300"
-                        : "border-border"
-                    }`}
-                  />
-                  <span className="absolute right-3 top-2 text-[10px] text-muted">
-                    DIA
-                  </span>
+                <span className="text-slate-400 font-bold mt-2">/</span>
+                <div className="flex-1">
+                  <div className="relative">
+                    <input
+                      type="number"
+                      step="1"
+                      min="20"
+                      max="200"
+                      {...register("dia")}
+                      placeholder="80"
+                      aria-invalid={!!errors.dia}
+                      className={`w-full text-xs rounded-md border p-2 font-mono tabular-nums ${
+                        errors.dia
+                          ? "border-rose-300 ring-1 ring-rose-300"
+                          : "border-border"
+                      }`}
+                    />
+                    <span className="absolute right-3 top-2 text-[10px] text-muted">
+                      DIA
+                    </span>
+                  </div>
+                  {errors.dia?.message && (
+                    <p className="text-[11px] text-danger mt-1">
+                      {errors.dia.message}
+                    </p>
+                  )}
                 </div>
               </div>
-              {errors.sys?.message && (
-                <p className="text-[11px] text-danger mt-1">
-                  {errors.sys.message}
-                </p>
-              )}
-              {errors.dia?.message && (
-                <p className="text-[11px] text-danger mt-1">
-                  {errors.dia.message}
-                </p>
-              )}
               {isBpWarning && !errors.sys && !errors.dia && (
                 <div className="mt-1.5 flex items-center gap-1.5 text-[11px] text-[#EA580C] bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
                   <AlertTriangle className="w-3.5 h-3.5" />
@@ -622,10 +616,7 @@ export const VitalsForm = () => {
             Načítavam históriu vitálnych funkcií…
           </p>
         ) : historyError ? (
-          <div
-            role="alert"
-            className="py-4 text-center text-xs text-rose-800"
-          >
+          <div role="alert" className="py-4 text-center text-xs text-rose-800">
             <p>{historyError}</p>
             <button
               type="button"
@@ -660,8 +651,7 @@ export const VitalsForm = () => {
             });
 
             const groups = Array.from(groupedMap.values()).sort(
-              (a, b) =>
-                new Date(b.time).getTime() - new Date(a.time).getTime(),
+              (a, b) => new Date(b.time).getTime() - new Date(a.time).getTime(),
             );
 
             if (groups.length === 0) {
@@ -698,8 +688,7 @@ export const VitalsForm = () => {
                         group.height !== undefined &&
                         group.height > 0
                           ? (
-                              group.weight /
-                              Math.pow(group.height / 100, 2)
+                              group.weight / Math.pow(group.height / 100, 2)
                             ).toFixed(1)
                           : "-";
                       const bpAbnormal =

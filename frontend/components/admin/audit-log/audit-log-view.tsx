@@ -27,6 +27,7 @@ interface AuditLogLoadState {
 }
 
 const EMPTY_AUDIT_LOGS: AuditLogItem[] = [];
+const AUDIT_PAGE_SIZE = 15;
 
 function toAuditLogFilters(
   from: string,
@@ -95,6 +96,18 @@ export const AuditLogView = () => {
     ? "Obdobie musí mať od 1 do 31 dní."
     : (currentLoad?.error ?? null);
   const isLoading = !hasInvalidPeriod && currentLoad === null;
+  // Client-side pagination (records are already loaded). The page is tied to requestKey,
+  // so changing a filter or the period returns the view to the first page
+  const [pageState, setPageState] = useState({ key: requestKey, page: 1 });
+  const totalPages = Math.max(1, Math.ceil(auditLogs.length / AUDIT_PAGE_SIZE));
+  const currentPage = Math.min(
+    pageState.key === requestKey ? pageState.page : 1,
+    totalPages,
+  );
+  const pageLogs = auditLogs.slice(
+    (currentPage - 1) * AUDIT_PAGE_SIZE,
+    currentPage * AUDIT_PAGE_SIZE,
+  );
 
   useEffect(() => {
     let isActive = true;
@@ -273,7 +286,13 @@ export const AuditLogView = () => {
         </p>
       )}
       {!isLoading && !loadError && (
-        <AuditLogTable logs={auditLogs} onViewDetails={setDetailItem} />
+        <AuditLogTable
+          logs={pageLogs}
+          currentPage={currentPage}
+          totalPages={totalPages}
+          onPageChange={(page) => setPageState({ key: requestKey, page })}
+          onViewDetails={setDetailItem}
+        />
       )}
       {detailItem && (
         <AuditLogDetailModal

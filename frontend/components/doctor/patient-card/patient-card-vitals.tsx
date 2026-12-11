@@ -143,7 +143,7 @@ export const PatientCardVitals = ({
         <div className="p-3 bg-background rounded-lg border border-border">
           <div className="text-xs text-muted">BMI</div>
           <div className="text-lg font-bold font-mono text-primary mt-1 tabular-nums">
-            {bmi ? `${bmi} kg/m²` : "-"}
+            {bmi ?? "-"}
           </div>
           <div className="text-[10px] text-slate-500 mt-0.5">
             orientačný výpočet

@@ -193,8 +193,7 @@ export const UsersManagement = () => {
               </h2>
             </div>
             <p className="text-xs text-muted mt-0.5">
-              Riadenie účtov, licenčných čísel a oprávnení v súlade s IEC
-              81001-5-1 a GDPR
+              Riadenie účtov, licenčných čísel a oprávnení
             </p>
           </div>
 

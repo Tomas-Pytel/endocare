@@ -10,7 +10,7 @@ namespace backend.Data.Configurations
         {
             builder.ToTable("patient_consent", t =>
                 t.HasCheckConstraint("ck_patient_consent_scope",
-                    "scope IN ('treatment','data_processing','ezdravie_share','research')"));
+                    "scope IN ('research')"));
 
             builder.Property(c => c.Id).UseIdentityAlwaysColumn();
             builder.Property(c => c.Scope).HasMaxLength(20).IsRequired();

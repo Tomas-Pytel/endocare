@@ -335,14 +335,17 @@ export const PatientCardTabs = ({
           <div className="space-y-3">
             {patientConditions.length === 0 ? (
               <div className="text-xs text-slate-400 italic">
-                Pacient nemá aktívne diagnózy.
+                Pacient nemá žiadne diagnózy.
               </div>
             ) : (
               patientConditions.map((c) => {
+                const isActive = c.clinical_status === "active";
                 return (
                   <div
                     key={c.id}
-                    className="p-3.5 rounded-lg border border-border bg-white flex items-start justify-between text-xs"
+                    className={`p-3.5 rounded-lg border border-border flex items-start justify-between text-xs ${
+                      isActive ? "bg-white" : "bg-slate-50"
+                    }`}
                   >
                     <div>
                       <div className="flex items-center gap-2">
@@ -360,11 +363,20 @@ export const PatientCardTabs = ({
                       <div className="text-[11px] text-slate-400 mt-1 font-mono">
                         Začiatok: {formatDate(c.onset_date)} · Zaznamenané:{" "}
                         {formatDate(c.recorded_at)}
+                        {!isActive && (
+                          <> · Vyriešená: {formatDate(c.resolved_at)}</>
+                        )}
                       </div>
                     </div>
-                    <span className="text-[11px] font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                      Aktívna chronická
-                    </span>
+                    {isActive ? (
+                      <span className="text-[11px] font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                        Aktívna
+                      </span>
+                    ) : (
+                      <span className="text-[11px] font-medium text-slate-600 bg-slate-100 px-2 py-0.5 rounded border border-slate-200">
+                        Vyriešená
+                      </span>
+                    )}
                   </div>
                 );
               })

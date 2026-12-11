@@ -8,7 +8,6 @@ import { Lock, Mail, Eye, EyeOff, AlertCircle, Activity } from "lucide-react";
 import { getHomePath } from "@/lib/auth/access";
 import { AuthError, loginUser } from "@/services/auth.service";
 import { LoginFormValues, loginSchema } from "@/schemas/auth.schema";
-import Link from "next/link";
 
 export const LoginForm = () => {
   const router = useRouter();
@@ -116,18 +115,9 @@ export const LoginForm = () => {
                 >
                   Heslo
                 </label>
-                <Link
-                  href="/zabudnute-heslo"
-                  //   onClick={(e) => {
-                  //     e.preventDefault();
-                  //     alert(
-                  //       "Pre obnovu hesla kontaktujte systémového administrátora.",
-                  //     );
-                  //   }}
-                  className="text-[11px] text-primary hover:underline"
-                >
-                  Zabudnuté heslo?
-                </Link>
+                <span className="text-[11px] text-muted">
+                  Zabudli ste heslo? Kontaktujte administrátora.
+                </span>
               </div>
               <div className="relative">
                 <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
