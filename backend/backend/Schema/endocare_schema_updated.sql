@@ -158,12 +158,7 @@ CREATE TABLE encounter (
                         CHECK (status IN ('arrived', 'in_progress', 'finished', 'cancelled')),
     arrived_at          TIMESTAMPTZ NOT NULL DEFAULT now(),   -- US-05: Čas zaradenia do čakárne
     started_at          TIMESTAMPTZ,                          -- kedy lekár/sestra otvoril pacienta
-    reason              VARCHAR(255),                         -- Dôvod návštevy
-    
-    medical_report      TEXT,                                 -- US-09: Slovný nález z vyšetrenia / USG
-    is_closed           BOOLEAN     NOT NULL DEFAULT FALSE,   -- US-09: Po nastavení na TRUE nemožno záznam upraviť
-    closed_at           TIMESTAMPTZ,
-    parent_encounter_id BIGINT      REFERENCES encounter(id) ON DELETE RESTRICT -- Riešenie opráv uzavretých záznamov
+    reason              VARCHAR(255)                          -- Dôvod návštevy
 );
 COMMENT ON TABLE encounter IS 'Návšteva ambulancie. Slúži ako čakáreň (status=arrived) aj ako lekársky záznam.';
 CREATE INDEX idx_encounter_waiting ON encounter(arrived_at) WHERE status = 'arrived';
