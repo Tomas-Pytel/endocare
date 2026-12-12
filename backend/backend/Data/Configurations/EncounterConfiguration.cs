@@ -31,8 +31,6 @@ namespace backend.Data.Configurations
                 .ValueGeneratedOnAdd();
 
             builder.Property(e => e.Reason).HasMaxLength(255);
-            builder.Property(e => e.MedicalReport).HasColumnType("text");
-            builder.Property(e => e.IsClosed).HasDefaultValue(false);
 
             builder.HasOne(e => e.Patient)
                 .WithMany()
@@ -52,11 +50,6 @@ namespace backend.Data.Configurations
             builder.HasOne(e => e.Nurse)
                 .WithMany()
                 .HasForeignKey(e => e.NurseId)
-                .OnDelete(DeleteBehavior.Restrict);
-
-            builder.HasOne(e => e.ParentEncounter)
-                .WithMany()
-                .HasForeignKey(e => e.ParentEncounterId)
                 .OnDelete(DeleteBehavior.Restrict);
 
             builder.HasIndex(e => e.ArrivedAt)

@@ -21,9 +21,6 @@
         public DateTimeOffset ArrivedAt { get; set; }
         public DateTimeOffset? StartedAt { get; set; }
         public string? Reason { get; set; }
-        public string? MedicalReport { get; set; }
-        public bool IsClosed { get; set; }
-        public DateTimeOffset? ClosedAt { get; set; }
 
         // FK
         public long PatientId { get; set; }
@@ -40,8 +37,5 @@
         // FK
         public long? NurseId { get; set; }
         public AppUser? Nurse { get; set; }
-
-        public long? ParentEncounterId { get; set; }
-        public Encounter? ParentEncounter { get; set; }
     }
 }
