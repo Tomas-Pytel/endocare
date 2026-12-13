@@ -52,12 +52,13 @@ Výber liekov je obmedzený na ATC skupiny definované v `ATC_PREFIXES` v skript
 
 ## Testovacie účty
 
-| E-mail | Heslo |
-| --- | --- |
-| doctor1@endocare.local | Test123! |
-| doctor2@endocare.local | Test123! |
-| nurse@endocare.local | Test123! |
-| reception@endocare.local | Test123! |
+| E-mail                   | Heslo     |
+| ------------------------ | --------- |
+| admin@endocare.local     | Admin123! |
+| doctor1@endocare.local   | Test123!  |
+| doctor2@endocare.local   | Test123!  |
+| nurse@endocare.local     | Test123!  |
+| reception@endocare.local | Test123!  |
 
 Ide o syntetické testovacie dáta. Seed sa načíta iba pri inicializácii prázdneho PostgreSQL volume; na opätovné načítanie treba odstrániť volume príkazom `docker compose down -v` (tým sa zmažú aj uložené dáta).
 
