@@ -8,15 +8,6 @@ export class AuthError extends Error {
   }
 }
 
-function getApiUrl(): string {
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL;
-  if (!apiUrl) {
-    throw new Error("NEXT_PUBLIC_API_URL is not configured.");
-  }
-
-  return apiUrl.replace(/\/$/, "");
-}
-
 function isRoleCode(value: unknown): value is RoleCode {
   return (
     value === "RECEPTION" ||
@@ -58,7 +49,7 @@ export async function loginUser(
   email: string,
   password: string,
 ): Promise<LoginResponse> {
-  const response = await fetch(`${getApiUrl()}/api/v1/auth/login`, {
+  const response = await fetch("/api/v1/auth/login", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     credentials: "include",
@@ -78,7 +69,7 @@ export async function loginUser(
 }
 
 export async function logoutUser(): Promise<void> {
-  const response = await fetch(`${getApiUrl()}/api/v1/auth/logout`, {
+  const response = await fetch("/api/v1/auth/logout", {
     method: "POST",
     credentials: "include",
   });
@@ -89,7 +80,7 @@ export async function logoutUser(): Promise<void> {
 }
 
 export async function getCurrentUser(): Promise<SessionUser | null> {
-  const response = await fetch(`${getApiUrl()}/api/v1/auth/me`, {
+  const response = await fetch("/api/v1/auth/me", {
     method: "GET",
     credentials: "include",
   });

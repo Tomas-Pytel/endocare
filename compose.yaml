@@ -14,6 +14,7 @@ services:
       - ./backend/backend/Schema/endocare_schema_updated.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
       - ./backend/backend/Schema/endocare_ciselniky.sql:/docker-entrypoint-initdb.d/02-ciselniky.sql:ro
       - ./backend/backend/Schema/endocare_seed_test.sql:/docker-entrypoint-initdb.d/03-seed.sql:ro
+      - ./backend/backend/Schema/endocare_patients_test.sql:/docker-entrypoint-initdb.d/04-patients.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U endocare -d endocare"]
       interval: 5s
@@ -45,7 +46,7 @@ services:
       context: ./frontend
       dockerfile: Dockerfile
       args:
-        NEXT_PUBLIC_API_URL: http://localhost:8080
+        BACKEND_URL: http://backend:8080
     container_name: endocare-frontend
     restart: unless-stopped
     ports:

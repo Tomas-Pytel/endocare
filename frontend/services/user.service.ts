@@ -3,6 +3,7 @@ import type { AppUser, Doctor } from "@/types/user";
 import type { RoleCode } from "@/types/auth";
 
 const userWriteErrorMessages = {
+  403: "Akcia nie je povolená. Vo verejnej ukážke je úprava používateľov vypnutá.",
   404: "Používateľ sa nenašiel.",
   409: "Používateľ s touto e-mailovou adresou už existuje.",
 };

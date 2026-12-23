@@ -29,6 +29,7 @@ namespace backend.Controllers.v1
         }
 
         [HttpPost]
+        [DisabledInDemo]
         [Authorize(Roles = RoleCode.Admin)]
         public async Task<ActionResult<CreateUserResponse>> CreateUser(
             CreateUserRequest request,
@@ -41,6 +42,7 @@ namespace backend.Controllers.v1
         }
 
         [HttpPut("{id:long}")]
+        [DisabledInDemo]
         [Authorize(Roles = RoleCode.Admin)]
         public async Task<ActionResult<UserResponse>> UpdateUser(
             long id,
@@ -56,6 +58,7 @@ namespace backend.Controllers.v1
         }
 
         [HttpPut("{id:long}/status")]
+        [DisabledInDemo]
         [Authorize(Roles = RoleCode.Admin)]
         public async Task<ActionResult<UserResponse>> UpdateUserStatus(
             long id,
@@ -71,6 +74,7 @@ namespace backend.Controllers.v1
         }
 
         [HttpPost("{id:long}/reset-password")]
+        [DisabledInDemo]
         [Authorize(Roles = RoleCode.Admin)]
         public async Task<ActionResult<ResetPasswordResponse>> ResetPassword(
             long id,

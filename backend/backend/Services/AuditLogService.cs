@@ -31,11 +31,17 @@ namespace backend.Services
 
         private readonly AppDbContext _context;
         private readonly IHttpContextAccessor _httpContextAccessor;
+        private readonly bool _hideIpAddresses;
 
-        public AuditLogService(AppDbContext context, IHttpContextAccessor httpContextAccessor)
+        public AuditLogService(
+            AppDbContext context,
+            IHttpContextAccessor httpContextAccessor,
+            IConfiguration configuration)
         {
             _context = context;
             _httpContextAccessor = httpContextAccessor;
+            // The demo admin account is public, so visitors must not see each other's IP addresses.
+            _hideIpAddresses = configuration.GetValue<bool>("Demo:Enabled");
         }
 
         public async Task<Result<IEnumerable<AuditLogResponse>>> GetAuditLogsAsync(
@@ -223,7 +229,7 @@ namespace backend.Services
                     auditLog.ResourceId,
                     auditLog.PatientId,
                     auditLog.PatientName,
-                    auditLog.IpAddress?.ToString(),
+                    _hideIpAddresses ? null : auditLog.IpAddress?.ToString(),
                     auditLog.Detail is null
                         ? null
                         : JsonSerializer.Deserialize<JsonElement>(auditLog.Detail)))
