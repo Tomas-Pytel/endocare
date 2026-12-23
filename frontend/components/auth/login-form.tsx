@@ -61,13 +61,6 @@ export const LoginForm = ({ isDemo }: LoginFormProps) => {
           </p>
         </div>
 
-        {isDemo && (
-          <p className="mb-4 p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-xs">
-            Verejná ukážka so syntetickými dátami. Nezadávajte skutočné údaje
-            pacientov.
-          </p>
-        )}
-
         {/** Card */}
         <section className="bg-white rounded-xl border border-border shadow-sm p-6">
           {serverError && (
@@ -178,6 +171,13 @@ export const LoginForm = ({ isDemo }: LoginFormProps) => {
         <p className="text-center mt-6 text-[11px] text-slate-400">
           Systém v súlade s IEC 81001-5-1, GDPR a zákonom 153/2013 Z. z.
         </p>
+
+        {isDemo && (
+          <p className="mt-4 p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-xs">
+            Verejná ukážka so syntetickými dátami. Nezadávajte skutočné údaje
+            pacientov.
+          </p>
+        )}
       </div>
     </main>
   );
