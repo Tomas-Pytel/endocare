@@ -13,33 +13,14 @@ docker compose up --build
 
 ## Číselníky
 
-Číselníky MKCH-10 a ŠÚKL sú v git submodule `ciselniky` (repozitár `mi-ciselniky`). Pri klonovaní projektu použi:
+Číselníky sú súčasťou repozitára ako SQL súbor `backend/backend/Schema/endocare_ciselniky.sql`. Načíta sa automaticky pri inicializácii prázdnej databázy, takže na spustenie aplikácie netreba nič sťahovať.
 
-```bash
-git clone --recurse-submodules <URL-repozitára>
-```
+| Číselník            | Verzia     | Zdroj |
+| ------------------- | ---------- | ----- |
+| MKCH-10 (diagnózy)  | 2026-01-01 | NCZI  |
+| Zoznam liekov       | 2026-10-01 | ŠÚKL  |
 
-Ak už projekt máš naklonovaný:
-
-```bash
-git submodule update --init
-```
-
-Vygenerované SQL je súčasťou repozitára, takže na spustenie aplikácie Python netreba. Na jeho pregenerovanie v PowerShelli:
-
-```powershell
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-pip install -r tools/ciselniky/requirements.txt
-python tools/ciselniky/import_ciselniky.py
-```
-
-Pri dostupnosti novej verzie číselníkov aktualizuj submodule, pregeneruj SQL a commitni aktualizáciu submodule aj vygenerovaný súbor:
-
-```bash
-git submodule update --remote ciselniky
-python tools/ciselniky/import_ciselniky.py
-```
+Výber liekov je obmedzený na ATC skupiny H01, H02, H03, H05, A10, M05 a A11CC.
 
 Import SQL do už bežiacej databázy:
 
@@ -47,8 +28,6 @@ Import SQL do už bežiacej databázy:
 docker cp backend/backend/Schema/endocare_ciselniky.sql endocare-postgres:/tmp/ciselniky.sql
 docker exec endocare-postgres psql -U endocare -d endocare -v ON_ERROR_STOP=1 -f /tmp/ciselniky.sql
 ```
-
-Výber liekov je obmedzený na ATC skupiny definované v `ATC_PREFIXES` v skripte.
 
 ## Testovacie účty
 
