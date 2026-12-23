@@ -46,7 +46,7 @@ Ide o syntetické testovacie dáta. Seed sa načíta iba pri inicializácii prá
 V adresári `frontend/` vytvor súbor `.env.local` s obsahom:
 
 ```env
-NEXT_PUBLIC_API_URL=http://localhost:8080
+BACKEND_URL=http://localhost:8080
 ```
 
 Súbor je ignorovaný Gitom a nesmie sa commitovať. Potom v adresári `frontend/` spusti:
@@ -56,4 +56,4 @@ npm install
 npm run dev
 ```
 
-Backend musí bežať na adrese nastavenej v `NEXT_PUBLIC_API_URL` (napr. cez Docker Compose). CORS na backende povoľuje `http://localhost:3000` a `http://localhost:3001`.
+Backend musí bežať na adrese nastavenej v `BACKEND_URL` (napr. cez Docker Compose). Prehliadač volá API cez doménu frontendu (`/api/v1/...`) a Next.js požiadavky prepošle na backend. Po zmene `BACKEND_URL` treba frontend znova zostaviť, pri vývoji reštartovať `npm run dev`.

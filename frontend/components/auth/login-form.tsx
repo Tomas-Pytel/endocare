@@ -9,7 +9,11 @@ import { getHomePath } from "@/lib/auth/access";
 import { AuthError, loginUser } from "@/services/auth.service";
 import { LoginFormValues, loginSchema } from "@/schemas/auth.schema";
 
-export const LoginForm = () => {
+interface LoginFormProps {
+  isDemo: boolean;
+}
+
+export const LoginForm = ({ isDemo }: LoginFormProps) => {
   const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
@@ -56,6 +60,13 @@ export const LoginForm = () => {
             Ambulantný informačný systém pre endokrinologickú ambulanciu
           </p>
         </div>
+
+        {isDemo && (
+          <p className="mb-4 p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-xs">
+            Verejná ukážka so syntetickými dátami. Nezadávajte skutočné údaje
+            pacientov.
+          </p>
+        )}
 
         {/** Card */}
         <section className="bg-white rounded-xl border border-border shadow-sm p-6">
