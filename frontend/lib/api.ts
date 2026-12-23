@@ -37,15 +37,6 @@ export async function handleWrite<T>(
   }
 }
 
-export function getApiUrl(): string {
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL;
-  if (!apiUrl) {
-    throw new Error("NEXT_PUBLIC_API_URL is not configured.");
-  }
-
-  return apiUrl.replace(/\/$/, "");
-}
-
 function redirectOnUnauthorized(response: Response): void {
   if (response.status === 401 && typeof window !== "undefined") {
     window.location.replace("/prihlasenie");
@@ -53,7 +44,7 @@ function redirectOnUnauthorized(response: Response): void {
 }
 
 export async function apiGet<T>(path: string): Promise<T> {
-  const response = await fetch(`${getApiUrl()}${path}`, {
+  const response = await fetch(path, {
     method: "GET",
     credentials: "include",
   });
@@ -72,7 +63,7 @@ export async function apiSend<T>(
   path: string,
   body?: unknown,
 ): Promise<T> {
-  const response = await fetch(`${getApiUrl()}${path}`, {
+  const response = await fetch(path, {
     method,
     credentials: "include",
     ...(body === undefined

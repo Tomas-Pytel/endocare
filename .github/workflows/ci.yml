@@ -24,6 +24,8 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run build
+        env:
+          BACKEND_URL: http://localhost:8080
 
   backend:
     runs-on: ubuntu-latest
