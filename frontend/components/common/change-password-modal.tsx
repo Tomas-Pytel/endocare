@@ -53,6 +53,11 @@ const ChangePasswordModalContent = ({
         setError("Súčasné heslo nie je správne.");
       } else if (
         requestError instanceof ApiError &&
+        requestError.status === 403
+      ) {
+        setError("Zmena hesla je v ukážke vypnutá.");
+      } else if (
+        requestError instanceof ApiError &&
         requestError.status === 429
       ) {
         setError("Príliš veľa pokusov. Skúste to znova o minútu.");

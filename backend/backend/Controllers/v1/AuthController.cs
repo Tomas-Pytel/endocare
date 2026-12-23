@@ -93,6 +93,7 @@ namespace backend.Controllers.v1
         }
 
         [HttpPost("change-password")]
+        [DisabledInDemo]
         [EnableRateLimiting("login")]
         public async Task<IActionResult> ChangePassword(
             ChangePasswordRequest req,
