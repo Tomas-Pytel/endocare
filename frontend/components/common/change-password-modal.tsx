@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { X } from "lucide-react";
+import { Eye, EyeOff, X } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { ApiError } from "@/lib/api";
@@ -30,6 +30,8 @@ const ChangePasswordModalContent = ({
 }: Pick<ChangePasswordModalProps, "onClose">) => {
   const [error, setError] = useState<string | null>(null);
   const [isSuccess, setIsSuccess] = useState(false);
+  const [showCurrentPassword, setShowCurrentPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
   const {
     register,
     handleSubmit,
@@ -121,14 +123,32 @@ const ChangePasswordModalContent = ({
                 >
                   Súčasné heslo <span className="text-rose-500">*</span>
                 </label>
-                <input
-                  id="current_password"
-                  type="password"
-                  autoComplete="current-password"
-                  {...register("current_password")}
-                  aria-invalid={!!errors.current_password}
-                  className="w-full text-xs rounded-md border border-border p-2 focus:ring-2 focus:ring-[#0F766E]/40"
-                />
+                <div className="relative">
+                  <input
+                    id="current_password"
+                    type={showCurrentPassword ? "text" : "password"}
+                    autoComplete="current-password"
+                    {...register("current_password")}
+                    aria-invalid={!!errors.current_password}
+                    className="w-full text-xs rounded-md border border-border py-2 pl-2 pr-9 focus:ring-2 focus:ring-[#0F766E]/40"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowCurrentPassword((v) => !v)}
+                    aria-label={
+                      showCurrentPassword
+                        ? "Skryť súčasné heslo"
+                        : "Zobraziť súčasné heslo"
+                    }
+                    className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600 cursor-pointer"
+                  >
+                    {showCurrentPassword ? (
+                      <EyeOff className="w-4 h-4" />
+                    ) : (
+                      <Eye className="w-4 h-4" />
+                    )}
+                  </button>
+                </div>
                 {errors.current_password && (
                   <p className="text-[11px] text-danger mt-1">
                     {errors.current_password.message}
@@ -143,14 +163,30 @@ const ChangePasswordModalContent = ({
                 >
                   Nové heslo <span className="text-rose-500">*</span>
                 </label>
-                <input
-                  id="new_password"
-                  type="password"
-                  autoComplete="new-password"
-                  {...register("new_password")}
-                  aria-invalid={!!errors.new_password}
-                  className="w-full text-xs rounded-md border border-border p-2 focus:ring-2 focus:ring-[#0F766E]/40"
-                />
+                <div className="relative">
+                  <input
+                    id="new_password"
+                    type={showNewPassword ? "text" : "password"}
+                    autoComplete="new-password"
+                    {...register("new_password")}
+                    aria-invalid={!!errors.new_password}
+                    className="w-full text-xs rounded-md border border-border py-2 pl-2 pr-9 focus:ring-2 focus:ring-[#0F766E]/40"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowNewPassword((v) => !v)}
+                    aria-label={
+                      showNewPassword ? "Skryť nové heslo" : "Zobraziť nové heslo"
+                    }
+                    className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600 cursor-pointer"
+                  >
+                    {showNewPassword ? (
+                      <EyeOff className="w-4 h-4" />
+                    ) : (
+                      <Eye className="w-4 h-4" />
+                    )}
+                  </button>
+                </div>
                 {errors.new_password && (
                   <p className="text-[11px] text-danger mt-1">
                     {errors.new_password.message}
@@ -168,7 +204,7 @@ const ChangePasswordModalContent = ({
                 </label>
                 <input
                   id="confirm_password"
-                  type="password"
+                  type={showNewPassword ? "text" : "password"}
                   autoComplete="new-password"
                   {...register("confirm_password")}
                   aria-invalid={!!errors.confirm_password}
