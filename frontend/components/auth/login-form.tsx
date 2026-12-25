@@ -6,14 +6,15 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Lock, Mail, Eye, EyeOff, AlertCircle, Activity } from "lucide-react";
 import { getHomePath } from "@/lib/auth/access";
+import type { DemoAccount } from "@/lib/auth/demo-accounts";
 import { AuthError, loginUser } from "@/services/auth.service";
 import { LoginFormValues, loginSchema } from "@/schemas/auth.schema";
 
 interface LoginFormProps {
-  isDemo: boolean;
+  demoAccounts: DemoAccount[];
 }
 
-export const LoginForm = ({ isDemo }: LoginFormProps) => {
+export const LoginForm = ({ demoAccounts }: LoginFormProps) => {
   const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
@@ -21,6 +22,7 @@ export const LoginForm = ({ isDemo }: LoginFormProps) => {
   const {
     register,
     handleSubmit,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
@@ -43,6 +45,12 @@ export const LoginForm = ({ isDemo }: LoginFormProps) => {
         setServerError("Server je nedostupný, skúste to neskôr.");
       }
     }
+  };
+
+  const loginAsDemo = (account: DemoAccount) => {
+    setValue("email", account.email);
+    setValue("password", account.password);
+    void handleSubmit(onSubmit)();
   };
 
   return (
@@ -168,16 +176,37 @@ export const LoginForm = ({ isDemo }: LoginFormProps) => {
           </form>
         </section>
 
+        {demoAccounts.length > 0 && (
+          <section
+            aria-labelledby="demo-heading"
+            className="mt-4 bg-white rounded-xl border border-border shadow-sm p-6"
+          >
+            <h3 id="demo-heading" className="text-xs font-semibold text-foreground">
+              Vyskúšajte ukážku
+            </h3>
+            <p className="text-[11px] text-muted mt-1">
+              Verejná ukážka so syntetickými dátami. Nezadávajte skutočné údaje
+              pacientov.
+            </p>
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              {demoAccounts.map((account) => (
+                <button
+                  key={account.email}
+                  type="button"
+                  disabled={isSubmitting}
+                  onClick={() => loginAsDemo(account)}
+                  className="px-3.5 py-2 bg-primary hover:bg-primary/90 text-white rounded-md text-xs font-semibold shadow-xs transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  {account.label}
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
+
         <p className="text-center mt-6 text-[11px] text-slate-400">
           Systém v súlade s IEC 81001-5-1, GDPR a zákonom 153/2013 Z. z.
         </p>
-
-        {isDemo && (
-          <p className="mt-4 p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-xs">
-            Verejná ukážka so syntetickými dátami. Nezadávajte skutočné údaje
-            pacientov.
-          </p>
-        )}
       </div>
     </main>
   );
