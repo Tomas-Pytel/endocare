@@ -1,13 +1,13 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Lock, Mail, Eye, EyeOff, AlertCircle, Activity } from "lucide-react";
 import { getHomePath } from "@/lib/auth/access";
 import type { DemoAccount } from "@/lib/auth/demo-accounts";
-import { AuthError, loginUser } from "@/services/auth.service";
+import { AuthError, loginUser, wakeBackend } from "@/services/auth.service";
 import { LoginFormValues, loginSchema } from "@/schemas/auth.schema";
 
 interface LoginFormProps {
@@ -18,6 +18,10 @@ export const LoginForm = ({ demoAccounts }: LoginFormProps) => {
   const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
+
+  useEffect(() => {
+    wakeBackend();
+  }, []);
 
   const {
     register,
