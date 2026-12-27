@@ -1,6 +1,10 @@
 import type { LoginResponse, RoleCode, SessionUser } from "@/types/auth";
 import { apiSend } from "@/lib/api";
 
+export function wakeBackend(): void {
+  void fetch("/api/v1/health").catch(() => {});
+}
+
 export class AuthError extends Error {
   constructor(public readonly status: number) {
     super(`Authentication request failed with status ${status}.`);
